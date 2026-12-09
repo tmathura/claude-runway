@@ -831,7 +831,8 @@ other outcome.
   who finds the table in the record and posts it.
 - Every step passed, the cleanup state is `closed`, and the table is on the PR: the run allows
   publishing. (Cleanup that is not `closed` makes the run `unsure`.) Before publishing, do the
-  tag check. No tag, or a tag on the merge commit: publish. A failed check: do not publish, and
+  tag check. No tag, or a tag on the merge commit: the run allows publishing, and the workflow
+  that runs it decides whether to publish now. A failed check: do not publish, and
   the release waits for the owner. A tag that is not on the merge commit: do not publish, never
   move the tag, and the release waits for the owner.
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle V).
@@ -890,7 +891,7 @@ gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "
 ```
 
 After the command, whether it worked or failed, do the check in the last item of "Result" in
-"Release run". Only that check makes the release count as published.
+"Release run".
 
 Known issues go in tickets and the README, not in the release notes.
 
