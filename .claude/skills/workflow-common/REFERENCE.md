@@ -603,7 +603,8 @@ prompt or an answer.
 
 **Record.** Keep a record in `$WT_ROOT/release-run-X.Y.Z.md`. The record and the path below are
 under `$WT_ROOT`, not in a session's scratchpad, so a new session can find them. The record is the
-version's claim and its history, so it is never deleted. It holds:
+version's claim and its history, so it is never deleted. Each check in "Release run" that
+compares two SHAs compares them in lower case. It holds:
 
 - the PR and its ticket, the version and the merge commit;
 - the path, marked `created` once this run made it, or `existed before` when Setup found it there;
@@ -612,7 +613,8 @@ version's claim and its history, so it is never deleted. It holds:
   test session runs;
 - whether the table is posted;
 - the cleanup state: `open`, `manual` or `closed`;
-- the result, set by "Result": `failed`, `waits` or `published`;
+- the result, set by "Result": `failed`, `waits` or `published`. A record with no path gets
+  the result `waits` when it is written ("Where", or the hold in Setup step 1);
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
 
@@ -623,7 +625,29 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
 - its result is `failed` and it names a fix ticket. When the failed version was itself a release
   fix ("Result"), it also needs the line `checked by owner`;
 - it has the line `checked by owner`. The owner adds it when nothing more is to be done, for
-  example for a version the owner decides not to publish.
+  example for a version the owner decides not to publish;
+- it has no path and the result `waits`, none of the cases above applies, and the run table on
+  its PR is the proof that the run passed ("Table as proof" in Setup step 1). Such a record was
+  made where no run happened: by "Where", or as the hold that Setup step 1 writes. Use the PR and the merge commit that the
+  record names; a record that does not name both is not finished. Check these facts directly, and
+  do not run the "A release exists" case for it, because that case asks whether the record is
+  finished:
+  1. `gh pr view <pr> --json state,mergeCommit` shows `MERGED` and a merge commit that equals
+     the one in the record. A short SHA in the record (7 or more hex characters) matches when
+     the full SHA starts with it. Use the full
+     SHA below.
+  2. `gh release view vX.Y.Z` shows a release that is not a draft, and its tag points to that
+     merge commit. `gh release view` does not show the commit of the tag: check it with the
+     `git ls-remote` command in "Result".
+  3. The table is the proof, by the steps of "Table as proof".
+
+  Check this each time you read the record, and leave the record as it is. A PR number that is
+  not a pull request (`gh pr view` prints `Could not resolve to a PullRequest`), a PR that is not
+  merged or that has another merge commit, a release that is not found, a draft, a tag on another
+  commit, or a table that is no proof makes the record not finished: the owner fixes it as for
+  any record that is not finished. A query to GitHub that fails twice for another reason (also
+  the check of the tag) makes the record not finished for this read only. Report the query error
+  as the cause, not as a task for the owner: the next read checks the record again.
 
 A record with no path (no run happened: "Where", or a release found by Setup step 1) has the
 cleanup state `closed` from the start and needs no table.
@@ -644,10 +668,12 @@ Before a run, read every record:
 - Any other record that is not finished, this session's own too: do not touch it otherwise. Report
   it to the owner (`workflow-auto`: "For you"; `workflow-manual`: the Step 9 report), and say
   whether its last update is less than 2 hours old: then it may be a live run in another session.
-  `workflow-auto` stops before the queue. The owner first checks that the run is not live (its last
-  update), then finishes it by hand: deletes only the path this run created (a path that was there
-  before the run is resolved by hand, not deleted), posts the table, creates the fix ticket or
-  publishes, and updates the record.
+  `workflow-auto` stops before the queue. A record that is not finished only because a query to
+  GitHub failed (the last case of the finished records) asks nothing of the owner: report the
+  query error, and the next read checks it again. For any other, the owner first checks that the
+  run is not live (its last update), then finishes it by hand: deletes only the path this run
+  created (a path that was there before the run is resolved by hand, not deleted), posts the
+  table, creates the fix ticket or publishes, and updates the record.
 
 **Setup.**
 
@@ -657,24 +683,72 @@ Before a run, read every record:
      the run early). A query error is no fault in the release, so write no record and no `hold:`
      line: the next run asks again.
    - A release exists: there is nothing to run when it is not a draft, its tag points to the merge
-     commit, and the record for vX.Y.Z is finished ("Record") with the result `published` or the
-     line `checked by owner`. A finished `failed` record without `checked by owner` does not
-     count: a failed version gets no release. In every other case, the release waits for the
-     owner.
+     commit (check the tag with the `git ls-remote` command in "Result"), and one of these is
+     true:
+     - the record for vX.Y.Z is finished by one of the first three cases in "Record", with the
+       result `published` or the line `checked by owner`. A finished `failed` record without
+       `checked by owner` does not count: a failed version gets no release. (The last case in
+       "Record" is not asked here: this case checks the table itself, once.)
+     - the run table on the PR is the proof ("Table as proof", below).
+
+     A query to GitHub in this case (a `gh` call, or the check of the tag) that fails: run it once
+     more. If it fails again, stop and report it, as for `gh release view` above: write no record
+     and no `hold:` line. In every other case, the release waits for the owner.
    - No release exists: claim the version by creating the record, in a way that fails when it
      exists: `mkdir -p "$WT_ROOT"`, then `(set -o noclobber; : > "$WT_ROOT/release-run-X.Y.Z.md")`.
      Only one run can claim a version. If the create fails, touch no path and no record, and
      report it to the owner: the version was claimed before (its record says how that run ended),
-     or the file could not be made.
+     or the file could not be made. The release run ends there, with no "Result"
+     (`workflow-auto`: "For you", and it stops the run early).
 
-   When a release exists and waits for the owner, report it, and keep the hold for later runs:
-   - no record: create one with the `noclobber` command above, with the result `waits` and no
-     path;
-   - a finished record: append the line `hold: <what is wrong>` to it;
-   - a record that is not finished: it already blocks later runs, so only report it.
+   When a release exists and waits for the owner, report it, and keep the hold for later runs.
+   The release run ends here, with no "Result". This step makes no query of its own: it uses
+   what this Setup found.
+   - no record: create one with the `noclobber` command above. It names the PR and the merge
+     commit (the full SHA), and has the result `waits` and no path;
+   - a record with no path, the result `waits` and no `hold:` line, that none of the first three
+     cases in "Record" makes finished: when it names this PR and this merge commit (the same
+     test as the last case in "Record", so a short SHA counts), only report it, whatever made the
+     release wait, so a later fix still clears it. In every other case (it names another PR or
+     merge commit, or does not name both), append the line `hold: <what is wrong>` to it, so that
+     a version set twice keeps its hold. The owner who fixes such a record removes that line too;
+   - any other finished record: append the line `hold: <what is wrong>` to it;
+   - any other record that is not finished: it already blocks later runs, so only report it.
 
    The owner clears the hold by completing the record by hand until it is finished, for example
-   with `checked by owner`.
+   with `checked by owner`. The last case in "Record" also makes a record with no path finished
+   with no change by the owner, once the table on its PR is the proof.
+
+   **Table as proof.** The record is not in git, so a checkout that did not do the run has no
+   record of it. The run table on the merged PR is then the proof that the run passed. This
+   applies only where no run happened in this checkout: it has no record for vX.Y.Z, or one with
+   no path, the result `waits` and no `hold:` line, that names this PR and this merge commit (the
+   same test as the last case in "Record"). A record of a run that happened here keeps its
+   meaning.
+
+   1. Find the comment with the query in "Table". The owner's login there is the repo owner,
+      `gh repo view --json owner --jq .owner.login`. If there are several, use the newest (the last
+      id). No such comment is no proof.
+   2. Read its body with `gh api repos/tmathura/claude-runway/issues/comments/<id> --jq .body`.
+      Its whole first line, without a `\r` at its end, must still be `Release run vX.Y.Z`, because
+      the comment can be edited between the two calls.
+   3. The body has exactly one line that starts with `Merge commit: `. Read it without a `\r` at
+      its end. The SHA is the first word after `Merge commit: `: it has 7 or more hex
+      characters, and the full merge commit starts with it (compare in lower case). No such
+      line, more than one, or another SHA is no proof: a run on another commit does not count,
+      even when the mod files are the same.
+   4. The table is the proof when it has one row for each of the 4 steps in "Steps", and the
+      result of each row is `pass`. A row counts by its result, not by its note. A `fail` or
+      `unsure` row, a missing step, or a table that cannot be read is no proof.
+
+   No proof: the release waits for the owner. A query that fails follows the rule above: once
+   more, then stop and report it, with no record and no `hold:` line. That stop is for Setup;
+   when "Record" makes this check for a record that it reads, a query that fails twice has the
+   result that "Record" gives.
+
+   When the table is the proof, there is nothing to run: the release run ends here, with no
+   "Result" and no question to publish. Write no record, change no record, and add no `hold:`
+   line.
 2. Write the record. The path is the release worktree `$WT_ROOT/release-X.Y.Z`. Check that it does
    not exist; a folder that exists, also an empty one, did not come from this run. If it exists,
    create nothing and run no cleanup: the run is `unsure`, mark the path `existed before`, set the
@@ -717,7 +791,9 @@ The owner can do an `unsure` step 3 later from any checkout of the merge commit,
 `git worktree add --detach <folder> <merge commit>`.
 
 **Table.** The table (step, `pass` / `fail` / `unsure`, a short note) is a comment on the merged PR
-whose first line is `Release run vX.Y.Z`. Before posting, look for a comment by the owner's login
+whose first line is `Release run vX.Y.Z`. After a blank line, the comment gives the line
+`Merge commit: <full SHA>` with the commit that the run tested, before the table ("Table as proof"
+in Setup step 1 needs it). Before posting, look for a comment by the owner's login
 that starts with that line, in all pages:
 `gh api --paginate repos/tmathura/claude-runway/issues/<pr>/comments --jq '.[] | select(.user.login == "<owner login>" and ((.body | split("\n")[0] | rtrimstr("\r")) == "Release run vX.Y.Z")) | .id'`
 (the whole first line must match, so `v1.2.3` does not find `v1.2.30`)
@@ -725,8 +801,9 @@ that starts with that line, in all pages:
 there is one, edit it
 (`gh api -X PATCH repos/tmathura/claude-runway/issues/comments/<id> -F body=@<file>`);
 otherwise post it with `gh pr comment <pr> --body-file <file>`. Then mark it posted in the record.
-If the post fails, or the comment cannot be found, keep the table in the record ("Result" says
-what follows).
+If the post fails, or the comment cannot be found, keep the whole comment in the record, with its
+first line and its `Merge commit:` line, so that a post by hand keeps them ("Result" says what
+follows).
 
 The table comment is also the source of the release run entry in the repo: the history export
 copies the newest comment of the owner whose first line is `Release run vX.Y.Z` to
@@ -745,8 +822,9 @@ other outcome.
   `git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"` (full ref names, so a
   tag such as `release/vX.Y.Z` does not match). If the command fails, do not publish: the release
   waits for the owner. Empty output from a command that worked means there is no tag. A tag that
-  exists must point to the merge commit; if not, do not publish, never move the tag, and the
-  release waits for the owner.
+  exists must point to the merge commit (for an annotated tag, the commit is on the line that
+  ends with `^{}`; the other line is the tag object); if not, do not publish, never move the
+  tag, and the release waits for the owner.
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle V).
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
