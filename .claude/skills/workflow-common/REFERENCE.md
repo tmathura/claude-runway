@@ -657,10 +657,10 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
   Check this each time you read the record, and leave the record as it is. A PR number that is
   not a pull request (`gh pr view` prints `Could not resolve to a PullRequest`), a PR that is not
   merged or that has another merge commit, a release that is not found, a draft, no tag, a tag that
-  is not on the merge commit, or a table that is no proof makes the record not finished: the owner fixes it as for
-  any record that is not finished. A query to GitHub that fails twice for another reason (also
-  the tag check) makes the record not finished for this read only. Report the query error
-  as the cause, not as a task for the owner: the next read checks the record again.
+  is not on the merge commit, or a table that is no proof makes the record not finished: the owner
+  fixes it as for any record that is not finished. A query to GitHub that fails twice for another
+  reason (also the tag check) makes the record not finished for this read only. Report the query
+  error as the cause, not as a task for the owner: the next read checks the record again.
 
 A record with no path (no run happened: "Where", or a release found by Setup step 1) has the
 cleanup state `closed` from the start and needs no table.
