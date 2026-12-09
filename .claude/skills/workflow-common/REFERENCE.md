@@ -603,7 +603,8 @@ prompt or an answer.
 
 **Record.** Keep a record in `$WT_ROOT/release-run-X.Y.Z.md`. The record and the path below are
 under `$WT_ROOT`, not in a session's scratchpad, so a new session can find them. The record is the
-version's claim and its history, so it is never deleted. It holds:
+version's claim and its history, so it is never deleted. Each check in "Release run" that
+compares two SHAs compares them in lower case. It holds:
 
 - the PR and its ticket, the version and the merge commit;
 - the path, marked `created` once this run made it, or `existed before` when Setup found it there;
@@ -633,7 +634,7 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
   finished:
   1. `gh pr view <pr> --json state,mergeCommit` shows `MERGED` and a merge commit that equals
      the one in the record. A short SHA in the record (7 or more hex characters) matches when
-     the full SHA starts with it. Compare every SHA in "Release run" in lower case. Use the full
+     the full SHA starts with it. Use the full
      SHA below.
   2. `gh release view vX.Y.Z` shows a release that is not a draft, and its tag points to that
      merge commit. `gh release view` does not show the commit of the tag: check it with the
@@ -705,11 +706,12 @@ Before a run, read every record:
    what this Setup found.
    - no record: create one with the `noclobber` command above. It names the PR and the merge
      commit (the full SHA), and has the result `waits` and no path;
-   - a record with no path and the result `waits` that none of the first three cases in "Record"
-     makes finished: when it names this PR and this merge commit, only report it, whatever made
-     the release wait, so a later fix still clears it. Otherwise (it names another PR or merge
-     commit, or none), append the line `hold: <what is wrong>` to it, so that a version set twice
-     keeps its hold;
+   - a record with no path, the result `waits` and no `hold:` line, that none of the first three
+     cases in "Record" makes finished: when it names this PR and this merge commit (the same
+     test as the last case in "Record", so a short SHA counts), only report it, whatever made the
+     release wait, so a later fix still clears it. When it names another PR or merge commit, append the line
+     `hold: <what is wrong>` to it, so that a version set twice keeps its hold. When it does not
+     name both, it is never finished, so only report it;
    - any other finished record: append the line `hold: <what is wrong>` to it;
    - any other record that is not finished: it already blocks later runs, so only report it.
 
