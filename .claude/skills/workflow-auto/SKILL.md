@@ -101,7 +101,8 @@ or a `gh` query error) is not lost:
      may still be claimed by another session: report it and stop. (The `noclobber` claim is what
      prevents a double release; the wait only avoids getting in its way.)
    - No release but a record: the record rules above handle it, with the release found missing
-     now: a record that the run table made finished at the first read is not finished any more.
+     now: a record that the run table made finished at the first read is not finished any more,
+     so report it and stop before the queue.
 
 ## Order
 

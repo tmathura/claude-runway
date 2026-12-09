@@ -704,8 +704,8 @@ Before a run, read every record:
    - a finished record: append the line `hold: <what is wrong>` to it. A record with no path and
      the result `waits` that names this PR and this merge commit, and that none of the first
      three cases in "Record" makes finished, is not a finished record here, whatever made the
-     release wait. A record that names another PR or merge commit is not covered by this: when
-     it is finished, it gets the `hold:` line;
+     release wait. A record with no path and the result `waits` that names another PR or merge
+     commit gets the `hold:` line, so that a version set twice keeps its hold;
    - a record that is not finished: it already blocks later runs, so only report it.
 
    The owner clears the hold by completing the record by hand until it is finished, for example
@@ -725,9 +725,10 @@ Before a run, read every record:
    2. Read its body with `gh api repos/tmathura/claude-runway/issues/comments/<id> --jq .body`.
       Its whole first line, without a `\r` at its end, must still be `Release run vX.Y.Z`, because
       the comment can be edited between the two calls.
-   3. The body names the commit that the run tested, in a line `Merge commit: <SHA>`, and that
-      SHA (7 or more hex characters) is the start of the full merge commit. A run on another
-      commit is no proof, even when the mod files are the same there.
+   3. The body has exactly one line that starts with `Merge commit: `. Read it without a `\r` at
+      its end. The SHA is the first word after `Merge commit: `: it has 7 or more hex characters,
+      and the full merge commit starts with it. No such line, more than one, or another SHA is
+      no proof: a run on another commit does not count, even when the mod files are the same.
    4. The table is the proof when it has one row for each of the 4 steps in "Steps", and the
       result of each row is `pass`. A row counts by its result, not by its note. A `fail` or
       `unsure` row, a missing step, or a table that cannot be read is no proof.
@@ -792,8 +793,9 @@ that starts with that line, in all pages:
 there is one, edit it
 (`gh api -X PATCH repos/tmathura/claude-runway/issues/comments/<id> -F body=@<file>`);
 otherwise post it with `gh pr comment <pr> --body-file <file>`. Then mark it posted in the record.
-If the post fails, or the comment cannot be found, keep the table in the record ("Result" says
-what follows).
+If the post fails, or the comment cannot be found, keep the whole comment in the record, with its
+first line and its `Merge commit:` line, so that a post by hand keeps them ("Result" says what
+follows).
 
 The table comment is also the source of the release run entry in the repo: the history export
 copies the newest comment of the owner whose first line is `Release run vX.Y.Z` to
@@ -812,8 +814,9 @@ other outcome.
   `git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"` (full ref names, so a
   tag such as `release/vX.Y.Z` does not match). If the command fails, do not publish: the release
   waits for the owner. Empty output from a command that worked means there is no tag. A tag that
-  exists must point to the merge commit; if not, do not publish, never move the tag, and the
-  release waits for the owner.
+  exists must point to the merge commit (for an annotated tag, the commit is on the line that
+  ends with `^{}`; the other line is the tag object); if not, do not publish, never move the
+  tag, and the release waits for the owner.
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle V).
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
