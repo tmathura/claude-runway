@@ -302,9 +302,9 @@ To merge:
 6. Run `git -C "$MAIN" pull --ff-only origin main`.
 7. If the PR raised the mod version, it is a release (see "Release" in REFERENCE.md). Do the
    release run ("Release run" in REFERENCE.md) on the merge commit. It asks only at its step 3, where it opens the test session and the owner reads the band. When its Setup
-   ends it (nothing to run, or a query error), there is no question and no "Result": report it
-   and go on with point 8. Only when its
-   result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview, and
+   ends it (nothing to run, a release that waits for the owner, a version claimed before, or a
+   query error), there is no question and no "Result": report it and go on with point 8. Only
+   when its result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview, and
    ask: **Publish (Recommended)** / **Not now**. On **Publish**, run the publish command from
    REFERENCE.md. Otherwise follow "Result" in "Release run".
 8. Do the history export ("History export" in REFERENCE.md): the export PR for this ticket. Do

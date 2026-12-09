@@ -698,15 +698,17 @@ Before a run, read every record:
      or the file could not be made.
 
    When a release exists and waits for the owner, report it, and keep the hold for later runs.
-   This step makes no query of its own: it uses what this Setup found.
+   The release run ends here, with no "Result". This step makes no query of its own: it uses
+   what this Setup found.
    - no record: create one with the `noclobber` command above. It names the PR and the merge
      commit (the full SHA), and has the result `waits` and no path;
-   - a finished record: append the line `hold: <what is wrong>` to it. A record with no path and
-     the result `waits` that names this PR and this merge commit, and that none of the first
-     three cases in "Record" makes finished, is not a finished record here, whatever made the
-     release wait. A record with no path and the result `waits` that names another PR or merge
-     commit gets the `hold:` line, so that a version set twice keeps its hold;
-   - a record that is not finished: it already blocks later runs, so only report it.
+   - a record with no path and the result `waits` that none of the first three cases in "Record"
+     makes finished: when it names this PR and this merge commit, only report it, whatever made
+     the release wait, so a later fix still clears it. Otherwise (it names another PR or merge
+     commit, or none), append the line `hold: <what is wrong>` to it, so that a version set twice
+     keeps its hold;
+   - any other finished record: append the line `hold: <what is wrong>` to it;
+   - any other record that is not finished: it already blocks later runs, so only report it.
 
    The owner clears the hold by completing the record by hand until it is finished, for example
    with `checked by owner`. The last case in "Record" also makes a record with no path finished
@@ -726,9 +728,10 @@ Before a run, read every record:
       Its whole first line, without a `\r` at its end, must still be `Release run vX.Y.Z`, because
       the comment can be edited between the two calls.
    3. The body has exactly one line that starts with `Merge commit: `. Read it without a `\r` at
-      its end. The SHA is the first word after `Merge commit: `: it has 7 or more hex characters,
-      and the full merge commit starts with it. No such line, more than one, or another SHA is
-      no proof: a run on another commit does not count, even when the mod files are the same.
+      its end. The SHA is the first word after `Merge commit: `: it has 7 or more hex
+      characters, and the full merge commit starts with it (compare in lower case). No such
+      line, more than one, or another SHA is no proof: a run on another commit does not count,
+      even when the mod files are the same.
    4. The table is the proof when it has one row for each of the 4 steps in "Steps", and the
       result of each row is `pass`. A row counts by its result, not by its note. A `fail` or
       `unsure` row, a missing step, or a table that cannot be read is no proof.
