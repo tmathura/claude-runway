@@ -15,4 +15,4 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 ## PRs
 
-None.
+- [#31 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](github/2026/12/pull-031.md) (`dependencies`, `javascript`)
