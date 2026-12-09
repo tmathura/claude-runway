@@ -634,7 +634,8 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
      the one in the record. A short SHA in the record (7 or more hex characters) matches when
      the full SHA starts with it. Use the full SHA below.
   2. `gh release view vX.Y.Z` shows a release that is not a draft, and its tag points to that
-     merge commit.
+     merge commit. `gh release view` does not show the commit of the tag: check it with the
+     `git ls-remote` command in "Result".
   3. The table is the proof, by the steps of "Table as proof".
 
   Check this each time you read the record, and leave the record as it is. A PR number that is
@@ -667,9 +668,9 @@ Before a run, read every record:
   `workflow-auto` stops before the queue. A record that is not finished only because a query to
   GitHub failed (the last case of the finished records) asks nothing of the owner: report the
   query error, and the next read checks it again. For any other, the owner first checks that the
-  run is not live (its last update), then finishes it by hand: deletes only the path this run created (a path that was there
-  before the run is resolved by hand, not deleted), posts the table, creates the fix ticket or
-  publishes, and updates the record.
+  run is not live (its last update), then finishes it by hand: deletes only the path this run
+  created (a path that was there before the run is resolved by hand, not deleted), posts the
+  table, creates the fix ticket or publishes, and updates the record.
 
 **Setup.**
 
@@ -679,7 +680,8 @@ Before a run, read every record:
      the run early). A query error is no fault in the release, so write no record and no `hold:`
      line: the next run asks again.
    - A release exists: there is nothing to run when it is not a draft, its tag points to the merge
-     commit, and one of these is true:
+     commit (check the tag with the `git ls-remote` command in "Result"), and one of these is
+     true:
      - the record for vX.Y.Z is finished by one of the first three cases in "Record", with the
        result `published` or the line `checked by owner`. A finished `failed` record without
        `checked by owner` does not count: a failed version gets no release. (The last case in
@@ -700,8 +702,10 @@ Before a run, read every record:
    - no record: create one with the `noclobber` command above. It names the PR and the merge
      commit (the full SHA), and has the result `waits` and no path;
    - a finished record: append the line `hold: <what is wrong>` to it. A record with no path and
-     the result `waits` that none of the first three cases in "Record" makes finished is not a
-     finished record here, whatever made the release wait;
+     the result `waits` that names this PR and this merge commit, and that none of the first
+     three cases in "Record" makes finished, is not a finished record here, whatever made the
+     release wait. A record that names another PR or merge commit is not covered by this: when
+     it is finished, it gets the `hold:` line;
    - a record that is not finished: it already blocks later runs, so only report it.
 
    The owner clears the hold by completing the record by hand until it is finished, for example
@@ -721,7 +725,10 @@ Before a run, read every record:
    2. Read its body with `gh api repos/tmathura/claude-runway/issues/comments/<id> --jq .body`.
       Its whole first line, without a `\r` at its end, must still be `Release run vX.Y.Z`, because
       the comment can be edited between the two calls.
-   3. The table is the proof when it has one row for each of the 4 steps in "Steps", and the
+   3. The body names the commit that the run tested, in a line `Merge commit: <SHA>`, and that
+      SHA (7 or more hex characters) is the start of the full merge commit. A run on another
+      commit is no proof, even when the mod files are the same there.
+   4. The table is the proof when it has one row for each of the 4 steps in "Steps", and the
       result of each row is `pass`. A row counts by its result, not by its note. A `fail` or
       `unsure` row, a missing step, or a table that cannot be read is no proof.
 
@@ -775,7 +782,9 @@ The owner can do an `unsure` step 3 later from any checkout of the merge commit,
 `git worktree add --detach <folder> <merge commit>`.
 
 **Table.** The table (step, `pass` / `fail` / `unsure`, a short note) is a comment on the merged PR
-whose first line is `Release run vX.Y.Z`. Before posting, look for a comment by the owner's login
+whose first line is `Release run vX.Y.Z`. After a blank line, the comment gives the line
+`Merge commit: <full SHA>` with the commit that the run tested, before the table ("Table as proof"
+in Setup step 1 needs it). Before posting, look for a comment by the owner's login
 that starts with that line, in all pages:
 `gh api --paginate repos/tmathura/claude-runway/issues/<pr>/comments --jq '.[] | select(.user.login == "<owner login>" and ((.body | split("\n")[0] | rtrimstr("\r")) == "Release run vX.Y.Z")) | .id'`
 (the whole first line must match, so `v1.2.3` does not find `v1.2.30`)
