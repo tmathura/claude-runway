@@ -829,12 +829,11 @@ other outcome.
 
 - The table is not on the PR (the post failed): do not publish. The release waits for the owner,
   who finds the table in the record and posts it.
-- Every step passed, the cleanup state is `closed`, and the table is on the PR: the run allows
-  publishing. (Cleanup that is not `closed` makes the run `unsure`.) Before publishing, do the
-  tag check. No tag, or a tag on the merge commit: the run allows publishing, and the workflow
-  that runs it decides whether to publish now. A failed check: do not publish, and
-  the release waits for the owner. A tag that is not on the merge commit: do not publish, never
-  move the tag, and the release waits for the owner.
+- Every step passed, the cleanup state is `closed`, and the table is on the PR: do the tag check.
+  (Cleanup that is not `closed` makes the run `unsure`.) No tag, or a tag on the merge commit: the
+  run allows publishing, and the workflow that runs it decides whether to publish now. A failed
+  check: do not publish, and the release waits for the owner. A tag that is not on the merge
+  commit: do not publish, never move the tag, and the release waits for the owner.
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle V).
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
