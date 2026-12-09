@@ -592,6 +592,7 @@ test("the release run table of the owner becomes an entry; the newest wins; a mo
   assert.equal(parseTop(read(root, runFile)).gone, true);
   assert.match(read(root, ENTRY), /- State: merged with version 0\.2\.0, not released$/m);
   assert.match(read(root, "docs/history/2026/11/README.md"), /Release run v0\.2\.0\]\([^)]+\), PR #2, no longer on GitHub\./);
+  assert.match(read(root, "docs/history/README.md"), /^- \[2026-11\]\(2026\/11\/README\.md\): 1 merged change, 0 release runs; /m);
   assert.deepEqual(check(root), []); // the hand-written link to the run file still holds
 });
 
@@ -714,9 +715,42 @@ test("the generated pages list the entries, the open items and the state", () =>
   assert.match(current, /## Open PRs \(1\)\n\n- \[#60 /);
   assert.equal(read(root, "docs/history/open.md").match(/^- \[#\d+ Issue/gm).length, 17);
   assert.match(read(root, "docs/history/2026/11/README.md"), /- 2026-11-03: \[#1 Issue 1\]\(ticket-001\.md\)\. Commit `aaaaaaa`, PR #2, released as v0\.2\.0/);
-  assert.match(read(root, "docs/history/README.md"), /\[2026-11\]\(2026\/11\/README\.md\): 1 merged changes, 0 release runs; \[21 raw copies\]/);
+  assert.match(read(root, "docs/history/README.md"), /\[2026-11\]\(2026\/11\/README\.md\): 1 merged change, 0 release runs; \[21 raw copies\]/);
   assert.match(read(root, "docs/decisions/README.md"), /- \[0001\. Keep history\]\(0001-keep-history\.md\): accepted, 2026-11-15/);
   assert.deepEqual(check(root), []);
+});
+
+test("the index gives a count of one in the singular and every other count in the plural", () => {
+  const root = makeRoot();
+  const october = { created_at: "2026-10-01T10:00:00Z" };
+  const december = { created_at: "2026-12-01T09:00:00Z", merged_at: "2026-12-02T10:00:00Z", closed_at: "2026-12-02T10:00:00Z" };
+  const table = (version) => `Release run ${version}\n\n| 1 | pass |`;
+  const state = {
+    issues: [issue(1, october), issue(3, october), issue(5, october)],
+    pulls: [pull(2), pull(4, { merge_commit_sha: SHA("b") }), pull(6, { ...december, merge_commit_sha: SHA("c") })],
+    versions: { [SHA("a")]: "0.2.0", [SHA("b")]: "0.3.0", [SHA("c")]: "0.4.0" },
+    comments: [
+      comment(2, { id: 1, body: table("v0.2.0") }),
+      comment(4, { id: 2, body: table("v0.3.0") }),
+      comment(6, { id: 3, created_at: "2026-12-02T12:00:00Z", body: table("v0.4.0") })
+    ]
+  };
+  assert.equal(runExport(root, state).code, 0);
+  const index = read(root, "docs/history/README.md");
+  assert.match(index, /^- \[2026-11\]\(2026\/11\/README\.md\): 2 merged changes, 2 release runs; \[2 raw copies\]\(github\/2026\/11\/README\.md\)$/m);
+  assert.match(index, /^- \[2026-12\]\(2026\/12\/README\.md\): 1 merged change, 1 release run; \[1 raw copy\]\(github\/2026\/12\/README\.md\)$/m);
+  assert.deepEqual(check(root), []);
+});
+
+test("a month with a release run and no merged change gives a count of zero in the plural", () => {
+  const root = makeRoot();
+  const out = makeTempDir();
+  const terms = path.join(out, "terms.txt");
+  // The private term hides the base branch of the PR, so the PR is no merge into main; its run entry stays.
+  fs.writeFileSync(terms, "main\n");
+  const state = { issues: [issue(1)], pulls: [pull(2)], versions: { [SHA("a")]: "0.2.0" }, comments: [comment(2, { id: 1, body: "Release run v0.2.0\n\n| 1 | pass |" })] };
+  assert.equal(runExport(root, state, { terms, finds: path.join(out, "finds.json") }).code, 0);
+  assert.match(read(root, "docs/history/README.md"), /^- \[2026-11\]\(2026\/11\/README\.md\): 0 merged changes, 1 release run; \[2 raw copies\]/m);
 });
 
 test("an item that GitHub no longer has keeps its raw copy, marked gone, and is no longer open", () => {
@@ -732,6 +766,8 @@ test("an item that GitHub no longer has keeps its raw copy, marked gone, and is 
   assert.equal(read(root, file), before.replace("\n---\n\n#", "\ngone: true\n---\n\n#"));
   assert.ok(!read(root, "docs/history/open.md").includes("#5 Issue 5"));
   assert.match(read(root, "docs/history/github/2026/10/README.md"), /issue-005\.md\), no longer on GitHub/);
+  // A raw copy that is gone still counts, unlike a release run that is gone.
+  assert.match(read(root, "docs/history/README.md"), /^- 2026-10: no merged change; \[1 raw copy\]\(github\/2026\/10\/README\.md\)$/m);
   assert.deepEqual(check(root), []);
 
   // The proof for an export PR: the kept file may differ from the base only by the gone line.
@@ -1152,6 +1188,7 @@ test("a merge or a release run in a month with no new item gives an index with n
   // November holds the raw copies and no merge, so it has only the raw index.
   assert.ok(exists(root, "docs/history/github/2026/11/README.md") && !exists(root, "docs/history/2026/11/README.md"));
   assert.match(read(root, "docs/history/README.md"), /- 2026-11: no merged change; \[2 raw copies\]/);
+  assert.match(read(root, "docs/history/README.md"), /^- \[2026-12\]\(2026\/12\/README\.md\): 1 merged change, 1 release run$/m);
   assert.deepEqual(check(root), []);
 });
 
