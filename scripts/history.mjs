@@ -1183,13 +1183,14 @@ export function computeBuild(root) {
   );
 
   const indexFile = `${HISTORY}/README.md`;
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const monthLines = [...months.keys()].sort().map((key) => {
     const group = months.get(key);
     const entryPart =
       group.entries.length + group.runs.length > 0
-        ? `${link(indexFile, `${HISTORY}/${key}/README.md`, key.replace("/", "-"))}: ${group.entries.length} merged changes, ${group.runs.filter((run) => !run.gone).length} release runs`
+        ? `${link(indexFile, `${HISTORY}/${key}/README.md`, key.replace("/", "-"))}: ${count(group.entries.length, "merged change", "merged changes")}, ${count(group.runs.filter((run) => !run.gone).length, "release run", "release runs")}`
         : `${key.replace("/", "-")}: no merged change`;
-    return `- ${entryPart}${group.raw.length > 0 ? `; ${link(indexFile, `${RAW}/${key}/README.md`, `${group.raw.length} raw copies`)}` : ""}`;
+    return `- ${entryPart}${group.raw.length > 0 ? `; ${link(indexFile, `${RAW}/${key}/README.md`, count(group.raw.length, "raw copy", "raw copies"))}` : ""}`;
   });
   files.set(
     indexFile,
