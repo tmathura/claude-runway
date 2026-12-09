@@ -601,6 +601,20 @@ Never print the environment (`env` or `printenv` with no command, `set -x`). The
 short summaries in your own words, not raw output, and they give figures only: never the text of a
 prompt or an answer.
 
+**Tag check.** Every check of where the tag `vX.Y.Z` points is this one check:
+
+1. Run `git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"`. If the command
+   fails, the check fails. A failed check is never a pass and never "no tag": each place that does
+   the check says what follows.
+2. `ls-remote` also matches a name at a slash inside a longer one (`refs/tags/x/refs/tags/vX.Y.Z`),
+   so use only the lines whose second column is exactly `refs/tags/vX.Y.Z` or
+   `refs/tags/vX.Y.Z^{}`. With no such line, there is no tag.
+3. The tag's commit is the SHA on the `refs/tags/vX.Y.Z^{}` line (an annotated tag; the
+   `refs/tags/vX.Y.Z` line is the tag object). With no `^{}` line, it is the SHA on the
+   `refs/tags/vX.Y.Z` line (a lightweight tag).
+4. Compare that SHA with the full merge commit, in lower case. The tag is on the merge commit, or
+   it is not (it points to another commit, or to an object that is not a commit).
+
 **Record.** Keep a record in `$WT_ROOT/release-run-X.Y.Z.md`. The record and the path below are
 under `$WT_ROOT`, not in a session's scratchpad, so a new session can find them. The record is the
 version's claim and its history, so it is never deleted. Each check in "Release run" that
@@ -636,17 +650,16 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
      the one in the record. A short SHA in the record (7 or more hex characters) matches when
      the full SHA starts with it. Use the full
      SHA below.
-  2. `gh release view vX.Y.Z` shows a release that is not a draft, and its tag points to that
-     merge commit. `gh release view` does not show the commit of the tag: check it with the
-     `git ls-remote` command in "Result".
+  2. `gh release view vX.Y.Z` shows a release that is not a draft, and the tag check shows its
+     tag on that merge commit.
   3. The table is the proof, by the steps of "Table as proof".
 
   Check this each time you read the record, and leave the record as it is. A PR number that is
   not a pull request (`gh pr view` prints `Could not resolve to a PullRequest`), a PR that is not
-  merged or that has another merge commit, a release that is not found, a draft, a tag on another
-  commit, or a table that is no proof makes the record not finished: the owner fixes it as for
+  merged or that has another merge commit, a release that is not found, a draft, no tag, a tag that
+  is not on the merge commit, or a table that is no proof makes the record not finished: the owner fixes it as for
   any record that is not finished. A query to GitHub that fails twice for another reason (also
-  the check of the tag) makes the record not finished for this read only. Report the query error
+  the tag check) makes the record not finished for this read only. Report the query error
   as the cause, not as a task for the owner: the next read checks the record again.
 
 A record with no path (no run happened: "Where", or a release found by Setup step 1) has the
@@ -682,16 +695,15 @@ Before a run, read every record:
      again, stop and report the version to the owner (`workflow-auto`: "For you", and it stops
      the run early). A query error is no fault in the release, so write no record and no `hold:`
      line: the next run asks again.
-   - A release exists: there is nothing to run when it is not a draft, its tag points to the merge
-     commit (check the tag with the `git ls-remote` command in "Result"), and one of these is
-     true:
+   - A release exists: there is nothing to run when it is not a draft, the tag check shows its tag
+     on the merge commit, and one of these is true:
      - the record for vX.Y.Z is finished by one of the first three cases in "Record", with the
        result `published` or the line `checked by owner`. A finished `failed` record without
        `checked by owner` does not count: a failed version gets no release. (The last case in
        "Record" is not asked here: this case checks the table itself, once.)
      - the run table on the PR is the proof ("Table as proof", below).
 
-     A query to GitHub in this case (a `gh` call, or the check of the tag) that fails: run it once
+     A query to GitHub in this case (a `gh` call, or the tag check) that fails: run it once
      more. If it fails again, stop and report it, as for `gh release view` above: write no record
      and no `hold:` line. In every other case, the release waits for the owner.
    - No release exists: claim the version by creating the record, in a way that fails when it
@@ -818,13 +830,10 @@ other outcome.
 - The table is not on the PR (the post failed): do not publish. The release waits for the owner,
   who finds the table in the record and posts it.
 - Every step passed, the cleanup state is `closed`, and the table is on the PR: the run allows
-  publishing. (Cleanup that is not `closed` makes the run `unsure`.) Before publishing, run
-  `git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"` (full ref names, so a
-  tag such as `release/vX.Y.Z` does not match). If the command fails, do not publish: the release
-  waits for the owner. Empty output from a command that worked means there is no tag. A tag that
-  exists must point to the merge commit (for an annotated tag, the commit is on the line that
-  ends with `^{}`; the other line is the tag object); if not, do not publish, never move the
-  tag, and the release waits for the owner.
+  publishing. (Cleanup that is not `closed` makes the run `unsure`.) Before publishing, do the
+  tag check. No tag, or a tag on the merge commit: publish. A failed check: do not publish, and
+  the release waits for the owner. A tag that is not on the merge commit: do not publish, never
+  move the tag, and the release waits for the owner.
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle V).
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
@@ -847,10 +856,13 @@ other outcome.
   hand on the merge commit, updates the table on the PR, and publishes only when every step passed.
   If a newer version has a release by then, add `--latest=false` to `gh release create`, so the
   newer release stays the latest.
-- After `gh release create`, whether it worked or failed, check `gh release view vX.Y.Z`. The
-  release counts as published only when it is not a draft and its tag points to the merge commit.
-  If not, it waits for the owner, with what you found. Once it counts as published, set the result
-  to `published` (the owner does the same after publishing by hand).
+- After `gh release create`, whether it worked or failed, read
+  `gh release view vX.Y.Z --json isDraft` and do the tag check. These two checks decide, whatever
+  the exit code of `gh release create` was. The release counts as published only when it is not a
+  draft and the tag check shows its tag on the merge commit. If not (`gh release view` fails, the
+  tag check fails, a draft, no tag, or a tag that is not on the merge commit), it waits for the
+  owner, with what you found. Once it counts as published, set the result to `published` (the
+  owner does the same after publishing by hand, when both checks show it).
 
 ### Publishing
 
@@ -876,6 +888,9 @@ gh api repos/tmathura/claude-runway/releases/generate-notes -f tag_name=vX.Y.Z -
 # Publish; GitHub puts the summary above the generated notes:
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-summary-X.Y.Z.md" --generate-notes
 ```
+
+After the command, whether it worked or failed, do the check in the last item of "Result" in
+"Release run". Only that check makes the release count as published.
 
 Known issues go in tickets and the README, not in the release notes.
 
