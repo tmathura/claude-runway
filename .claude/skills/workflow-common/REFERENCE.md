@@ -709,9 +709,9 @@ Before a run, read every record:
    - a record with no path, the result `waits` and no `hold:` line, that none of the first three
      cases in "Record" makes finished: when it names this PR and this merge commit (the same
      test as the last case in "Record", so a short SHA counts), only report it, whatever made the
-     release wait, so a later fix still clears it. When it names another PR or merge commit, append the line
-     `hold: <what is wrong>` to it, so that a version set twice keeps its hold. When it does not
-     name both, it is never finished, so only report it;
+     release wait, so a later fix still clears it. In every other case (it names another PR or
+     merge commit, or does not name both), append the line `hold: <what is wrong>` to it, so that
+     a version set twice keeps its hold. The owner who fixes such a record removes that line too;
    - any other finished record: append the line `hold: <what is wrong>` to it;
    - any other record that is not finished: it already blocks later runs, so only report it.
 
