@@ -628,7 +628,7 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
   example for a version the owner decides not to publish;
 - it has no path and the result `waits`, none of the cases above applies, and the run table on
   its PR is the proof that the run passed ("Table as proof" in Setup step 1). Such a record was
-  made where no run happened (a hold that Setup wrote). Use the PR and the merge commit that the
+  made where no run happened: by "Where", or as the hold that Setup step 1 writes. Use the PR and the merge commit that the
   record names; a record that does not name both is not finished. Check these facts directly, and
   do not run the "A release exists" case for it, because that case asks whether the record is
   finished:
