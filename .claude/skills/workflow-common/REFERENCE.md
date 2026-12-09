@@ -612,7 +612,8 @@ version's claim and its history, so it is never deleted. It holds:
   test session runs;
 - whether the table is posted;
 - the cleanup state: `open`, `manual` or `closed`;
-- the result, set by "Result": `failed`, `waits` or `published`;
+- the result, set by "Result": `failed`, `waits` or `published`. A record with no path gets
+  the result `waits` when it is written ("Where", or the hold in Setup step 1);
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
 
@@ -632,7 +633,8 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
   finished:
   1. `gh pr view <pr> --json state,mergeCommit` shows `MERGED` and a merge commit that equals
      the one in the record. A short SHA in the record (7 or more hex characters) matches when
-     the full SHA starts with it. Use the full SHA below.
+     the full SHA starts with it. Compare every SHA in "Release run" in lower case. Use the full
+     SHA below.
   2. `gh release view vX.Y.Z` shows a release that is not a draft, and its tag points to that
      merge commit. `gh release view` does not show the commit of the tag: check it with the
      `git ls-remote` command in "Result".
@@ -695,7 +697,8 @@ Before a run, read every record:
      exists: `mkdir -p "$WT_ROOT"`, then `(set -o noclobber; : > "$WT_ROOT/release-run-X.Y.Z.md")`.
      Only one run can claim a version. If the create fails, touch no path and no record, and
      report it to the owner: the version was claimed before (its record says how that run ended),
-     or the file could not be made.
+     or the file could not be made. The release run ends there, with no "Result"
+     (`workflow-auto`: "For you", and it stops the run early).
 
    When a release exists and waits for the owner, report it, and keep the hold for later runs.
    The release run ends here, with no "Result". This step makes no query of its own: it uses
