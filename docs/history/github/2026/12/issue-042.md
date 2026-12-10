@@ -9,7 +9,7 @@ author: "tmathura"
 created_at: "2026-12-10T07:42:51Z"
 closed_at: null
 url: "https://github.com/tmathura/claude-runway/issues/42"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #42: Check the release tag again just before each publish
@@ -45,3 +45,12 @@ Just before each `gh release create`, by the workflow or by the owner, the tag c
 - [ ] "Publishing" says to do the tag check just before `gh release create`, and what each outcome gives.
 - [ ] `docs/development.md` points to that check before its command.
 - [ ] `npm test` passes.
+
+
+## Plan comparison
+
+Plans: Claude, Codex (blind), Copilot (blind).
+
+- **Agree:** all three do the tag check of "Release run" again in "Publishing" in `.claude/skills/workflow-common/REFERENCE.md`, just before `gh release create` and after the preview and the owner's answer, with the outcomes of "Result": no tag or a tag on the merge commit runs the command; a failed check, or a tag that is not on the merge commit, does not publish, never moves the tag, and the release waits for the owner. All three add a pointer to that check in `docs/development.md` before its command. The tag check, the check after `gh release create` and the command stay as they are.
+- **Differ:** Copilot splits the command block in "Publishing", so the summary and the preview come first and the check sits between them and `gh release create`. Copilot also names "Publishing" in the wait list of the `workflow-auto` "Publish the release" row, so a check that stops the publish there also stops a backlog run.
+- **Taken:** both of Copilot's points. The split makes the order plain, and the `workflow-auto` row must stop the run for this wait too, as #36 did for the checks in "Result".

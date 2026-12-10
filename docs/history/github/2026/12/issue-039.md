@@ -2,14 +2,14 @@
 kind: "issue"
 number: 39
 title: "Use the singular for one find in the export message"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-09T20:30:32Z"
-closed_at: null
+closed_at: "2026-12-10T10:01:14Z"
 url: "https://github.com/tmathura/claude-runway/issues/39"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #39: Use the singular for one find in the export message
@@ -44,3 +44,12 @@ The export message gives a count of one in the singular, "1 new sensitive find",
 - [ ] An export with two new finds prints `2 new sensitive finds`.
 - [ ] A test in `tests/history.test.mjs` covers both counts.
 - [ ] `npm test` passes.
+
+
+## Plan comparison
+
+Plans: Claude, Codex (blind), Copilot (blind).
+
+- **Agree:** all three find the cause at `scripts/history.mjs` line 1695, where the message always writes `new sensitive finds`. All three move the `count(n, one, many)` helper of #35 from inside the index builder (line 1186) to module level, rename the local `count(group)` in `reportFinds` (line 1692) so it does not shadow it, and write the message with `count(fresh.length, "new sensitive find", "new sensitive finds")`. All three change the assertion in the existing kept-copy test (`tests/history.test.mjs` line 820) to the singular; its next line already checks two finds in the plural. All three name the inline `s` suffix as the smaller option and reject it, because it would be a second copy of the rule.
+- **Differ:** the name of the local counter (`inGroup`, `countByGroup`, `byGroup`). Codex asks to assert both whole log lines. Copilot also adds a separate test of one pass with two finds and no kept-copy suffix.
+- **Taken:** the local counter is `byGroup`. The existing test keeps its two assertions, with the singular on the first; no new test, because that test already gives one find and then two.
