@@ -4,7 +4,7 @@ number: 13
 title: "Show the save of the limits after a turn in the architecture diagram"
 state: "open"
 state_reason: null
-labels: ["documentation"]
+labels: ["documentation","question"]
 author: "tmathura"
 created_at: "2026-11-14T23:02:16Z"
 closed_at: null
@@ -53,3 +53,15 @@ The diagram shows every step that writes the saved limits: after a measure and a
 
 - Order: no dependency. Docs only, so it is not a release. Planning mode: Claude plan mode.
 - #16 also changes this diagram later. Keep this change small, so that #16 can build on it.
+
+***
+
+**Comment** by `tmathura`, 2026-12-09T21:00:12Z, https://github.com/tmathura/claude-runway/issues/13#issuecomment-7565672296
+
+workflow-auto: waits for the owner
+
+**Why it stopped:** Codex is not ready. Its account hit a usage limit during the blind plan of this ticket, on 2026-12-09 at 21:59, and the limit lasts until 2026-12-10 01:36. The one retry failed the same way. The workflow needs both local reviewers, Codex and Copilot, for the plan and the code, so the ticket stopped before any plan or code. The branch `feature/13-limits-save-architecture-diagram` and its worktree hold no commit yet.
+
+**Decision needed:** whether to go on once Codex is ready again. Recommended: go on after 01:36, with no change to the ticket.
+
+To answer, add a comment that starts with `decision:` (for example `decision: go on`), then remove the `question` label. Only a comment from the owner's account counts.
