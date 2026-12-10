@@ -537,16 +537,18 @@ When the run passes, publish a GitHub release on that same merge commit:
 - the title `vX.Y.Z`;
 - notes that are the `CHANGELOG.md` entry, followed by GitHub's generated notes.
 
-Just before the command, do the tag check as "Publishing" in
+Before the command, do the release list check and then the tag check, as "Publishing" in
 `.claude/skills/workflow-common/REFERENCE.md` says (from the main checkout, with `MAIN` set as
-"Shell and paths" there says). Run the command only when the check allows it.
+"Shell and paths" there says). The release list adds `--latest=false` when a higher version has
+a release, and stops the publish when it fails twice. Run the command only when both checks allow
+it.
 
 ```bash
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file <entry> --generate-notes
 ```
 
-After the command, whether it worked or failed, do the check in the last item of "Result" in
-"Release run" (`.claude/skills/workflow-common/REFERENCE.md`).
+After the command, whether it worked or failed, do the checks in "After publishing" in
+"Publishing" (`.claude/skills/workflow-common/REFERENCE.md`).
 
 The full PR list of a release comes from git, because every squash merge puts the PR title in the
 commit subject: `git log --oneline v<previous>..v<version>`.
