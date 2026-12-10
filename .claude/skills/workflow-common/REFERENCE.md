@@ -902,9 +902,9 @@ between the run and the publish, and a tag that exists already wins over `--targ
 In both waits, the session that does this release run sets the result of its own record to
 `waits`, with what the check found: only the record of its run, which names this PR and this merge commit, and only when
 its result is not set yet (never over `failed` or `published`). Nobody else sets `waits`
-here. An owner who publishes by hand does not publish either when the
-check of this try fails or finds a tag on another commit. A saved `waits` result does not stop
-a later try: a new check that allows it allows the command.
+here. An owner who publishes by hand also does the tag check just
+before the command. When that check fails or finds a tag on another commit, the owner does not
+publish.
 
 ```bash
 # Publish; GitHub puts the summary above the generated notes:
