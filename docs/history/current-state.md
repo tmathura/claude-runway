@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-10T12:07:38Z
+- Newest event in the raw copies: 2026-12-10T12:12:49Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -16,7 +16,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - 2026-12-09: [#35 Use the singular for a count of one on the history pages](2026/12/ticket-035.md), merged, not a release
 - 2026-12-09: [#32 Accept the release run table on the PR when the local record is missing](2026/12/ticket-032.md), merged, not a release
 
-## Open issues (9)
+## Open issues (12)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
@@ -27,6 +27,9 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
 - [#43 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-043.md) (`enhancement`)
+- [#48 Create the release so that a tag on another commit cannot win](github/2026/12/issue-048.md) (`enhancement`)
+- [#49 Read every release with the tag in Setup and at the start of a run, drafts too](github/2026/12/issue-049.md) (`enhancement`)
+- [#50 Resume a history export after a summary of the conversation](github/2026/12/issue-050.md) (`enhancement`)
 
 ## Open PRs (1)
 

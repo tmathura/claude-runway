@@ -13,6 +13,9 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
 - [#43 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-043.md) (`enhancement`)
+- [#48 Create the release so that a tag on another commit cannot win](github/2026/12/issue-048.md) (`enhancement`)
+- [#49 Read every release with the tag in Setup and at the start of a run, drafts too](github/2026/12/issue-049.md) (`enhancement`)
+- [#50 Resume a history export after a summary of the conversation](github/2026/12/issue-050.md) (`enhancement`)
 
 ## PRs
 

@@ -9,6 +9,9 @@ Built by `npm run history`. Do not edit.
 - [Issue #39: Use the singular for one find in the export message](issue-039.md), closed
 - [Issue #42: Check the release tag again just before each publish](issue-042.md), closed
 - [Issue #43: Hold the run while a release waits for a fix ticket or a publish answer](issue-043.md), open
+- [Issue #48: Create the release so that a tag on another commit cannot win](issue-048.md), open
+- [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), open
+- [Issue #50: Resume a history export after a summary of the conversation](issue-050.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), open
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
