@@ -541,5 +541,8 @@ When the run passes, publish a GitHub release on that same merge commit:
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file <entry> --generate-notes
 ```
 
+After the command, whether it worked or failed, do the check in the last item of "Result" in
+"Release run" (`.claude/skills/workflow-common/REFERENCE.md`).
+
 The full PR list of a release comes from git, because every squash merge puts the PR title in the
 commit subject: `git log --oneline v<previous>..v<version>`.
