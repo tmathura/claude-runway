@@ -6,10 +6,11 @@ Built by `npm run history`. Do not edit.
 - [Issue #35: Use the singular for a count of one on the history pages](issue-035.md), closed
 - [Issue #36: Check the release tag with one tag check, also after the release is created](issue-036.md), closed
 - [Issue #37: Get the CI run on main green after macOS runners were not available](issue-037.md), closed
-- [Issue #39: Use the singular for one find in the export message](issue-039.md), open
+- [Issue #39: Use the singular for one find in the export message](issue-039.md), closed
 - [Issue #42: Check the release tag again just before each publish](issue-042.md), open
 - [Issue #43: Hold the run while a release waits for a fix ticket or a publish answer](issue-043.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), open
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
 - [PR #40: [#36] Check the release tag with one tag check](pull-040.md), merged
+- [PR #44: [#39] Use the singular for one find in the export message](pull-044.md), merged
