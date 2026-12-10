@@ -701,7 +701,8 @@ Before a run, read every record:
     workflow goes on with the history export. When no such answer is found, or the match is not
     clear, the question is still open: `workflow-manual`, and `workflow-auto` with `--ask-merge`,
     show the summary and the notes preview and ask **Publish** / **Not now** again;
-    `workflow-auto` with `--ask-band` and no `--ask-merge` publishes with no question.
+    `workflow-auto` with `--ask-band` and no `--ask-merge` writes `publish answer: publish` and
+    publishes with no question.
   - The command worked and printed one or more lines (GitHub can keep a draft next to a
     published release): when a line is `false` (not a draft), do "After publishing" in
     "Publishing" with that release, without a second read; its checks set `published` or

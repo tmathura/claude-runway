@@ -307,7 +307,8 @@ To merge:
    result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview, and
    ask: **Publish (Recommended)** / **Not now**. On **Publish**, write `publish answer: publish`
    to the record, then follow "Publishing" in REFERENCE.md, with its tag check. On **Not now**,
-   set the record's result to `waits` at once, then follow "Result" in "Release run". After a
+   set the record's result to `waits` at once: the release waits for the owner, who publishes by
+   "Publishing" later. Then go on with point 8. After a
    summary while the record is `ready`, "Before a run, read every record" ("Record" in
    REFERENCE.md) brings the run back to this point.
 8. Do the history export ("History export" in REFERENCE.md): the export PR for this ticket. Do
