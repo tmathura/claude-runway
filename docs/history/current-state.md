@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-10T01:14:27Z
+- Newest event in the raw copies: 2026-12-10T07:42:59Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -16,7 +16,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - 2026-11-17: [#28 Say in CLAUDE.md how to tell that current-state.md is behind main](2026/11/ticket-028.md), merged, not a release
 - 2026-11-17: [#24 Keep the history of each change in the repo, and backfill it](2026/11/ticket-024.md), merged, not a release
 
-## Open issues (9)
+## Open issues (11)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
@@ -27,6 +27,8 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
 - [#39 Use the singular for one find in the export message](github/2026/12/issue-039.md) (`bug`)
+- [#42 Check the release tag again just before each publish](github/2026/12/issue-042.md) (`enhancement`)
+- [#43 Hold the run while a release waits for a fix ticket or a publish answer](github/2026/12/issue-043.md) (`enhancement`)
 
 ## Open PRs (1)
 
