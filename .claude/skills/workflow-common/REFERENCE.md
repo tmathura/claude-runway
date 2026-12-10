@@ -627,7 +627,8 @@ compares two SHAs compares them in lower case. It holds:
   test session runs;
 - whether the table is posted;
 - the cleanup state: `open`, `manual` or `closed`;
-- the result, set by "Result": `failed`, `waits` or `published`. A record with no path gets
+- the result, set by "Result" (and `waits` also by the tag check in "Publishing"): `failed`,
+  `waits` or `published`. A record with no path gets
   the result `waits` when it is written ("Where", or the hold in Setup step 1);
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
@@ -854,6 +855,7 @@ other outcome.
   retire the version, but it does not save a version whose step failed.
 - A step is `unsure`: do not publish. The release waits for the owner, who does the open steps by
   hand on the merge commit, updates the table on the PR, and publishes only when every step passed.
+  The owner then publishes by "Publishing", with its tag check just before the command.
   If a newer version has a release by then, add `--latest=false` to `gh release create`, so the
   newer release stays the latest.
 - After `gh release create`, whether it worked or failed, read
@@ -885,6 +887,26 @@ comes from `git log --oneline v<previous>..v<version>`.
 awk -v h='### X.Y.Z' '$0==h{f=1;next} /^##/{if(f)exit} f' plugins/runway/CHANGELOG.md | sed '/^$/d' > "<scratchpad>/release-summary-X.Y.Z.md"
 # Preview the generated part:
 gh api repos/tmathura/claude-runway/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body
+```
+
+Just before each `gh release create`, do the tag check ("Tag check" in "Release run") again. Do
+it in every mode: after any preview and any answer of the owner, also when no question is asked
+(`workflow-auto` with `--ask-band` alone), and when the owner publishes by hand. Time can pass
+between the run and the publish, and a tag that exists already wins over `--target`.
+
+- No tag, or a tag on the merge commit: run the command.
+- A failed check: do not publish. The release waits for the owner.
+- A tag that is not on the merge commit: do not publish, never move the tag. The release waits
+  for the owner.
+
+In both waits, the session that does this release run sets the result of its own record to
+`waits`, with what the check found: only the record of its run, which names this PR and this merge commit, and only when
+its result is not set yet (never over `failed` or `published`). Nobody else sets `waits`
+here. An owner who publishes by hand also does the tag check just
+before the command. When that check fails or finds a tag on another commit, the owner does not
+publish.
+
+```bash
 # Publish; GitHub puts the summary above the generated notes:
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-summary-X.Y.Z.md" --generate-notes
 ```
