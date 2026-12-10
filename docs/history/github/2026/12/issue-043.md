@@ -9,7 +9,7 @@ author: "tmathura"
 created_at: "2026-12-10T07:42:59Z"
 closed_at: null
 url: "https://github.com/tmathura/claude-runway/issues/43"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #43: Hold the run while a release waits for a fix ticket or a publish answer
@@ -45,3 +45,12 @@ Each of these cases has a rule: a release that waits for a fix ticket or for the
 - [ ] "Publishing" says when to add `--latest=false`.
 - [ ] A record shows when a run allows publishing, and a resumed session knows what to do with it.
 - [ ] `npm test` passes.
+
+
+## Plan comparison
+
+Plans: Claude, Codex (blind), Copilot (blind).
+
+- **Agree:** all three add a fix ticket that could not be created (or a record that still says `fix ticket: creating` with no number) and the answer **Not now** to the "waits" list of the `workflow-auto` "Publish the release" row, so the release goes under "For you", the history export runs, and the backlog run stops early. All three move the `--latest=false` rule from the `unsure` item of "Result" to "Publishing" in `.claude/skills/workflow-common/REFERENCE.md`, for every publish when a higher version already has a release. All three add a new value of the record's result for a run that allows publishing while the publish answer is open; **Not now** changes it to `waits`, and the check after `gh release create` changes it to `published` or `waits`. A session that resumes with its own record in that state goes on at the publish step without Setup or the steps again; for any other session the record is not finished.
+- **Differ:** the name of the new value (`ready to publish`, `ready`). Copilot also aligns the sentence about **Not now** in the "Step 9, the PR is ready" row of `workflow-auto`, and adds a pointer for `--latest=false` in `docs/development.md`. Copilot names a simpler option (a separate `Publishing: allowed` line) and rejects it, because two fields can disagree.
+- **Taken:** the value `ready`. Both of Copilot's additions: the row sentence must not say less than the "Publish the release" row, and an owner who publishes by hand from `docs/development.md` needs the `--latest=false` rule too.

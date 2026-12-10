@@ -2,12 +2,12 @@
 kind: "issue"
 number: 42
 title: "Check the release tag again just before each publish"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-10T07:42:51Z"
-closed_at: null
+closed_at: "2026-12-10T12:07:38Z"
 url: "https://github.com/tmathura/claude-runway/issues/42"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
