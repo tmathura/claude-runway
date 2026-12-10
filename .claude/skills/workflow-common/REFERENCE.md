@@ -901,10 +901,8 @@ between the run and the publish, and a tag that exists already wins over `--targ
 
 In both waits, the session that does this release run sets the result of its own record to
 `waits`: only the record of its run, which names this PR and this merge commit, and only when
-its result is not set yet (never over `failed` or `published`). Nobody else writes a record
-here. An owner who publishes by hand and finds such a wait does not publish either, and writes
-the reason to the version's record as a `hold:` line, so later runs report the release with
-its reason; the owner removes the line when the cause is fixed ("Record").
+its result is not set yet (never over `failed` or `published`). Nobody else sets the result
+here. An owner who publishes by hand and finds such a wait does not publish either.
 
 ```bash
 # Publish; GitHub puts the summary above the generated notes:
