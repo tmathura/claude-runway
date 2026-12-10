@@ -59,7 +59,7 @@ after each ticket. Sections, in this order:
    PRs the owner holds (remove the `question` label when you have decided, also if you merge the
    PR yourself);
    each failed history export, and each new sensitive find with its kind and exact place, never
-   its value;
+   its value; each red CI run on `main` that has no fix ticket yet ("Ready for the next ticket");
    the issues this run skipped, with the reason; and review comments and `decision:` comments from
    other people.
 4. **Done:** the issue, PR, merge commit, the release URL (or "not published" and why) and the
@@ -220,12 +220,21 @@ are created but not fixed.
 Fix what is missing before the next ticket. Then:
 
 - An empty folder that the OS locks goes under "Leftover folders".
-- A CI run on `main` that is still red after its one rerun gets a fix ticket, unless the PR's release run record
-  already handles it (it names a fix ticket, as REFERENCE.md "Result" says, or it is `failed` and
-  still says `fix ticket: creating` with no number: that release already stops the run, so no
-  second fix ticket is made). In a backlog run the fix ticket runs
-  next, and if it is Not done, the run stops. A one-ticket run creates it, reports the red check and
-  stops.
+- A CI run on `main` that is still red after its one rerun gets a fix ticket. When the runs on the
+  PR's merge commit and on its export merge commit are both red, in the same jobs with the same
+  error, one fix ticket covers both: name both runs in it. There are two exceptions:
+  - The PR's release run record is `failed` and still says `fix ticket: creating` with no number.
+    That release already stops the run. Make no fix ticket now, because a new call to
+    `workflow-ticket` could make a second issue. List the red run under "For you". Say there that
+    the owner makes its fix ticket when the release fix does not cover it.
+  - The record names a fix ticket whose `Release fix:` line says `step 4` (a red CI run, as
+    REFERENCE.md "Result" says). That ticket covers the red run on the PR's own merge commit. It
+    also covers a red run on the export merge commit that fails in the same jobs with the same
+    error. Add a comment to the ticket with the link to each run it covers.
+
+  In a backlog run the fix ticket runs next, before a release fix ticket, because `main` is red.
+  If it is Not done, the run stops. A one-ticket run creates it, reports the red check and stops.
+  A backlog run that already stops early (a release that waits, for example) does the same.
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops, because later tickets would start from a bad state.
 
