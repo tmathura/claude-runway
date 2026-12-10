@@ -537,6 +537,10 @@ When the run passes, publish a GitHub release on that same merge commit:
 - the title `vX.Y.Z`;
 - notes that are the `CHANGELOG.md` entry, followed by GitHub's generated notes.
 
+Just before the command, do the tag check as "Publishing" in
+`.claude/skills/workflow-common/REFERENCE.md` says (from the main checkout, with `MAIN` set as
+"Shell and paths" there says). Run the command only when the check allows it.
+
 ```bash
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file <entry> --generate-notes
 ```
