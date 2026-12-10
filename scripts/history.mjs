@@ -224,6 +224,7 @@ export function readTerms(file) {
 // Small helpers
 
 const pad = (n) => String(n).padStart(3, "0");
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const month = (iso) => `${iso.slice(0, 4)}/${iso.slice(5, 7)}`;
 const day = (iso) => iso.slice(0, 10);
 const lf = (text) => (text ?? "").replace(/\r\n?/g, "\n");
@@ -1183,7 +1184,6 @@ export function computeBuild(root) {
   );
 
   const indexFile = `${HISTORY}/README.md`;
-  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const monthLines = [...months.keys()].sort().map((key) => {
     const group = months.get(key);
     const entryPart =
@@ -1689,11 +1689,11 @@ export function exportHistory({
           throw new Error("no --finds file was given");
         }
         write(path.resolve(findsPath), text);
-        const count = (group) => fresh.filter((find) => find.group === group).length;
+        const byGroup = (group) => fresh.filter((find) => find.group === group).length;
         // The second message, after the kept copies, gives the total, not a number to add.
         log(
-          `${fresh.length} new sensitive finds${again ? " in all, with the kept copies" : ""} ` +
-            `(${count("secret")} secret, ${count("private")} private): see the --finds file.`
+          `${count(fresh.length, "new sensitive find", "new sensitive finds")}${again ? " in all, with the kept copies" : ""} ` +
+            `(${byGroup("secret")} secret, ${byGroup("private")} private): see the --finds file.`
         );
       } catch (error) {
         for (const find of fresh) {
