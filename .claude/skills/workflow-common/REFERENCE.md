@@ -956,8 +956,9 @@ gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "
 
 **After publishing.** After `gh release create`, whether it worked or failed, read the releases
 with this tag, drafts too, by the command in "Before a run, read every record" ("Record";
-`gh release view` can return a draft that shares the tag), and do the tag check. These checks
-decide, whatever the exit code of `gh release create` was. The release counts as published only
+`gh release view` can return a draft that shares the tag), and do the tag check. Use only the
+output of a read that worked: a read that fails, also after it printed some pages, is tried once
+more. These checks decide, whatever the exit code of `gh release create` was. The release counts as published only
 when a release with this tag is not a draft (a `false` line) and the tag check shows its tag on
 the merge commit: then set the result to `published`. If not (the read fails twice, the tag check
 fails, only drafts, no release, no tag, or a tag that is not on the merge commit), it waits for
