@@ -306,8 +306,7 @@ To merge:
    error), there is no question and no "Result": report it and go on with point 8. Only when its
    result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview, and
    ask: **Publish (Recommended)** / **Not now**. On **Publish**, follow "Publishing" in
-   REFERENCE.md: its tag check, the publish command only when the check allows it, and the
-   check after the command. Otherwise follow "Result" in "Release run".
+   REFERENCE.md, with its tag check. Otherwise follow "Result" in "Release run".
 8. Do the history export ("History export" in REFERENCE.md): the export PR for this ticket. Do
    it after point 7 whatever the release run gave, also when the release waits or failed. Do not
    ask before its merge: the answer to the merge question above covers it. If it fails, the
