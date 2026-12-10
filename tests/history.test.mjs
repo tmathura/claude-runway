@@ -817,8 +817,8 @@ test("a find on GitHub and a find in a kept copy in one run: the second message 
   fs.writeFileSync(terms, "acme\n");
   const result = runExport(root, { ...state, issues: [issue(1, { body: "Acme again." })] }, { finds, terms });
   assert.equal(result.code, 0, result.log);
-  assert.match(result.log, /^1 new sensitive finds \(0 secret, 1 private\)/m);
-  assert.match(result.log, /^2 new sensitive finds in all, with the kept copies \(0 secret, 2 private\)/m);
+  assert.match(result.log, /^1 new sensitive find \(0 secret, 1 private\): see the --finds file\.$/m);
+  assert.match(result.log, /^2 new sensitive finds in all, with the kept copies \(0 secret, 2 private\): see the --finds file\.$/m);
   assert.equal(JSON.parse(fs.readFileSync(finds, "utf8")).length, 2);
 });
 
@@ -1061,6 +1061,7 @@ test("a public secret stops the export until that exact value is acknowledged", 
   state.pulls[0].body = `${FULL_BODY}\n\nThe token was ${TOKEN}.`;
   const stopped = runExport(root, state, { finds });
   assert.equal(stopped.code, 4);
+  assert.match(stopped.log, /^1 new sensitive find \(1 secret, 0 private\): see the --finds file\.$/m);
   assert.deepEqual(tree(root), []);
   const listed = JSON.parse(fs.readFileSync(finds, "utf8"));
   assert.deepEqual(listed, [{ kind: "GitHub token", group: "secret", place: `${URL}/pull/2`, sha256: sha256(TOKEN) }]);
