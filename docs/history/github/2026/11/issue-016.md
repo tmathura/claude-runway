@@ -4,12 +4,12 @@ number: 16
 title: "Show the newest saved limits reading in every open session"
 state: "open"
 state_reason: null
-labels: ["enhancement"]
+labels: ["enhancement","question"]
 author: "tmathura"
 created_at: "2026-11-14T23:26:08Z"
 closed_at: null
 url: "https://github.com/tmathura/claude-runway/issues/16"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run","Plan comparison"]
 ---
 
 # Issue #16: Show the newest saved limits reading in every open session
@@ -77,3 +77,36 @@ These settle the points that the text above leaves to the plan. The plan may dep
 - Order: no dependency. Do it before #17, which builds on the readings with their times.
 - Planning mode: Spec Kit spec flow (new behaviour in the mod). Release: minor.
 - Add one more acceptance case to the tests: two sessions in one hooks test are not possible, so write the other session's record straight into the test's store before the tick, as the tests of #7 and #10 do.
+
+
+## Plan comparison
+
+Codex and Copilot each wrote a plan from this issue alone, before they saw Claude's plan.
+
+- **Where all three agree:** save one record `{ at, limits }` with the clock's time of the event; save only after a main-thread turn with token counts or a measure that names `rateLimits`; read the store on the existing 30-second tick and take the whole record when its time is later; a record with no time is older than any timed one; skip the read after a save of the session's own; shape tag `view-3`; minor release 0.2.0; hooks tests that write the other session's record into the test store.
+- **The times in the view.** Copilot keeps one time (`limitsAt`). Codex keeps the session's own reading and the taken reading apart. Claude takes two times, `limitsAt` and `ownAt`, as Codex does: with one time, the session cannot tell its own limits from a record it took (research §1).
+- **A measure that does not name `rateLimits`.** Copilot lets such a measure never change the limits. Claude lets it change them only while the band shows the session's own limits: then nothing changes from today (a share that moved less than a whole point still shows), and a newer record that the session took is not replaced by its own older figure (research §3).
+- **The limits at the start of a session.** Copilot gives them the start's time. Claude gives them no time, because no answer of this session brought them (research §2).
+- **A write that checks and sets in one step.** Codex asked whether the store has one. It has (`ifVersion`). Claude does not use it in this ticket: it needs a versioned read, a retry loop and a new store stand-in in the tests, for a race of a few milliseconds that the next answer corrects. The spec names the race (research §4).
+- **The skipped read.** Both reviewers note that reading on every tick is simpler, and Codex notes that a record saved just before a skipped tick shows one tick later. Claude keeps the owner's decision and writes the 60-second bound into the spec (research §5).
+- **#17** planned the tag `view-3`; it now takes `view-4`.
+
+Spec: .specify/specs/016-newest-saved-limits-reading/
+
+***
+
+**Comment** by `tmathura`, 2026-12-09T23:09:05Z, https://github.com/tmathura/claude-runway/issues/16#issuecomment-7568901231
+
+workflow-auto: waits for the owner
+
+**Where it stopped:** Step 4, plan review round 2 of the Spec Kit plan in `.specify/specs/016-newest-saved-limits-reading/` (branch `feature/16-newest-saved-limits-reading`, worktree `.claude/worktrees/feature-16-newest-saved-limits-reading`, spec files not committed yet). No code is written and there is no PR.
+
+**Why:** the Codex plan review call of round 2 stayed in its "starting" phase for more than 30 minutes (round 1 took about 2 minutes), so it was stopped. By the workflow rules ("Background calls"), a reviewer whose call was stopped is not ready for the rest of the ticket, and workflow-auto holds a ticket whose reviewer is not ready. Copilot's round 2 findings are applied to the spec files.
+
+**Decision needed:**
+
+- **Run the plan review round 2 again with Codex, then go on (Recommended).** The stop came from the review tool, not from the plan.
+- Go on without the Codex round 2 review, and let the code review round find what it would have found.
+- Stop the ticket.
+
+Answer with a comment that starts with `decision:`, then remove the `question` label. Only a comment from the repo owner counts.
