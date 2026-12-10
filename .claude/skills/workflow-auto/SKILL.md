@@ -59,8 +59,8 @@ after each ticket. Sections, in this order:
    PRs the owner holds (remove the `question` label when you have decided, also if you merge the
    PR yourself);
    each failed history export, and each new sensitive find with its kind and exact place, never
-   its value; each red CI run on `main` that has no fix ticket yet, or that a release fix ticket
-   covers ("Ready for the next ticket");
+   its value; each red CI run on `main` that the run made no new fix ticket for, with the release
+   fix ticket or `fix ticket: creating` ("Ready for the next ticket");
    the issues this run skipped, with the reason; and review comments and `decision:` comments from
    other people.
 4. **Done:** the issue, PR, merge commit, the release URL (or "not published" and why) and the
@@ -138,7 +138,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | Step 9 point 1: the head changed, or a check fails at merge time | Back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
 | The plan's Constitution Check marks a principle "not met" (it needs the owner's approval) | Not done |
 | Step 9 point 3: the PR is not `MERGED` | If it is `BEHIND` or `CONFLICTING`: "Bring the branch up to date", then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. Otherwise: Not done |
-| Publish the release | Do the release run (REFERENCE.md) without asking. Its step 3 needs the owner to read the band: with `--ask-band` or `--ask-merge`, ask it as `workflow-manual` does (step 3 in "Release run" in REFERENCE.md says when to ask, how the test session is opened first, and what each of the three answers gives). With neither flag, do not ask and open nothing: the step is `unsure`. An `unsure` step means that the release waits for the owner (the end of this row). If the run allows publishing: publish by "Publishing" in REFERENCE.md. With `--ask-merge` (also when `--ask-band` is given too), ask after the run; with `--ask-band` alone, publish without a further question. On **Publish** (or, with `--ask-band` alone, when the run goes on to publish), write `publish answer: publish` to the record, then follow "Publishing"; the answer **Not now** to the publish question sets `waits` at once ("Record" and "Result" in REFERENCE.md). A step failed (or the CI run on the merge commit is red): "Result" creates the fix ticket, with a `Release fix:` line; in a backlog run it runs next (after a fix ticket for a red CI run on `main`, "Ready for the next ticket"), so a later release does not fail on the same defect. An open ticket with that line that cannot run (Not done, held, or skipped) stops a backlog run early, also at the start of a later run, because later releases would fail on the same defect. If the release run of a ticket with that line fails again, "Result" creates the new ticket with the `question` label, so no run takes it: list the release under "For you" (the failure may come from the environment, not the code) and stop the run early. When the release waits for the owner (an `unsure` step, a table that is not on the PR, a tag check in "Result" that does not allow publishing, a wait in "Publishing" (the release list, the tag check, or "After publishing"), the answer **Not now** to the publish question (`--ask-merge`), a resumed `ready` record that ends in `waits` ("Record"), a fix ticket that could not be created or a record that still says `fix ticket: creating` with no number (a `workflow-ticket` failure for the fix ticket takes this wait at once, not the row "A step skill fails" with its retry: GitHub may have made the issue although the answer was lost, so a retry could make a second one), a release that the "A release exists" case of Setup step 1 makes wait, a claim in Setup step 1 that fails (a version claimed before, or a record that could not be made), or a query to GitHub in Setup step 1 that fails twice, as Setup step 1 says): list the release under "For you" and stop the run early, because later releases must wait for it. |
+| Publish the release | Do the release run (REFERENCE.md) without asking. Its step 3 needs the owner to read the band: with `--ask-band` or `--ask-merge`, ask it as `workflow-manual` does (step 3 in "Release run" in REFERENCE.md says when to ask, how the test session is opened first, and what each of the three answers gives). With neither flag, do not ask and open nothing: the step is `unsure`. An `unsure` step means that the release waits for the owner (the end of this row). If the run allows publishing: publish by "Publishing" in REFERENCE.md. With `--ask-merge` (also when `--ask-band` is given too), ask after the run; with `--ask-band` alone, publish without a further question. On **Publish** (or, with `--ask-band` alone, when the run goes on to publish), write `publish answer: publish` to the record, then follow "Publishing"; the answer **Not now** to the publish question sets `waits` at once ("Record" and "Result" in REFERENCE.md). A step failed (or the CI run on the merge commit is red): "Result" creates the fix ticket, with a `Release fix:` line; in a backlog run it runs next, so a later release does not fail on the same defect. An open ticket with that line that cannot run (Not done, held, or skipped) stops a backlog run early, also at the start of a later run, because later releases would fail on the same defect. If the release run of a ticket with that line fails again, "Result" creates the new ticket with the `question` label, so no run takes it: list the release under "For you" (the failure may come from the environment, not the code) and stop the run early. When the release waits for the owner (an `unsure` step, a table that is not on the PR, a tag check in "Result" that does not allow publishing, a wait in "Publishing" (the release list, the tag check, or "After publishing"), the answer **Not now** to the publish question (`--ask-merge`), a resumed `ready` record that ends in `waits` ("Record"), a fix ticket that could not be created or a record that still says `fix ticket: creating` with no number (a `workflow-ticket` failure for the fix ticket takes this wait at once, not the row "A step skill fails" with its retry: GitHub may have made the issue although the answer was lost, so a retry could make a second one), a release that the "A release exists" case of Setup step 1 makes wait, a claim in Setup step 1 that fails (a version claimed before, or a record that could not be made), or a query to GitHub in Setup step 1 that fails twice, as Setup step 1 says): list the release under "For you" and stop the run early, because later releases must wait for it. |
 | Step 9 point 8, the history export | Do it without asking, after the release run whatever its result. Each path of the row above that stops the run early (a release that waits, an `unsure` step, a failed run) does the export first, so the run table reaches the repo. |
 | The export PR fails (REFERENCE.md "A failed export"), or is not needed | The ticket stays under "Done". Never do the "Not done" steps for it: no comment, no label. List a failed export under "For you" with its reason and what was removed. It does not stop the run. From its merge on, an export PR is a merged change: the "Ready for the next ticket" rules apply to it. |
 | The export finds a secret that is public on GitHub (exit 4) | Follow "Sensitive text" in REFERENCE.md: post nothing on GitHub, remove the export worktree and branch, tell the owner at once in chat and with `PushNotification`, list it under "For you" (the kind and the place, never the value), and stop the run early, because every later export would stop on it too. A secret found before the ticket's merge, in the ticket's own work: Not done, with a comment that gives no place and no value. |
@@ -221,35 +221,18 @@ are created but not fixed.
 Fix what is missing before the next ticket. Then:
 
 - An empty folder that the OS locks goes under "Leftover folders".
-- A CI run on `main` that is still red after its one rerun needs a fix. The red runs of a PR are
-  the run on its merge commit and the run on its export merge commit.
-  - When the PR's release run record (the one that names this PR and its merge commit) is
-    `failed` and still says `fix ticket: creating` with no number, that release already stops
-    the run. Make no fix ticket now for any red run, because a new call to `workflow-ticket`
-    could make a second issue. List each red run under "For you". Say there that the owner makes
-    its fix ticket when the release fix does not cover it.
-  - Otherwise a red run is covered when that record names a fix ticket whose `Release fix:`
-    line says `step 4` (a red CI run, as REFERENCE.md "Result" says). That ticket covers the
-    run on the PR's own merge commit, which step 4 tested. It also covers the run on the export
-    merge commit when that run has the same failure. A ticket whose line names another step
-    covers no red run, even when step 4 failed too, because its fix cannot make `main` green.
-    When the ticket's body cannot be read, it covers no red run.
-  - Two runs have the same failure when their failed jobs have the same names
-    (`gh run view <run id> --json jobs`). The first failing test or error line in each failed
-    job must also be the same (`gh run view <run id> --log-failed`). Compare the text after the
-    job name, the step name and the time at the start of each line. Leave out a duration in
-    it, such as `(14.2ms)`. When a read fails or gives nothing to compare, the failures are not
-    the same.
-  - When every red run is covered, make no new fix ticket. List each red run under "For you",
-    with the release fix ticket.
-  - Otherwise make one fix ticket for a red CI run. It covers every red run of the PR, whatever
-    failed in each: it makes `main` green. Give each run link in it, and the release fix ticket
-    if there is one.
-
-  When this makes a new fix ticket: in a backlog run it runs next, before a release fix ticket,
-  because `main` is red. If it is Not done, the run stops. A one-ticket run creates it, reports
-  the red check and stops. A backlog run that already stops early (a release that waits, for
-  example) also creates it, reports the red check and stops.
+- A CI run on `main` that is still red after its one rerun (on the PR's merge commit or on its
+  export merge commit) gets a fix ticket, unless the PR's release run record (the one that
+  names this PR and its merge commit) is `failed` and names a fix ticket, or still says
+  `fix ticket: creating` with no number. That release already stops the run or puts its fix
+  ticket next ("Publish the release" row), and a second ticket, or a new call to
+  `workflow-ticket`, could make two issues for one defect. Then make no fix ticket now. List each red run under "For you", with the release fix ticket or
+  `fix ticket: creating`, and say there that the owner makes a fix ticket for a red run that the
+  release fix does not cover. A release fix that leaves `main` red cannot pass CI on its own PR,
+  so it is Not done and the run stops; nothing is lost. When the run makes a fix ticket: in a
+  backlog run it runs next, and if it is Not done, the run stops. A one-ticket run creates it,
+  reports the red check and stops. A backlog run that already stops early (a release that
+  waits, for example) also creates it, reports the red check and stops.
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops, because later tickets would start from a bad state.
 
