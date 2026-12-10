@@ -933,8 +933,8 @@ gh api --paginate repos/tmathura/claude-runway/releases --jq '.[] | select(.draf
 
 Keep only tags of the form `vMAJOR.MINOR.PATCH` (numbers). When one is higher than X.Y.Z (compare
 the major, then the minor, then the patch number, as numbers), add `--latest=false` to
-`gh release create`, so the newer release stays the latest. When the command fails, try once
-more. When it fails again, do not publish: the release waits for the owner.
+`gh release create`, so the newer release stays the latest. Use only the output of a read that
+worked: when the command fails, also after it printed some pages, try once more. When it fails again, do not publish: the release waits for the owner.
 
 Then, just before each `gh release create`, do the tag check ("Tag check" in "Release run") again. Do
 it in every mode: after any preview and any answer of the owner, also when no question is asked
