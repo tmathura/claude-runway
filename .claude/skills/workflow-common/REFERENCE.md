@@ -1055,6 +1055,140 @@ refreshes it. Run every command from the main checkout unless a step names the e
 - If the export PR cannot be made or merged, the ticket is still done. Report it.
 - The files of an export do not count toward the 3-file limit of `workflow-manual` Step 4.
 
+**The export record.** Each export keeps a record in the session's own scratchpad,
+`<scratchpad>/export-<n>.md`. The scratchpad belongs to one session and survives a summary of
+the conversation, so no other session can read or claim it. With the record, a session can find
+its own export again after a summary ("Resume after a summary"). The record holds:
+
+- the ticket `#<n>`, and `state: open` or `state: closed`;
+- `worktree: created` and `base: <full SHA>`, the commit the branch started from;
+- `commits:` the full SHA of each commit this run made on `export/<n>-history` (steps 6, 10
+  and 11), written right after the commit. If it cannot be written, do not push: the export
+  failed;
+- `pr: <number>` once step 8 opened the PR, and `merge commit: <full SHA>` once step 11 saw
+  `MERGED`;
+- `failed: <reason>` once the export failed, before its cleanup starts. On exit 4 it is
+  `secret (exit 4)`. For a find of step 9 it is `secret (<kind>)` or `private detail`. Never
+  write a value or a place in the record;
+- `no export needed`, when step 4 found nothing, or `restarted`, when a resume started the
+  export again.
+
+Step 1 writes the record, with `state: open`, and replaces an earlier closed record of the same
+ticket. Each write puts the whole record in a new file in the scratchpad, then renames it over
+the old one, so a write that fails leaves the old record whole. Any other record write that fails is reported, and the step goes on (its cleanup, pull
+and checks still run); the record stays as it was, and a resume reads the state from git and
+GitHub. The steps below name the writes that work otherwise.
+
+The record gets `state: closed` when the export ends and every piece of this run is removed: at
+the end of step 12 (after its pull and its CI check, whatever their result: the after-merge rules
+handle those), of "no export needed" (step 4) and of "A failed export". The write that sets
+`state: closed` also writes the outcome (`merge commit:`, `no export needed` or `failed:`) when
+an earlier write missed it. When that write fails, the record stays open.
+
+A record that is lost or cannot be read leaves the export as it is: the next run sees another
+run's branch, leaves it and reports it, and the owner removes it.
+
+**Removing this run's pieces.** Step 4, step 12, a resume and "A failed export" remove the export
+worktree and branch this way:
+
+1. Leave the export worktree with `ExitWorktree` (`keep`) when the session is in it.
+2. Remove only this run's pieces: those that a command of this run created, and, after a resume,
+   those that point 3 of the resume found to be this run's. A piece that is not this run's is
+   left as it is and reported. Skip a piece that is already gone.
+3. Remove the worktree and the local branch in one Bash call, and in the same call remove
+   `worktree: created` from the record, so that no summary falls between them and a stale
+   record can never point at a worktree that another run made later at the same path (when the
+   worktree is already gone, leave out the first command):
+
+   ```bash
+   git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history" && git -C "$MAIN" branch -D "export/<n>-history" && <remove worktree: created from the record>
+   ```
+
+   Step 4, a resume and "A failed export" use `--force`: the files are all generated, so
+   nothing is lost. Step 12 leaves out `--force`, as the "Cleanup" of `workflow-branch` does:
+   after a merge the worktree is clean, and a worktree that is not clean is a piece left. The
+   PR and the remote branch are in "A failed export".
+4. When a command fails (a removal, a PR comment or close, a remote delete), read the state
+   again: a piece that is gone, or a PR that is closed, counts as done. A remote branch whose
+   SHA is no longer in `commits:` is not this run's any more: leave it and report it. Otherwise
+   try once more.
+   If it fails again, leave that piece, go on with the others, keep `state: open`, and report
+   what is left.
+5. An empty folder that the OS locks after `git worktree remove` counts as removed: report it as
+   a leftover folder. But the fourth and fifth cases of the resume make the worktree again at
+   that path. When an empty folder is still at `$WT_ROOT/export-<n>-history` after the removal
+   and no worktree uses it (also one left by an earlier try), they stop the resume, keep
+   `state: open`, and report the folder. A worktree or a folder with files that is not this
+   run's is left to those cases.
+
+**Resume after a summary.** After a summary of the conversation, read this session's export
+records. A record with `state: open` is this session's own export: finish it before anything
+else. First leave the export worktree with `ExitWorktree` (`keep`) when the session is in it: no
+case goes on in the old worktree. When the record's `failed:` names a secret, or
+`$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the record, the
+`--finds` file, the hold file), as the third case below says, so that a query that fails later
+cannot hold the notice back. Add the PR link and the review comment when point 1 finds them. In
+the fourth and fifth cases below, a record write that fails stops the resume: report it. In the
+other cases, it is reported and the case goes on.
+
+1. Run `git -C "$MAIN" fetch origin`. Read the remote branch with
+   `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"`, and use only the line whose
+   second column is exactly `refs/heads/export/<n>-history`. Read the PRs with
+   `gh pr list --head "export/<n>-history" --state all --limit 100 --json number,state,headRefOid,isCrossRepository,mergeCommit`.
+   Each command that fails is tried once more. A second failure stops the resume: change
+   nothing, keep the record open, and report it. A list of 100 PRs may be cut off: it stops the
+   resume in the same way.
+2. Leave out each PR from a fork (`isCrossRepository` true): it is never this run's. Report
+   each one.
+3. Find this run's pieces. Decide all of them before you remove any. Compare full SHAs.
+   - The worktree: the record has `worktree: created`, and `git -C "$MAIN" worktree list` shows
+     `$WT_ROOT/export-<n>-history` on the branch `export/<n>-history`.
+   - The local branch: it is checked out in this run's worktree, or the record has
+     `worktree: created` and the branch tip is `base:` or in `commits:`.
+   - The remote branch: its SHA is in `commits:`.
+   - The PR: the record's `pr:`. When the list does not hold it, read it with
+     `gh pr view <pr> --json number,state,headRefOid,mergeCommit`, with one retry as in point 1.
+     With no `pr:`, it is the one PR whose `headRefOid` is in `commits:`: write it to `pr:`.
+     More than one such PR stops the resume, as a failed query does.
+4. Go on with the first case that fits:
+   1. This run's PR is `MERGED`: write `merge commit:` and go on at step 12.
+   2. The record says `no export needed`: remove this run's local pieces and close the record;
+      do not start again.
+   3. The record has `failed:`, or `$WT_ROOT/history-hold.md` exists (then write
+      `failed: secret (<kind from the hold file>)` when the record has no `failed:`): "A failed
+      export". For a secret or a private detail, tell the owner again, as "Sensitive text" says.
+      For exit 4, the kind and the place are in the `--finds` file; when it is missing, say that
+      exit 4 found a secret and that its kind and place are in the export's output. For a find of
+      step 9, give the PR link and the review comment. With no PR or no such comment: for a
+      secret, give the date and the kind from the hold file; for a private detail, say that
+      step 9 found one and added the word to the terms file.
+   4. The remote branch is this run's, and there is an `OPEN` PR of this run whose head is the
+      remote SHA, or no PR of this run and no `OPEN` PR of another run: the export goes on from
+      what was pushed. First,
+      `git -C "$MAIN" rev-parse --verify "refs/remotes/origin/export/<n>-history"` must give the
+      remote SHA; if not, stop the resume as for a failed query. Then remove this run's local
+      pieces: a summary can fall in the middle of a step, so they are not trusted. If a piece is
+      left, stop the resume. Remove `worktree: created` and `base:` from the record. Then make a
+      new worktree from the pushed head, and write the record in the same Bash call, as step 1
+      does:
+
+      ```bash
+      git -C "$MAIN" worktree add --track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" "origin/export/<n>-history" && <write worktree: created and base: <remote SHA>>
+      ```
+
+      If `git worktree add` fails (a folder or a branch that is not this run's, or a disk
+      error), stop the resume: keep the record open, leave the PR and the remote branch, and
+      report what is in the way. If only the write fails, remove the worktree and the branch that
+      the command just made, and stop the resume in the same way. Then do step 2, and go on at step 9 with an open PR, or at
+      step 8 with none.
+   5. There is no PR and no remote branch of this run, no remote branch at all, and no `OPEN`
+      PR of another run: nothing was pushed. Remove this run's local pieces. If a piece is left,
+      stop the resume. Write `restarted` and `state: closed` in the record, then start again at
+      step 1, which writes a new record. Steps 1 to 7 are all local, so this is the same as
+      going on.
+   6. Any other case: "A failed export". A PR or a branch that is not this run's is not changed
+      and is reported, as step 1 does for another run's branch.
+
 **Steps.**
 
 1. **Make the worktree.** If the file `$WT_ROOT/history-hold.md` exists, make no export: a
@@ -1063,10 +1197,23 @@ refreshes it. Run every command from the main checkout unless a step names the e
    Otherwise run `git -C "$MAIN" fetch origin`. Then look at the remote first:
    when `git -C "$MAIN" ls-remote --heads origin "export/<n>-history"` prints a line, the
    branch belongs to another run. Create nothing, delete nothing, report it, and leave the
-   export for the next run. Only when it prints nothing, run
-   `git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main`.
-   That command fails when the folder or the local branch exists. Then they belong to another
-   run too: create nothing, delete nothing, report it, and leave the export for the next run.
+   export for the next run. When the fetch or `ls-remote` fails, create nothing, write no
+   record, and report a failed export. Only when `ls-remote` ends with exit 0 and prints
+   nothing, write the export record with
+   `state: open` ("The export record"); if it cannot be written, create nothing and report a
+   failed export. Then make the worktree, and write `worktree: created` and `base:` in the same
+   Bash call, so that no summary falls between them:
+
+   ```bash
+   git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main && <write worktree: created and base: <full SHA of origin/main>>
+   ```
+
+   `git worktree add` fails when the folder or the local branch exists. Then they belong to
+   another run too: create nothing, delete nothing, write
+   `failed: the folder or the branch is another run's` and `state: closed`, report it, and
+   leave the export for the next run. When only the write after it fails, the export failed:
+   remove the worktree and the branch that the command just made ("Removing this run's
+   pieces"), then write `failed:` and `state: closed` when no piece is left.
 2. **Install and enter:** `npm ci --include=dev --prefix "<worktree path>"`, then enter the
    worktree ("Worktrees").
 3. **Export:**
@@ -1079,17 +1226,18 @@ refreshes it. Run every command from the main checkout unless a step names the e
    `--acknowledged "$WT_ROOT/history-acknowledged.json"` for each of the two files that exists
    ("Sensitive text", below). Handle the exit code:
    - 0: go on. If it wrote the `--finds` file, see "Sensitive text".
-   - 4: a secret is public on GitHub, and no history file was written. Stop the export: see
-     "Sensitive text".
+   - 4: a secret is public on GitHub, and no history file was written. Write
+     `failed: secret (exit 4)` in the record, and stop the export: see "Sensitive text".
    - any other code: the export failed (below).
 4. **Look at the result.** `git status --porcelain`: when it is empty, there is nothing to
-   export. Leave the worktree, remove it and the branch (as in the failure rule), and report "no
-   export needed". When a path outside `docs/history/` and `docs/decisions/README.md` changed,
+   export. Write `no export needed` in the record, remove the worktree and the branch
+   ("Removing this run's pieces"), and report "no export needed". When a path outside `docs/history/` and `docs/decisions/README.md` changed,
    the export failed.
 5. **Test.** Run the commands from "Commands". A failure is a failed export; it is not fixed
    here.
 6. **Commit** with `workflow-commit`, the description `Export the history of #<n>` and the file
-   list `docs/history` and `docs/decisions/README.md`.
+   list `docs/history` and `docs/decisions/README.md`. Write its SHA to `commits:` in the
+   record before the push, as for each later commit of steps 10 and 11.
 7. **Push,** the first time, with a command that creates the remote branch only when the remote
    has none. Git then creates the branch or rejects the push in one step, so the push can never
    overwrite a branch of another run:
@@ -1099,7 +1247,8 @@ refreshes it. Run every command from the main checkout unless a step names the e
    ```
 
    A rejected push is a failed export, and the remote branch is not this run's.
-8. **Open the PR** with `workflow-pr`. It writes the export PR body (below).
+8. **Open the PR** with `workflow-pr`. It writes the export PR body (below). Write its number
+   to `pr:` in the record.
 9. **Run the PR review loop** ("PR review loop"), with these changes:
    - A finding on copied text (a raw copy under `docs/history/github/`, the table in a release
      run entry) is rejected by rule, with the reason "the text is a copy of GitHub". One kind
@@ -1107,7 +1256,9 @@ refreshes it. Run every command from the main checkout unless a step names the e
      private detail. Check it. When it is true, the export failed (below): nothing of it may
      merge. "Sensitive text" wins over the failure rule for what is posted: the comment that
      closes the PR says only "The export is stopped. The owner is told why.", and no reply or
-     comment names the find, its kind or its place. Then:
+     comment names the find, its kind or its place. Do these points first, then write
+     `failed:` in the record, and only then run "A failed export", so that a summary cannot
+     lose them:
      - a private detail: tell the owner, and add the word to `$WT_ROOT/history-terms.txt`, so
        that the next export replaces it;
      - a secret (the patterns did not find it, or the export would have stopped): each later
@@ -1132,7 +1283,9 @@ refreshes it. Run every command from the main checkout unless a step names the e
 
     with the same `--terms` and `--acknowledged` options as in step 3. It must end with exit 0,
     and `git status --porcelain` must then be empty. If GitHub changed in the meantime, the
-    status is not empty: do steps 5 to 9 again for the new files. Exit 5 is a failed export.
+    status is not empty: do steps 5 to 9 again for the new files. Exit 4 and the `--finds` file
+    are handled as in step 3 (exit 4 writes `failed: secret (exit 4)` first). Exit 5, or any
+    other code, is a failed export.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9,
     with no question. When the branch is behind `main` or conflicts with it: run
     `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
@@ -1143,28 +1296,37 @@ refreshes it. Run every command from the main checkout unless a step names the e
     export deleted and marks each conflict as resolved. Then run the commands, commit with
     `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` writes
     it), push, and do steps 9 and 10 again on the new head.
-12. **Clean up:** `ExitWorktree` (`keep`), the "Cleanup" commands of `workflow-branch` for the
-    export worktree and branch, then `git -C "$MAIN" pull --ff-only origin main`. Check that the
-    CI run on `main` for the export's merge commit ended with `success`, as step 4 of the release
-    run does, with its one rerun.
+12. **Clean up:** write `merge commit:` in the record if it is not there, remove the export
+    worktree and branch ("Removing this run's pieces"). When the remote branch is still there
+    (a merge whose branch delete failed) and is this run's (its SHA is in `commits:`), delete
+    it with `git push origin --delete "export/<n>-history"`, with the retry rule there. Run `git -C "$MAIN" fetch --prune` and
+    `git -C "$MAIN" pull --ff-only origin main`. Do the pull and the next check also when a piece
+    is left. Check that the CI run on `main` for the export's merge commit ended with `success`,
+    as step 4 of the release run does, with its one rerun. Then write `state: closed` when no
+    piece is left.
 
 From the merge on, the export PR is a merged change like any other. A failed pull or a red CI
 run on `main` follows the after-merge rules of `workflow-manual` and `workflow-auto`, not the
 failure rule below.
 
-**A failed export** (any step before the merge). Leave the worktree with `ExitWorktree`
-(`keep`). Then remove only what a command of this run created:
+**A failed export** (any step before the merge). Write `failed:` in the record. Then read the
+remote branch and the PRs as points 1 to 3 of "Resume after a summary" say, with the same
+rules for a query that fails, and remove only this run's pieces. The commit SHAs decide, not
+whether a push or `gh pr create` said it succeeded, so a reply that was lost cannot leave this
+run's branch or PR behind:
 
-- the worktree and the local branch, only when this run's `git worktree add` in step 1
-  succeeded: `git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history"` and
-  `git -C "$MAIN" branch -D "export/<n>-history"`. The files are all generated, so nothing is
-  lost;
-- the remote branch, only when this run's push in step 7 succeeded;
-- the PR, only when this run opened it: comment the reason, then
-  `gh pr close <pr> --delete-branch`. For a pushed branch with no PR:
-  `git push origin --delete "export/<n>-history"`.
+- the worktree and the local branch: "Removing this run's pieces";
+- the PR, only an `OPEN` PR of this run: comment the reason, then `gh pr close <pr>`, with no
+  `--delete-branch`. Close it only after the comment was posted: when the comment fails twice,
+  leave the PR open and keep `state: open`, so that a resume posts it. When the failure is a
+  secret or a private detail of step 9 (`failed:` says so, or `$WT_ROOT/history-hold.md`
+  exists), the comment is only "The export is stopped. The owner is told why.", as step 9 says.
+  On exit 4, close the PR with no comment: "On exit 4" posts nothing on GitHub;
+- the remote branch, only when it is this run's: `git push origin --delete "export/<n>-history"`.
 
-What this run did not create is left alone and reported. Report the failure and its reason
+A failed command is handled as point 4 of "Removing this run's pieces" says. What is not this
+run's is left alone and reported. Write `state: closed` when no piece of this run is left.
+Report the failure and its reason
 (`workflow-manual`: the Step 9 report; `workflow-auto`: "For you"). The ticket stays done, and
 the next export makes the files again.
 
