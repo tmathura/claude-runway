@@ -305,8 +305,12 @@ To merge:
    ends it (nothing to run, a release that waits for the owner, a claim that fails, or a query
    error), there is no question and no "Result": report it and go on with point 8. Only when its
    result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview, and
-   ask: **Publish (Recommended)** / **Not now**. On **Publish**, follow "Publishing" in
-   REFERENCE.md, with its tag check. Otherwise follow "Result" in "Release run".
+   ask: **Publish (Recommended)** / **Not now**. On **Publish**, write `publish answer: publish`
+   to the record, then follow "Publishing" in REFERENCE.md, with its tag check. On **Not now**,
+   set the record's result to `waits` at once ("Result" in "Release run"), then go on with
+   point 8. After a
+   summary while the record is `ready`, "Before a run, read every record" ("Record" in
+   REFERENCE.md) brings the run back to this point.
 8. Do the history export ("History export" in REFERENCE.md): the export PR for this ticket. Do
    it after point 7 whatever the release run gave, also when the release waits or failed. Do not
    ask before its merge: the answer to the merge question above covers it. If it fails, the

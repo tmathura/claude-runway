@@ -627,9 +627,13 @@ compares two SHAs compares them in lower case. It holds:
   test session runs;
 - whether the table is posted;
 - the cleanup state: `open`, `manual` or `closed`;
-- the result, set by "Result" (and `waits` also by the tag check in "Publishing"): `failed`,
-  `waits` or `published`. A record with no path gets
+- the result, set by "Result", "Publishing" and "Before a run, read every record" (below):
+  `failed`, `waits`, `ready` or `published`. `ready` means that the run allows publishing and the
+  publish has not ended. A record with no path gets
   the result `waits` when it is written ("Where", or the hold in Setup step 1);
+- the line `publish answer: publish`, written when the owner answers **Publish** (or, in
+  `workflow-auto` with `--ask-band` and no `--ask-merge`, when the run goes on to publish with no
+  question), before "Publishing" starts;
 - the fix ticket's number, for a `failed` result;
 - the time of the last update.
 
@@ -663,6 +667,8 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
   reason (also the tag check) makes the record not finished for this read only. Report the query
   error as the cause, not as a task for the owner: the next read checks the record again.
 
+The result `ready` alone does not make a record finished.
+
 A record with no path (no run happened: "Where", or a release found by Setup step 1) has the
 cleanup state `closed` from the start and needs no table.
 
@@ -675,6 +681,37 @@ Before a run, read every record:
   version) whose result is not set and whose cleanup state is not `manual`: wait until its
   background calls have ended, then go on with the run from the record, without running Setup
   again.
+- This session's own record whose result is `ready`, when it is not finished (the rules above
+  come first: a record with `checked by owner` is finished, and nothing resumes it), has no
+  `hold:` line and no `checked by owner`, its cleanup state is `closed` and its table is posted:
+  the publish has not ended. Do not run Setup or the steps again. Read every release with this
+  tag, drafts too (the tag endpoint does not show drafts, and `gh release view` can print
+  "release not found" for a failed query):
+
+  ```bash
+  gh api --paginate repos/tmathura/claude-runway/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | .draft'
+  ```
+
+  - The command worked and printed nothing (no release with this tag): go back to the workflow's
+    publish step. With the line `publish answer: publish` in the record: "Publishing", with no
+    question. Without it, look for an answer of the owner that the record does not hold yet (the
+    summary or the `workflow-auto` report keeps it). Use such an answer only when it names this
+    version and its merge commit, so an answer for an earlier release is never taken. **Publish**
+    writes `publish answer: publish` and goes on as above; **Not now** sets `waits`, and the
+    workflow goes on with the history export. When no such answer is found, or the match is not
+    clear, the question is still open: `workflow-manual`, and `workflow-auto` with `--ask-merge`,
+    show the summary and the notes preview and ask **Publish** / **Not now** again;
+    `workflow-auto` with `--ask-band` and no `--ask-merge` writes `publish answer: publish` and
+    publishes with no question.
+  - The command worked and printed one or more lines (GitHub can keep a draft next to a
+    published release): when a line is `false` (not a draft), do "After publishing" in
+    "Publishing" with that release, without a second read; its checks set `published` or
+    `waits`. When all are drafts, set `waits`: the release waits for the owner.
+  - The command fails (also after it printed some pages): try once more, and the second try
+    decides by the two cases above. When it fails again, set `waits`, with the query error as the
+    note: the release waits for the owner.
+
+  After each of these, go on with the rest of the workflow (the history export, the report).
 - Any record with a path (a run happened) whose table is not posted, whose PR is known, and whose
   run has ended (cleanup state `closed` or `manual`, or a last update more than 2 hours old): post
   its table as "Table" says, with unfinished steps as `unsure`. A run that may still be going posts
@@ -825,16 +862,19 @@ the merged PR that set version X.Y.Z, which is the PR that this section posts it
 and write nothing by hand in `docs/history/`.
 
 **Result.** Write the result to the record: `failed` for a failed step (step 4 failing is a red CI
-run on the merge commit), `published` once the release counts as published, and `waits` for every
-other outcome.
+run on the merge commit), `ready` when the run allows publishing, until the publish ends
+("Publishing"), `published` once the release counts as published, and `waits` for every other
+outcome.
 
 - The table is not on the PR (the post failed): do not publish. The release waits for the owner,
   who finds the table in the record and posts it.
 - Every step passed, the cleanup state is `closed`, and the table is on the PR: do the tag check.
   (Cleanup that is not `closed` makes the run `unsure`.) No tag, or a tag on the merge commit: the
-  run allows publishing, and the workflow that runs it decides whether to publish now. A failed
-  check: do not publish, and the release waits for the owner. A tag that is not on the merge
-  commit: do not publish, never move the tag, and the release waits for the owner.
+  run allows publishing; set the result `ready`, and the workflow that runs it decides whether to
+  publish now. The answer **Not now** changes `ready` to `waits` at once, before anything else;
+  the owner publishes by "Publishing" later. A failed check: do not publish, and the release
+  waits for the owner. A tag that is not on the merge commit: do not publish, never move the tag,
+  and the release waits for the owner.
 - A step failed: do not publish. The fix is a new ticket and a new patch release (Principle V).
   Write `fix ticket: creating` to the record, then create that ticket with `workflow-ticket`. The
   draft is approved by this rule, so pass it as approved: the `bug` type label (plus `question` in
@@ -855,16 +895,11 @@ other outcome.
   retire the version, but it does not save a version whose step failed.
 - A step is `unsure`: do not publish. The release waits for the owner, who does the open steps by
   hand on the merge commit, updates the table on the PR, and publishes only when every step passed.
-  The owner then publishes by "Publishing", with its tag check just before the command.
-  If a newer version has a release by then, add `--latest=false` to `gh release create`, so the
-  newer release stays the latest.
-- After `gh release create`, whether it worked or failed, read
-  `gh release view vX.Y.Z --json isDraft` and do the tag check. These two checks decide, whatever
-  the exit code of `gh release create` was. The release counts as published only when it is not a
-  draft and the tag check shows its tag on the merge commit. If not (`gh release view` fails, the
-  tag check fails, a draft, no tag, or a tag that is not on the merge commit), it waits for the
-  owner, with what you found. Once it counts as published, set the result to `published` (the
-  owner does the same after publishing by hand, when both checks show it).
+  The owner publishes by "Publishing", which holds the `--latest=false` rule, the tag check and
+  the checks after the command.
+- After `gh release create`: "After publishing" in "Publishing" decides whether the release
+  counts as published. The owner who publishes by hand sets `published` (also over `waits`) when
+  those checks show it.
 
 ### Publishing
 
@@ -889,7 +924,19 @@ awk -v h='### X.Y.Z' '$0==h{f=1;next} /^##/{if(f)exit} f' plugins/runway/CHANGEL
 gh api repos/tmathura/claude-runway/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body
 ```
 
-Just before each `gh release create`, do the tag check ("Tag check" in "Release run") again. Do
+**Release list.** Before the tag check below, list the published releases (all pages, no drafts,
+no prereleases):
+
+```bash
+gh api --paginate repos/tmathura/claude-runway/releases --jq '.[] | select(.draft | not) | select(.prerelease | not) | .tag_name'
+```
+
+Keep only tags of the form `vMAJOR.MINOR.PATCH` (numbers). When one is higher than X.Y.Z (compare
+the major, then the minor, then the patch number, as numbers), add `--latest=false` to
+`gh release create`, so the newer release stays the latest. Use only the output of a read that
+worked: when the command fails, also after it printed some pages, try once more. When it fails again, do not publish: the release waits for the owner.
+
+Then, just before each `gh release create`, do the tag check ("Tag check" in "Release run") again. Do
 it in every mode: after any preview and any answer of the owner, also when no question is asked
 (`workflow-auto` with `--ask-band` alone), and when the owner publishes by hand. Time can pass
 between the run and the publish, and a tag that exists already wins over `--target`.
@@ -899,20 +946,30 @@ between the run and the publish, and a tag that exists already wins over `--targ
 - A tag that is not on the merge commit: do not publish, never move the tag. The release waits
   for the owner.
 
-In both waits, the session that does this release run sets the result of its own record to
-`waits`, with what the check found: only the record of its run, which names this PR and this merge commit, and only when
-its result is not set yet (never over `failed` or `published`). Nobody else sets `waits`
-here. An owner who publishes by hand also does the tag check just
-before the command. When that check fails or finds a tag on another commit, the owner does not
-publish.
+An owner who publishes by hand also does the tag check just before the command. When that check
+fails or finds a tag on another commit, the owner does not publish.
 
 ```bash
-# Publish; GitHub puts the summary above the generated notes:
+# Publish; GitHub puts the summary above the generated notes (add --latest=false when the release list asks for it):
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-summary-X.Y.Z.md" --generate-notes
 ```
 
-After the command, whether it worked or failed, do the check in the last item of "Result" in
-"Release run".
+**After publishing.** After `gh release create`, whether it worked or failed, read the releases
+with this tag, drafts too, by the command in "Before a run, read every record" ("Record";
+`gh release view` can return a draft that shares the tag), and do the tag check. Use only the
+output of a read that worked: a read that fails, also after it printed some pages, is tried once
+more. These checks decide, whatever the exit code of `gh release create` was. The release counts as published only
+when a release with this tag is not a draft (a `false` line) and the tag check shows its tag on
+the merge commit: then set the result to `published`. If not (the read fails twice, the tag check
+fails, only drafts, no release, no tag, or a tag that is not on the merge commit), it waits for
+the owner, with what you found. A resumed record ("Record") uses the same checks.
+
+**Waits.** Each wait in "Publishing" (the release list that fails twice, the tag check that does
+not allow publishing, and "After publishing" that does not show the release published): the
+session that does this release run sets the result of its own record to `waits`, with what it
+found. Only the record of its run, which names this PR and this merge commit, and only when its
+result is not set yet or is `ready` (never over `failed` or `published`). Nobody else sets
+`waits` here.
 
 Known issues go in tickets and the README, not in the release notes.
 
