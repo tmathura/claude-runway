@@ -53,3 +53,6 @@ publish fail before any release exists, whenever that tag was pushed.
       the tag not moved.
 - [ ] The `workflow-auto` "Publish the release" row stops the run for that wait.
 - [ ] `npm test` passes.
+
+
+Depends on #43
