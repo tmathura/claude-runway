@@ -7,5 +7,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-10: [#36 Check the release tag with one tag check, also after the release is created](ticket-036.md). Commit `a64eaa5`, PR #40, merged, not a release.
 - 2026-12-10: [#39 Use the singular for one find in the export message](ticket-039.md). Commit `8618263`, PR #44, merged, not a release.
 - 2026-12-10: [#42 Check the release tag again just before each publish](ticket-042.md). Commit `9342d9c`, PR #46, merged, not a release.
+- 2026-12-11: [#43 Hold the run while a release waits for a fix ticket or a publish answer](ticket-043.md). Commit `86e764a`, PR #51, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

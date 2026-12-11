@@ -53,3 +53,6 @@ still never changed or deleted.
 - [ ] A branch, worktree or PR of another run is still left as it is and reported.
 - [ ] `workflow-auto` "Ready for the next ticket" counts a resumed export like any other.
 - [ ] `npm test` passes.
+
+
+Depends on #43

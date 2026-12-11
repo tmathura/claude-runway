@@ -8,7 +8,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #37: Get the CI run on main green after macOS runners were not available](issue-037.md), closed
 - [Issue #39: Use the singular for one find in the export message](issue-039.md), closed
 - [Issue #42: Check the release tag again just before each publish](issue-042.md), closed
-- [Issue #43: Hold the run while a release waits for a fix ticket or a publish answer](issue-043.md), open
+- [Issue #43: Hold the run while a release waits for a fix ticket or a publish answer](issue-043.md), closed
 - [Issue #48: Create the release so that a tag on another commit cannot win](issue-048.md), open
 - [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), open
 - [Issue #50: Resume a history export after a summary of the conversation](issue-050.md), open
@@ -18,3 +18,4 @@ Built by `npm run history`. Do not edit.
 - [PR #40: [#36] Check the release tag with one tag check](pull-040.md), merged
 - [PR #44: [#39] Use the singular for one find in the export message](pull-044.md), merged
 - [PR #46: [#42] Check the release tag again just before each publish](pull-046.md), merged
+- [PR #51: [#43] Hold the run while a release waits for a fix ticket or a publish answer](pull-051.md), merged

@@ -50,3 +50,6 @@ drafts too, and decide by all of them: a release that is not a draft counts as p
 - [ ] A published release with a draft of the same tag counts as published in both places.
 - [ ] A failed read is tried once more, then stops and reports, as today.
 - [ ] `npm test` passes.
+
+
+Depends on #43
