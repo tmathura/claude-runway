@@ -1297,9 +1297,13 @@ other cases, it is reported and the case goes on.
     `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` writes
     it), push, and do steps 9 and 10 again on the new head.
 12. **Clean up:** write `merge commit:` in the record if it is not there, remove the export
-    worktree and branch ("Removing this run's pieces"). When the remote branch is still there
-    (a merge whose branch delete failed) and is this run's (its SHA is in `commits:`), delete
-    it with `git push origin --delete "export/<n>-history"`, with the retry rule there. Run `git -C "$MAIN" fetch --prune` and
+    worktree and branch ("Removing this run's pieces"). Read the remote branch with
+    `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` (only the line whose
+    second column is exactly that ref). When it is still there (a merge whose branch delete
+    failed) and is this run's (its SHA is in `commits:`), delete it with
+    `git push origin --delete "export/<n>-history"`. A read or a delete that fails follows point
+    4 of "Removing this run's pieces": on a second failure, report that the remote branch could
+    not be checked, and keep `state: open`. Run `git -C "$MAIN" fetch --prune` and
     `git -C "$MAIN" pull --ff-only origin main`. Do the pull and the next check also when a piece
     is left. Check that the CI run on `main` for the export's merge commit ended with `success`,
     as step 4 of the release run does, with its one rerun. Then write `state: closed` when no
@@ -1309,11 +1313,13 @@ From the merge on, the export PR is a merged change like any other. A failed pul
 run on `main` follows the after-merge rules of `workflow-manual` and `workflow-auto`, not the
 failure rule below.
 
-**A failed export** (any step before the merge). Write `failed:` in the record. Then read the
-remote branch and the PRs as points 1 to 3 of "Resume after a summary" say, with the same
-rules for a query that fails, and remove only this run's pieces. The commit SHAs decide, not
-whether a push or `gh pr create` said it succeeded, so a reply that was lost cannot leave this
-run's branch or PR behind:
+**A failed export** (any step before the merge). Write `failed:` in the record, and leave the
+export worktree with `ExitWorktree` (`keep`) when the session is in it. When the record has
+`commits:` or `pr:`, read the remote branch and the PRs as points 1 to 3 of "Resume after a
+summary" say, with the same rules for a query that fails. With neither, nothing was pushed:
+skip those queries, so that a network error cannot block the local cleanup. Then remove only
+this run's pieces. The commit SHAs decide, not whether a push or `gh pr create` said it
+succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
 
 - the worktree and the local branch: "Removing this run's pieces";
 - the PR, only an `OPEN` PR of this run: comment the reason, then `gh pr close <pr>`, with no
