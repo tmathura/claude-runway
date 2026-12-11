@@ -12,6 +12,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #48: Create the release so that a tag on another commit cannot win](issue-048.md), open
 - [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), open
 - [Issue #50: Resume a history export after a summary of the conversation](issue-050.md), open
+- [Issue #53: Check every red CI run on main once and make at most one fix ticket](issue-053.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), open
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
