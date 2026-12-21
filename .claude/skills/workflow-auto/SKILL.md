@@ -57,8 +57,9 @@ after each ticket. Sections, in this order:
    export in progress (its ticket number, the ticket's PR and its merge commit, for the same
    reason and for the checks of "Ready for the next ticket"; write the line before step 1 of
    the export starts, and remove it when the export ends with its record closed (or step 1
-   ended with no record), after the "Done" entry is updated; after a summary, as "After a
-   summary" below says); each
+   ended with no record), last: after the "Done" entry is updated, the check of "Ready for the
+   next ticket" and the owner notice for a secret or a private detail; after a summary, as
+   "After a summary" below says); each
    release run record in state `manual`, with what its record asks the owner to do;
    releases that wait for the owner, with the merge commit, the PR and the link to the run table;
    PRs the owner holds (remove the `question` label when you have decided, also if you merge the

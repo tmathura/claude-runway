@@ -1112,9 +1112,10 @@ worktree and branch this way:
    a resume, the first case has removed the local pieces with `--force` already.) The PR and
    the remote branch are in "A failed export".
 4. When a command fails (a removal, a PR comment or close, a remote delete), read the state
-   again: a piece that is gone, or a PR that is closed, counts as done. A worktree or branch
-   that is gone counts as done only once `worktree: created` is gone from the record too: if
-   it is not, run the record write of point 3 again. A remote branch whose
+   again: a piece that is gone, or a PR that is closed, counts as done. Remove
+   `worktree: created` only when the worktree and the local branch are both gone; when they
+   are and the line is still in the record, run the record write of point 3 again. While the
+   line is there, they do not count as done. A remote branch whose
    SHA is no longer in `commits:` is not this run's any more: leave it and report it. Otherwise
    try once more.
    If it fails again, leave that piece, go on with the others, keep `state: open`, and report
@@ -1182,18 +1183,18 @@ network error cannot block the local cleanup.
       a step, so they are not trusted. If a piece is left, stop the resume. Remove
       `worktree: created` and `base:` from the record. Then make a new worktree from the remote
       SHA that point 1 read (the full SHA, not the ref, which a fetch in another checkout can
-      move), and write the record in the same Bash call, as step 1 does. `workflow-pr` pushes
-      with `-u`, which sets the upstream again:
+      move). In the same Bash call, set its upstream (the plain push of step 11 needs it) and
+      write the record, as step 1 does:
 
       ```bash
-      git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <remote SHA> && <write worktree: created and base: <remote SHA>>
+      git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <remote SHA> && git -C "$WT_ROOT/export-<n>-history" branch --set-upstream-to="origin/export/<n>-history" && <write worktree: created and base: <remote SHA>>
       ```
 
       If `git worktree add` fails (a folder or a branch that is not this run's, a commit that
       the fetch did not bring, or a disk error), stop the resume: keep the record open, leave
-      the PR and the remote branch, and report what is in the way. If only the write fails,
-      remove the worktree and the branch that the command just made, and stop the resume in the
-      same way. Then do step 2, and go on at step 9 with an open PR, or at step 8 with none.
+      the PR and the remote branch, and report what is in the way. If `git worktree add`
+      worked but the upstream or the write fails, remove the worktree and the branch that the
+      command just made, and stop the resume in the same way. Then do step 2, and go on at step 9 with an open PR, or at step 8 with none.
    5. There is no PR and no remote branch of this run, no remote branch at all, and no `OPEN`
       PR of another run: nothing was pushed. Remove this run's local pieces. If a piece is left,
       stop the resume. Write `restarted` and `state: closed` in the record, then start again at
