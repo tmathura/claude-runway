@@ -46,8 +46,9 @@ ticket under "Not done", waiting for it.
 
 Keep the report in `<scratchpad>/workflow-auto-report.md`. At the start, write a new report (replace
 an old one) whose first lines give the argument and the mode from `$ARGUMENTS`, as two lines: `ask-merge: yes`
-or `ask-merge: no`, and `ask-band: yes` or `ask-band: no` (each line says whether its flag was given). Update it
-after each ticket. Sections, in this order:
+or `ask-merge: no`, and `ask-band: yes` or `ask-band: no` (each line says whether its flag was given). First
+copy each "export in progress" line of the old report ("For you", below) into the new one, so that
+its checks are not lost. Update the report after each ticket. Sections, in this order:
 
 1. **Not done:** for each ticket, the number, title and link; where it stopped, with its branch,
    worktree and PR; why, in one or two sentences; the decision the owner must make, the options and

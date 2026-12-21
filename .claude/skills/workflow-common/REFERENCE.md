@@ -1182,9 +1182,9 @@ network error cannot block the local cleanup.
       from an earlier resume), tell the owner at once, in chat and with a notification if the
       session can send one, with the PR, and with the kind and the place from the sources that
       the third case names (the `--finds` file, the review comment or the hold file). Never
-      give the value, and post nothing about it on GitHub. For a find of step 9 or the hold file, say that the merged commit
-      holds it. For exit 4, say that the secret is public on GitHub, but not in the merged
-      commit, because exit 4 wrote no history file. `workflow-auto` stops the run early after
+      give the value, and post nothing about it on GitHub. For a find of step 9 or the hold
+      file, say that the merged commit holds it. For exit 4, say that the secret is public on
+      GitHub, but not in the merged commit, because exit 4 wrote no history file. `workflow-auto` stops the run early after
       step 12. Then remove this run's local pieces with `--force` (a summary can fall in the
       middle of a step, so they are not trusted), and go on at step 12.
    2. The record says `no export needed`: remove this run's local pieces and close the record;
@@ -1203,17 +1203,18 @@ network error cannot block the local cleanup.
       a step, so they are not trusted. If a piece is left, stop the resume. Remove
       `worktree: created` and `base:` from the record. Then make a new worktree from the remote
       SHA that point 1 read (the full SHA, not the ref, which a fetch in another checkout can
-      move). In the same Bash call, set its upstream (the plain push of step 11 needs it) and
-      write the record, as step 1 does:
+      move). In the same Bash call, write the record, as step 1 does, and then set the upstream
+      (the plain push of step 11 needs it). The write comes first, so that the record still
+      names the new pieces when the upstream fails:
 
       ```bash
-      git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <remote SHA> && git -C "$WT_ROOT/export-<n>-history" branch --set-upstream-to="origin/export/<n>-history" && <write worktree: created and base: <remote SHA>>
+      git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <remote SHA> && <write worktree: created and base: <remote SHA>> && git -C "$WT_ROOT/export-<n>-history" branch --set-upstream-to="origin/export/<n>-history"
       ```
 
       If `git worktree add` fails (a folder or a branch that is not this run's, a commit that
       the fetch did not bring, or a disk error), stop the resume: keep the record open, leave
       the PR and the remote branch, and report what is in the way. If `git worktree add`
-      worked but the upstream or the write fails, remove the worktree and the branch that the
+      worked but the write or the upstream fails, remove the worktree and the branch that the
       command just made, and stop the resume in the same way. Then do step 2, and go on at
       step 9 with an open PR, or at step 8 with none.
    5. There is no PR and no remote branch of this run, no remote branch at all, and no `OPEN`
@@ -1339,8 +1340,8 @@ network error cannot block the local cleanup.
     second column is exactly that ref). When it is still there (a merge whose branch delete
     failed) and is this run's (its SHA is in `commits:`), delete it with
     `git push origin --delete "export/<n>-history"`, but only when no `OPEN` PR of this repo is
-    left on it (read the PRs as point 1 of the resume does), as "A failed export" says. A read or a delete that fails follows point
-    4 of "Removing this run's pieces": on a second failure, report that the remote branch could
+    left on it (read the PRs as point 1 of the resume does), as "A failed export" says. A read
+    or a delete that fails follows point 4 of "Removing this run's pieces": on a second failure, report that the remote branch could
     not be checked, and keep `state: open`. Run `git -C "$MAIN" fetch --prune` and
     `git -C "$MAIN" pull --ff-only origin main`. Do the pull and the next check also when a piece
     is left. Check that the CI run on `main` for the export's merge commit ended with `success`,
