@@ -1169,12 +1169,12 @@ network error cannot block the local cleanup.
    - The PR: the record's `pr:`. When the list does not hold it, read it with
      `gh pr view <pr> --json number,state,headRefOid,isCrossRepository,mergeCommit`, with one
      retry as in point 1. With no `pr:`, it is the one PR whose `headRefOid` is in `commits:`:
-     write it to `pr:`. More than one such PR stops the resume, as a failed query does. When the
-     PR is `OPEN` and the remote branch is this run's, but the head of the PR is another SHA of
-     `commits:` than the remote SHA (GitHub can show the old head for a moment after a push),
-     read both once more. When they still differ, stop the resume in the same way. Either
+     write it to `pr:`. More than one such PR stops the resume, as a failed query does. Either
      way, the PR is this run's only when it is not from a fork and its `headRefOid` is in
      `commits:`. Otherwise leave it as it is and report it.
+   - When the PR and the remote branch are both this run's and the PR is `OPEN`, but its head is
+     not the remote SHA (GitHub can show the old head for a moment after a push), read both once
+     more. When they still differ, stop the resume, as a failed query does.
 
    A worktree or branch that fails these checks is not this run's, even at the same path or
    name (the owner may have removed this run's pieces, and another run made new ones): leave it
