@@ -84,7 +84,9 @@ lines. If you cannot read the mode, use `--ask-merge`.
 before the next ticket, so that an export that must end before an early stop still ends:
 
 - Finish each open export record ("Resume after a summary" in REFERENCE.md "History export").
-- For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
+- For an "export in progress" line, and for each record that was open at the summary (also
+  one with no line, from an earlier run whose report was replaced), read the ticket's record
+  (`<scratchpad>/export-<n>.md`):
   - closed, and it does not say `restarted`: update the ticket's "Done" entry from the record
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
     A failed export also goes under "For you", with its reason and what was removed or left;
@@ -105,7 +107,8 @@ before the next ticket, so that an export that must end before an early stop sti
   record is open), open or closed, follows the exit-4 row below: tell the owner,
   list it under "For you", and stop the run early. The kind and the place come from where the
   third case of "Resume after a summary" says (the `--finds` file, the review comment or the
-  hold file). A closed record with `failed: private detail`: tell the owner the same way, and
+  hold file). A record with `failed: private detail`, open or closed: tell the owner the same
+  way, and
   list it under "For you" with the note of "Sensitive text" that the lasting fix is an edit on
   GitHub.
 - When the record is closed (or step 1 ended with no record), remove the line last: after the

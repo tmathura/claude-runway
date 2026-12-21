@@ -1130,10 +1130,10 @@ worktree and branch this way:
 **Resume after a summary.** After a summary of the conversation, read this session's export
 records. A record with `state: open` is this session's own export: finish it before anything
 else. First leave the export worktree with `ExitWorktree` (`keep`) when the session is in it: no
-case goes on in the old worktree. When the record's `failed:` names a secret, or
-`$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the record, the
-`--finds` file, the hold file), as the third case below says, so that a query that fails later
-cannot hold the notice back. Add the PR link and the review comment when point 1 finds them. In
+case goes on in the old worktree. When the record's `failed:` names a secret or a private
+detail, or `$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the
+record, the `--finds` file, the hold file), as the third case below says, so that a query that
+fails later cannot hold the notice back. Add the PR link and the review comment when point 1 finds them. In
 the fourth and fifth cases below, a record write that fails stops the resume: report it. In the
 other cases, it is reported and the case goes on.
 
@@ -1152,10 +1152,16 @@ network error cannot block the local cleanup.
 2. Leave out each PR from a fork (`isCrossRepository` true): it is never this run's. Report
    each one.
 3. Find this run's pieces. Decide all of them before you remove any. Compare full SHAs.
-   - The worktree: the record has `worktree: created`, and `git -C "$MAIN" worktree list` shows
-     `$WT_ROOT/export-<n>-history` on the branch `export/<n>-history`.
-   - The local branch: it is checked out in this run's worktree, or the record has
-     `worktree: created` and the branch tip is `base:` or in `commits:`.
+   - The worktree: the record has `worktree: created`, and
+     `git -C "$MAIN" worktree list --porcelain` shows `$WT_ROOT/export-<n>-history` on the
+     branch `export/<n>-history`, with a HEAD that is `base:` or in `commits:`.
+   - The local branch: the record has `worktree: created` and the branch tip is `base:` or in
+     `commits:`.
+
+   A worktree or branch that fails these checks is not this run's, even at the same path or
+   name (the owner may have removed this run's pieces, and another run made new ones): leave it
+   and report it. That also holds for this run's own commit whose SHA a summary kept out of
+   `commits:`; the owner removes it.
    - The remote branch: its SHA is in `commits:`.
    - The PR: the record's `pr:`. When the list does not hold it, read it with
      `gh pr view <pr> --json number,state,headRefOid,isCrossRepository,mergeCommit`, with one
@@ -1331,8 +1337,10 @@ failure rule below.
 export worktree with `ExitWorktree` (`keep`) when the session is in it. When the record has
 `commits:` or `pr:`, read the remote branch and the PRs as points 1 to 3 of "Resume after a
 summary" say, with the same rules for a query that fails. With neither, nothing was pushed:
-skip those queries, so that a network error cannot block the local cleanup. Then remove only
-this run's pieces. The commit SHAs decide, not whether a push or `gh pr create` said it
+skip those queries, so that a network error cannot block the local cleanup. When they show
+that this run's PR is `MERGED` (a merge whose answer was lost), the export did not fail: remove
+`failed:`, write `merge commit:`, and go on at step 12. Otherwise remove only this run's
+pieces. The commit SHAs decide, not whether a push or `gh pr create` said it
 succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
 
 - the worktree and the local branch: "Removing this run's pieces";
