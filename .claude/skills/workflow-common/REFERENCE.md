@@ -1072,7 +1072,8 @@ its own export again after a summary ("Resume after a summary"). The record hold
   write a value or a place in the record;
 - `merged find: <the text of failed:, or hold file>`, when the PR turned out to be merged
   although the export had found a secret or a private detail, or a hold file exists (the first
-  case of the resume). It is a note next to `merge commit:`, never an outcome, and it stays in the closed record;
+  case of the resume). It is a note next to `merge commit:`, never an outcome. Once written it
+  is never changed, and it stays in the closed record;
 - `no export needed`, when step 4 found nothing, or `restarted`, when a resume started the
   export again.
 
@@ -1177,13 +1178,14 @@ network error cannot block the local cleanup.
    `commits:`; the owner removes it.
 4. Go on with the first case that fits:
    1. This run's PR is `MERGED`: the export did not fail, so `merge commit:` is its outcome.
-      In one record write, write `merge commit:` and replace `failed:`: by
+      In one record write, write `merge commit:`, keep a `merged find:` that is there already,
+      and otherwise replace `failed:`: by
       `merged find:` with the same text, when it names a secret or a private detail (so
       `secret (exit 4)` stays apart from a find of step 9); by
       `merged find: hold file`, when it names neither and `$WT_ROOT/history-hold.md` exists; by
       nothing for any other reason. When the record now has `merged find:` (also from an earlier
-      resume), tell the owner at once, in chat and with a notification if the
-      session can send one, with the PR, and with the kind and the place from the sources that
+      resume), tell the owner at once, in chat and with a notification if the session can send
+      one, with the PR, and with the kind and the place from the sources that
       the third case names (the `--finds` file, the review comment or the hold file). Never
       give the value, and post nothing about it on GitHub. For a find of step 9, say that
       the merged commit holds it. For the hold file alone, say that the merged commit may hold

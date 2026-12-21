@@ -83,15 +83,19 @@ lines. If you cannot read the mode, use `--ask-merge`.
 
 **After a summary, the history export.** Do this before the release run records are handled and
 before the next ticket, so that an export that must end before an early stop still ends. Do it
-also at the start of a run, before the queue and before a one-ticket run stops on a closed issue
-("Input"), because an earlier run in this session can have left an open record. When the report has no "Done" entry for the ticket (its report was
-replaced), add one from the record. The ticket's merge commit is then the one of its merged
-PR on GitHub, the PR whose title starts with `[#<n>]` and is not the export title:
+also at the start of a run, because an earlier run in this session can have left an open record:
+right after the `gh` login check, and before every other stop that "Input" names (a skipped,
+closed or missing issue, a reviewer that is not ready), because an export needs none of them.
+When the report has no "Done" entry for the ticket (its report was replaced), add one from the
+record. The ticket's merge commit is then the one of its merged PR on GitHub, the PR whose title
+starts with `[#<n>]` and is not the export title:
 
 - First write an "export in progress" line for each open export record that has none (an
   earlier run whose report was replaced), so that the next point finds it after it closes.
-  Then finish each open export record ("Resume after a summary" in REFERENCE.md "History
-  export").
+  Then take the open export records one at a time: finish the record ("Resume after a summary"
+  in REFERENCE.md "History export"), and do all the points below for it before the next one. A
+  point that stops the run early also leaves the records that are still to come; list them
+  under "For you".
 - For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
   - closed, and it does not say `restarted`: update the ticket's "Done" entry from the record
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
@@ -109,8 +113,8 @@ PR on GitHub, the PR whose title starts with `[#<n>]` and is not the export titl
     under "For you" with what is left, keep its line, and stop the run early.
 - This point and the next concern only the records handled above (open at the summary, or
   named by an "export in progress" line), not the closed records of earlier tickets. A record
-  whose failure is a secret (`failed:` says so, or `$WT_ROOT/history-hold.md` exists while the
-  record is open), open or closed, follows the exit-4 row below: tell the owner,
+  whose failure is a secret (`failed:` says so, or `$WT_ROOT/history-hold.md` was there
+  when its resume started or ended), open or closed, follows the exit-4 row below: tell the owner,
   list it under "For you", and stop the run early. The kind and the place come from where the
   third case of "Resume after a summary" says (the `--finds` file, the review comment or the
   hold file). A record with `failed: private detail`, open or closed: tell the owner the same
