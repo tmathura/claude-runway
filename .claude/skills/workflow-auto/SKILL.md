@@ -84,8 +84,8 @@ lines. If you cannot read the mode, use `--ask-merge`.
 before the next ticket, so that an export that must end before an early stop still ends. Do it
 also at the start of a run, before the queue, because an earlier run in this session can have
 left an open record. When the report has no "Done" entry for the ticket (its report was
-replaced), add one from the record, and run the after-merge checks for the record's
-`merge commit:` only:
+replaced), add one from the record. The ticket's merge commit is then the one of its merged
+PR on GitHub, the PR whose title starts with `[#<n>]` and is not the export title:
 
 - First write an "export in progress" line for each open export record that has none (an
   earlier run whose report was replaced), so that the next point finds it after it closes.
@@ -258,8 +258,9 @@ are created but not fixed.
 - the branch is deleted locally and on the remote, and so is the export branch that this run
   made. "That this run made" includes an export that this session resumed from its export
   record. An export worktree or branch that another run owns (REFERENCE.md "History export",
-  step 1 and "Resume after a summary") is not removed and does not fail this check: list it
-  under "For you";
+  step 1 and "Resume after a summary") is not removed and does not fail this check, and
+  neither does this run's export branch when only another `OPEN` PR keeps it ("A failed
+  export"): list it under "For you";
 - the export record (`<scratchpad>/export-<n>.md`) is closed, or step 1 ended with no record.
   An open record keeps its "export in progress" line: list what is left under "For you" and
   stop the run early;

@@ -1180,8 +1180,9 @@ network error cannot block the local cleanup.
       or when `$WT_ROOT/history-hold.md` exists (the kind from the hold file, when `failed:`
       names none); by nothing for any other reason. When the record now has `merged find:` (also
       from an earlier resume), tell the owner at once, in chat and with a notification if the
-      session can send one, with the kind and the PR. Never give the value, and post nothing
-      about it on GitHub. For a find of step 9 or the hold file, say that the merged commit
+      session can send one, with the PR, and with the kind and the place from the sources that
+      the third case names (the `--finds` file, the review comment or the hold file). Never
+      give the value, and post nothing about it on GitHub. For a find of step 9 or the hold file, say that the merged commit
       holds it. For exit 4, say that the secret is public on GitHub, but not in the merged
       commit, because exit 4 wrote no history file. `workflow-auto` stops the run early after
       step 12. Then remove this run's local pieces with `--force` (a summary can fall in the
@@ -1337,7 +1338,8 @@ network error cannot block the local cleanup.
     `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` (only the line whose
     second column is exactly that ref). When it is still there (a merge whose branch delete
     failed) and is this run's (its SHA is in `commits:`), delete it with
-    `git push origin --delete "export/<n>-history"`. A read or a delete that fails follows point
+    `git push origin --delete "export/<n>-history"`, but only when no `OPEN` PR of this repo is
+    left on it (read the PRs as point 1 of the resume does), as "A failed export" says. A read or a delete that fails follows point
     4 of "Removing this run's pieces": on a second failure, report that the remote branch could
     not be checked, and keep `state: open`. Run `git -C "$MAIN" fetch --prune` and
     `git -C "$MAIN" pull --ff-only origin main`. Do the pull and the next check also when a piece
