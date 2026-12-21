@@ -88,12 +88,15 @@ right after the argument check and the `gh` login check, and before every other 
 "Input" names (a skipped, closed or missing issue, a reviewer that is not ready), because an
 export needs none of them.
 When the report has no "Done" entry for the ticket (its report was replaced), add one from the
-record. The ticket's merge commit is then the one of its merged PR on GitHub, the PR whose title
-starts with `[#<n>]` and is not the export title. Look it up only after the record is finished; if
-the lookup fails twice, list the ticket under "For you" and stop the run early:
+record. The ticket's merge commit is then the one of its newest merged PR on GitHub whose title
+starts with `[#<n>]` and is not the export title. Look it up only after the try to finish the
+record, whatever its result (closed, still open or no record), and after the owner notice for a
+secret, a private detail or a `merged find:`, so that a failed lookup holds back neither. If it
+fails twice or finds no PR, list the ticket under "For you" and stop the run early:
 
 - First write an "export in progress" line for each open export record that has none (an
-  earlier run whose report was replaced), so that the next point finds it after it closes.
+  earlier run whose report was replaced), so that the next point finds it after it closes. It
+  has only the ticket number until the lookup gives the PR and the merge commit.
   Then take the open export records one at a time: finish the record ("Resume after a summary"
   in REFERENCE.md "History export"), and do all the points below for it before the next one. A
   point that stops the run early also leaves the records that are still to come; list them
