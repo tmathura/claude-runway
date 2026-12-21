@@ -83,8 +83,8 @@ lines. If you cannot read the mode, use `--ask-merge`.
 
 **After a summary, the history export.** Do this before the release run records are handled and
 before the next ticket, so that an export that must end before an early stop still ends. Do it
-also at the start of a run, before the queue, because an earlier run in this session can have
-left an open record. When the report has no "Done" entry for the ticket (its report was
+also at the start of a run, before the queue and before a one-ticket run stops on a closed issue
+("Input"), because an earlier run in this session can have left an open record. When the report has no "Done" entry for the ticket (its report was
 replaced), add one from the record. The ticket's merge commit is then the one of its merged
 PR on GitHub, the PR whose title starts with `[#<n>]` and is not the export title:
 
