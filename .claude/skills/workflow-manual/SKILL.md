@@ -321,7 +321,8 @@ To merge:
    that does not say `restarted`: do not run step 1 again, but go on to point 9 with the
    record's outcome (`merge commit:`, `no export needed` or `failed:`); for a secret or a
    private detail, tell the owner as the third case of "Resume after a summary" says, and for
-   `merged find:` as its first case says.
+   `merged find:` as its first case says. With a `merge commit:`, first do the pull and the CI
+   check of step 12 again, because the record does not hold their results.
 9. Report the PR URL, the merge commit on `main`, the release URL if there is one, and the fix
    ticket for a failed release. Report each release run record that is not finished ("Record" in
    REFERENCE.md), with what it asks of the owner. Report the rounds
