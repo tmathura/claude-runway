@@ -1377,7 +1377,8 @@ succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
   (`failed: secret (exit 4)`), close the PR with no comment, also when the hold file exists:
   "On exit 4" posts nothing on GitHub. Otherwise, when the failure is a secret or a private
   detail of step 9 (`failed:` says so, or `$WT_ROOT/history-hold.md` exists), the comment is
-  only "The export is stopped. The owner is told why.", as step 9 says;
+  only "The export is stopped. The owner is told why.", as step 9 says. What this run knows of
+  the failure counts too, not only the record, because the write of `failed:` can fail;
 - the remote branch, only when it is this run's and no `OPEN` PR of this repo is left on it,
   because GitHub closes a PR whose branch is deleted:
   `git push origin --delete "export/<n>-history"`. A branch that only another `OPEN` PR (not
