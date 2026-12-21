@@ -1115,7 +1115,9 @@ worktree and branch this way:
    again: a piece that is gone, or a PR that is closed, counts as done. Remove
    `worktree: created` only when the worktree and the local branch are both gone; when they
    are and the line is still in the record, run the record write of point 3 again. While the
-   line is there, they do not count as done. A remote branch whose
+   line is there, they do not count as done. When point 3 of the resume found that the worktree
+   or the branch at that path or name is not this run's, this run has no local piece left:
+   remove `worktree: created`, and report what was left. A remote branch whose
    SHA is no longer in `commits:` is not this run's any more: leave it and report it. Otherwise
    try once more.
    If it fails again, leave that piece, go on with the others, keep `state: open`, and report
@@ -1172,7 +1174,8 @@ network error cannot block the local cleanup.
 4. Go on with the first case that fits:
    1. This run's PR is `MERGED`: write `merge commit:`, remove this run's local pieces with
       `--force` (a summary can fall in the middle of a step, so they are not trusted), and go on
-      at step 12.
+      at step 12. Remove `failed:` unless it names a secret or a private detail; such a
+      `failed:` stays, and the report says that the merged commit holds the find.
    2. The record says `no export needed`: remove this run's local pieces and close the record;
       do not start again.
    3. The record has `failed:`, or `$WT_ROOT/history-hold.md` exists (then write
@@ -1221,11 +1224,13 @@ network error cannot block the local cleanup.
    record, and report a failed export. Only when `ls-remote` ends with exit 0 and prints
    nothing, write the export record with
    `state: open` ("The export record"); if it cannot be written, create nothing and report a
-   failed export. Then make the worktree, and write `worktree: created` and `base:` in the same
-   Bash call, so that no summary falls between them:
+   failed export. Read the full SHA of `origin/main` once, with
+   `git -C "$MAIN" rev-parse origin/main`: a fetch in another checkout can move the ref, so the
+   worktree and `base:` both use that SHA. Then make the worktree, and write `worktree: created`
+   and `base:` in the same Bash call, so that no summary falls between them:
 
    ```bash
-   git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" origin/main && <write worktree: created and base: <full SHA of origin/main>>
+   git -C "$MAIN" worktree add --no-track -b "export/<n>-history" "$WT_ROOT/export-<n>-history" <base SHA> && <write worktree: created and base: <base SHA>>
    ```
 
    `git worktree add` fails when the folder or the local branch exists. Then they belong to
@@ -1338,9 +1343,11 @@ export worktree with `ExitWorktree` (`keep`) when the session is in it. When the
 `commits:` or `pr:`, read the remote branch and the PRs as points 1 to 3 of "Resume after a
 summary" say, with the same rules for a query that fails. With neither, nothing was pushed:
 skip those queries, so that a network error cannot block the local cleanup. When they show
-that this run's PR is `MERGED` (a merge whose answer was lost), the export did not fail: remove
-`failed:`, write `merge commit:`, and go on at step 12. Otherwise remove only this run's
-pieces. The commit SHAs decide, not whether a push or `gh pr create` said it
+that this run's PR is `MERGED` (a merge whose answer was lost), go on as the first case of
+the resume does: write `merge commit:`, remove this run's local pieces with `--force`, and go
+on at step 12. Remove `failed:` unless it names a secret or a private detail; such a `failed:`
+stays, and the report says that the merged commit holds the find. Otherwise remove only this
+run's pieces. The commit SHAs decide, not whether a push or `gh pr create` said it
 succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
 
 - the worktree and the local branch: "Removing this run's pieces";

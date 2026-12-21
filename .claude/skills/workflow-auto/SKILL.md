@@ -81,12 +81,17 @@ After a summary of the conversation, read the report again. Its first lines give
 lines. If you cannot read the mode, use `--ask-merge`.
 
 **After a summary, the history export.** Do this before the release run records are handled and
-before the next ticket, so that an export that must end before an early stop still ends:
+before the next ticket, so that an export that must end before an early stop still ends. Do it
+also at the start of a run, before the queue, because an earlier run in this session can have
+left an open record. When the report has no "Done" entry for the ticket (its report was
+replaced), add one from the record, and run the after-merge checks for the record's
+`merge commit:` only:
 
-- Finish each open export record ("Resume after a summary" in REFERENCE.md "History export").
-- For an "export in progress" line, and for each record that was open at the summary (also
-  one with no line, from an earlier run whose report was replaced), read the ticket's record
-  (`<scratchpad>/export-<n>.md`):
+- First write an "export in progress" line for each open export record that has none (an
+  earlier run whose report was replaced), so that the next point finds it after it closes.
+  Then finish each open export record ("Resume after a summary" in REFERENCE.md "History
+  export").
+- For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
   - closed, and it does not say `restarted`: update the ticket's "Done" entry from the record
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
     A failed export also goes under "For you", with its reason and what was removed or left;
