@@ -1174,7 +1174,9 @@ network error cannot block the local cleanup.
      `commits:`. Otherwise leave it as it is and report it.
    - When the PR and the remote branch are both this run's and the PR is `OPEN`, but its head is
      not the remote SHA (GitHub can show the old head for a moment after a push), read both once
-     more. When they still differ, stop the resume, as a failed query does.
+     more. When they still differ, stop the resume, as a failed query does. Skip this point when
+     the second or the third case below holds, and in "A failed export": then nothing goes on
+     from the pushed branch, and a PR with a secret must not stay open.
 
    A worktree or branch that fails these checks is not this run's, even at the same path or
    name (the owner may have removed this run's pieces, and another run made new ones): leave it
