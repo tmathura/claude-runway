@@ -1070,6 +1070,9 @@ its own export again after a summary ("Resume after a summary"). The record hold
 - `failed: <reason>` once the export failed, before its cleanup starts. On exit 4 it is
   `secret (exit 4)`. For a find of step 9 it is `secret (<kind>)` or `private detail`. Never
   write a value or a place in the record;
+- `merged find: <kind>`, when the PR turned out to be merged although the export had found a
+  secret or a private detail (the first case of the resume). It is a note next to
+  `merge commit:`, never an outcome, and it stays in the closed record;
 - `no export needed`, when step 4 found nothing, or `restarted`, when a resume started the
   export again.
 
@@ -1134,9 +1137,9 @@ else. First leave the export worktree with `ExitWorktree` (`keep`) when the sess
 case goes on in the old worktree. When the record's `failed:` names a secret or a private
 detail, or `$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the
 record, the `--finds` file, the hold file), as the third case below says, so that a query that
-fails later cannot hold the notice back. Add the PR link and the review comment when point 1 finds them. In
-the fourth and fifth cases below, a record write that fails stops the resume: report it. In the
-other cases, it is reported and the case goes on.
+fails later cannot hold the notice back. Add the PR link and the review comment when point 1
+finds them. In the fourth and fifth cases below, a record write that fails stops the resume:
+report it. In the other cases, it is reported and the case goes on.
 
 When the record has neither `commits:` nor `pr:`, and it has `no export needed` or `failed:` or
 `$WT_ROOT/history-hold.md` exists, nothing of this run was pushed: skip points 1 and 2, find
@@ -1158,11 +1161,6 @@ network error cannot block the local cleanup.
      branch `export/<n>-history`, with a HEAD that is `base:` or in `commits:`.
    - The local branch: the record has `worktree: created` and the branch tip is `base:` or in
      `commits:`.
-
-   A worktree or branch that fails these checks is not this run's, even at the same path or
-   name (the owner may have removed this run's pieces, and another run made new ones): leave it
-   and report it. That also holds for this run's own commit whose SHA a summary kept out of
-   `commits:`; the owner removes it.
    - The remote branch: its SHA is in `commits:`.
    - The PR: the record's `pr:`. When the list does not hold it, read it with
      `gh pr view <pr> --json number,state,headRefOid,isCrossRepository,mergeCommit`, with one
@@ -1170,16 +1168,24 @@ network error cannot block the local cleanup.
      write it to `pr:`. More than one such PR stops the resume, as a failed query does. Either
      way, the PR is this run's only when it is not from a fork and its `headRefOid` is in
      `commits:`. Otherwise leave it as it is and report it.
+
+   A worktree or branch that fails these checks is not this run's, even at the same path or
+   name (the owner may have removed this run's pieces, and another run made new ones): leave it
+   and report it. That also holds for this run's own commit whose SHA a summary kept out of
+   `commits:`; the owner removes it.
 4. Go on with the first case that fits:
    1. This run's PR is `MERGED`: the export did not fail, so `merge commit:` is its outcome.
-      When `failed:` names a find of step 9 (`secret (<kind>)` or `private detail`), or
-      `$WT_ROOT/history-hold.md` exists, the merged commit holds the find: first tell the owner
-      at once, in chat and with a notification if the session can send one, with the kind and
-      the PR (never the value; post nothing about it on GitHub), and report it. `workflow-auto`
-      lists it under "For you" and stops the run early after step 12. (Exit 4 wrote no history
-      file, so its find is not in the merged commit.) Then write `merge commit:`, remove `failed:`, remove this run's local pieces
-      with `--force` (a summary can fall in the middle of a step, so they are not trusted), and
-      go on at step 12.
+      In one record write, write `merge commit:` and replace `failed:`: by
+      `merged find: <kind>` when it names a secret (also `secret (exit 4)`) or a private detail,
+      or when `$WT_ROOT/history-hold.md` exists (the kind from the hold file, when `failed:`
+      names none); by nothing for any other reason. When the record now has `merged find:` (also
+      from an earlier resume), tell the owner at once, in chat and with a notification if the
+      session can send one, with the kind and the PR. Never give the value, and post nothing
+      about it on GitHub. For a find of step 9 or the hold file, say that the merged commit
+      holds it. For exit 4, say that the secret is public on GitHub, but not in the merged
+      commit, because exit 4 wrote no history file. `workflow-auto` stops the run early after
+      step 12. Then remove this run's local pieces with `--force` (a summary can fall in the
+      middle of a step, so they are not trusted), and go on at step 12.
    2. The record says `no export needed`: remove this run's local pieces and close the record;
       do not start again.
    3. The record has `failed:`, or `$WT_ROOT/history-hold.md` exists (then write
@@ -1207,7 +1213,8 @@ network error cannot block the local cleanup.
       the fetch did not bring, or a disk error), stop the resume: keep the record open, leave
       the PR and the remote branch, and report what is in the way. If `git worktree add`
       worked but the upstream or the write fails, remove the worktree and the branch that the
-      command just made, and stop the resume in the same way. Then do step 2, and go on at step 9 with an open PR, or at step 8 with none.
+      command just made, and stop the resume in the same way. Then do step 2, and go on at
+      step 9 with an open PR, or at step 8 with none.
    5. There is no PR and no remote branch of this run, no remote branch at all, and no `OPEN`
       PR of another run: nothing was pushed. Remove this run's local pieces. If a piece is left,
       stop the resume. Write `restarted` and `state: closed` in the record, then start again at
@@ -1360,9 +1367,10 @@ succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
   "On exit 4" posts nothing on GitHub. Otherwise, when the failure is a secret or a private
   detail of step 9 (`failed:` says so, or `$WT_ROOT/history-hold.md` exists), the comment is
   only "The export is stopped. The owner is told why.", as step 9 says;
-- the remote branch, only when it is this run's and no `OPEN` PR of this run is left on it
-  (GitHub closes a PR whose branch is deleted, so its comment would be lost):
-  `git push origin --delete "export/<n>-history"`.
+- the remote branch, only when it is this run's and no `OPEN` PR of this repo is left on it,
+  because GitHub closes a PR whose branch is deleted:
+  `git push origin --delete "export/<n>-history"`. A branch that only another `OPEN` PR (not
+  this run's) keeps is left and reported, and does not count as a piece left.
 
 A failed command is handled as point 4 of "Removing this run's pieces" says. What is not this
 run's is left alone and reported. Write `state: closed` when no piece of this run is left.

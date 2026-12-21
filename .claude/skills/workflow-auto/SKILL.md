@@ -113,10 +113,10 @@ replaced), add one from the record, and run the after-merge checks for the recor
   list it under "For you", and stop the run early. The kind and the place come from where the
   third case of "Resume after a summary" says (the `--finds` file, the review comment or the
   hold file). A record with `failed: private detail`, open or closed: tell the owner the same
-  way, and
-  list it under "For you" with the note of "Sensitive text" that the lasting fix is an edit on
-  GitHub. A merged export whose merged commit holds a find (the first case of "Resume after a
-  summary", which tells the owner) is listed under "For you" and stops the run early.
+  way, and list it under "For you" with the note of "Sensitive text" that the lasting fix is
+  an edit on GitHub. A record with `merged find:`, open or closed: the export merged, so
+  "Done" gives its merge commit. Tell the owner as the first case of "Resume after a summary"
+  says, list the find under "For you", and stop the run early. This holds with no summary too.
 - When the record is closed (or step 1 ended with no record), remove the line last: after the
   report update, the check, and the owner notice for a secret or a private detail. An open
   record keeps its line.
