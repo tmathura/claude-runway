@@ -328,6 +328,7 @@ To merge:
    ticket for a failed release. Report each release run record that is not finished ("Record" in
    REFERENCE.md), with what it asks of the owner. Report the rounds
    of each loop, any rejected findings, and the issue that `Closes #<n>` closed. Report the
-   export PR with its merge commit, or why there is none, a pull that failed or a red CI run on
-   `main` after the export (with the link to the run), and each new sensitive find by its kind
+   export PR with its merge commit, or why there is none, a pull that failed or a CI run on
+   `main` for the export that did not end with `success` (its result, and its link if there is
+   one), and each new sensitive find by its kind
    and place.

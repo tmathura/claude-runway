@@ -89,7 +89,8 @@ right after the argument check and the `gh` login check, and before every other 
 export needs none of them.
 When the report has no "Done" entry for the ticket (its report was replaced), add one from the
 record. The ticket's merge commit is then the one of its merged PR on GitHub, the PR whose title
-starts with `[#<n>]` and is not the export title:
+starts with `[#<n>]` and is not the export title. Look it up only after the record is finished; if
+the lookup fails twice, list the ticket under "For you" and stop the run early:
 
 - First write an "export in progress" line for each open export record that has none (an
   earlier run whose report was replaced), so that the next point finds it after it closes.
