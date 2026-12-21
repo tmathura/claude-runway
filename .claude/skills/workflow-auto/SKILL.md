@@ -56,7 +56,9 @@ after each ticket. Sections, in this order:
 3. **For you:** a release run in progress (its version, so it can be found after a summary); an
    export in progress (its ticket number, the ticket's PR and its merge commit, for the same
    reason and for the checks of "Ready for the next ticket"; write the line before step 1 of
-   the export starts, and remove it as "After a summary" below says); each
+   the export starts, and remove it when the export ends with its record closed (or step 1
+   ended with no record), after the "Done" entry is updated; after a summary, as "After a
+   summary" below says); each
    release run record in state `manual`, with what its record asks the owner to do;
    releases that wait for the owner, with the merge commit, the PR and the link to the run table;
    PRs the owner holds (remove the `question` label when you have decided, also if you merge the
@@ -87,18 +89,19 @@ before the next ticket, so that an export that must end before an early stop sti
     A failed export also goes under "For you", with its reason and what was removed or left;
   - no record (or one that cannot be read), or a record that says `restarted`: step 1 wrote no
     new record. Start the export at step 1, unless finishing the open record (the first point
-    of this list) already started it again for this ticket. When the export ends, handle its new record by the point that fits it
-    (closed or open). A step 1 that ends with no record (a hold, another run's branch, a fetch
-    or a first record write that failed) is handled as a closed record with a failed export;
+    of this list) already started it again for this ticket. When the export ends, handle its
+    new record by the point that fits it (closed or open). A step 1 that ends with no record
+    (a hold, another run's branch, a fetch or a first record write that failed) is handled as
+    a closed record with a failed export;
   - open (a resume that stopped on a query error, a cleanup that could not finish): update the
     ticket's "Done" entry with the export's state. Run the after-merge checks of "Ready for the
     next ticket" (the pull, the CI run on `main`, a fix ticket for a red run) for the ticket's
     merge commit, and for the record's `merge commit:` when it has one. Then list the export
     under "For you" with what is left, keep its line, and stop the run early.
-- This point and the next concern only the records handled above (open at the summary, or named by an
-  "export in progress" line), not the closed records of earlier tickets. A record whose failure
-  is a secret (`failed:` says so, or `$WT_ROOT/history-hold.md` exists while the record is
-  open), open or closed, follows the exit-4 row below: tell the owner,
+- This point and the next concern only the records handled above (open at the summary, or
+  named by an "export in progress" line), not the closed records of earlier tickets. A record
+  whose failure is a secret (`failed:` says so, or `$WT_ROOT/history-hold.md` exists while the
+  record is open), open or closed, follows the exit-4 row below: tell the owner,
   list it under "For you", and stop the run early. The kind and the place come from where the
   third case of "Resume after a summary" says (the `--finds` file, the review comment or the
   hold file). A closed record with `failed: private detail`: tell the owner the same way, and
