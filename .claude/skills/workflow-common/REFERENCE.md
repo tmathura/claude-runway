@@ -1123,7 +1123,8 @@ worktree and branch this way:
    `worktree: created` only when neither a worktree nor a local branch of this run is left;
    when that is so and the line is still in the record, run the record write of point 3
    again. While the line is there, the local pieces do not count as done. A remote branch whose
-   SHA is no longer in `commits:` is not this run's any more: leave it and report it. Otherwise
+   SHA, or an `OPEN` PR whose head, is no longer in `commits:` is not this run's any more:
+   leave it and report it. Otherwise
    try once more.
    If it fails again, leave that piece, go on with the others, keep `state: open`, and report
    what is left.

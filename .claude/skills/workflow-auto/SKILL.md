@@ -115,7 +115,8 @@ starts with `[#<n>]` and is not the export title:
 - This point and the next concern only the records handled above (open at the summary, or
   named by an "export in progress" line), not the closed records of earlier tickets. A record
   whose failure is a secret (`failed:` says so, or `$WT_ROOT/history-hold.md` exists now,
-  whatever the record says), open or closed, follows the exit-4 row below: tell the owner,
+  whatever the record says; a step 1 that ended with no record is not meant), open or closed,
+  follows the exit-4 row below: tell the owner,
   list it under "For you", and stop the run early. The kind and the place come from where the
   third case of "Resume after a summary" says (the `--finds` file, the review comment or the
   hold file). A record with `failed: private detail`, open or closed: tell the owner the same
