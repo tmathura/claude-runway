@@ -1349,8 +1349,8 @@ network error cannot block the local cleanup.
     failed) and is this run's (its SHA is in `commits:`), delete it with
     `git push origin --delete "export/<n>-history"`, but only when no `OPEN` PR of this repo is
     left on it (read the PRs as point 1 of the resume does), as "A failed export" says. A read
-    or a delete that fails follows point 4 of "Removing this run's pieces": on a second failure, report that the remote branch could
-    not be checked, and keep `state: open`. Run `git -C "$MAIN" fetch --prune` and
+    or a delete that fails follows point 4 of "Removing this run's pieces": on a second failure,
+    report that the remote branch could not be checked, and keep `state: open`. Run `git -C "$MAIN" fetch --prune` and
     `git -C "$MAIN" pull --ff-only origin main`. Do the pull and the next check also when a piece
     is left. Check that the CI run on `main` for the export's merge commit ended with `success`,
     as step 4 of the release run does, with its one rerun. Then write `state: closed` when no
@@ -1380,8 +1380,8 @@ succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
   only "The export is stopped. The owner is told why.", as step 9 says. What this run knows of
   the failure counts too, not only the record, because the write of `failed:` can fail;
 - the remote branch, only when it is this run's and no `OPEN` PR of this repo is left on it,
-  because GitHub closes a PR whose branch is deleted:
-  `git push origin --delete "export/<n>-history"`. A branch that only another `OPEN` PR (not
+  because GitHub closes a PR whose branch is deleted. Read both again right before the delete,
+  because the steps above take time: `git push origin --delete "export/<n>-history"`. A branch that only another `OPEN` PR (not
   this run's) keeps is left and reported, and does not count as a piece left.
 
 A failed command is handled as point 4 of "Removing this run's pieces" says. What is not this
