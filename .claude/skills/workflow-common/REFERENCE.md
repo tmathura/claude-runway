@@ -1070,7 +1070,7 @@ its own export again after a summary ("Resume after a summary"). The record hold
 - `failed: <reason>` once the export failed, before its cleanup starts. On exit 4 it is
   `secret (exit 4)`. For a find of step 9 it is `secret (<kind>)` or `private detail`. Never
   write a value or a place in the record;
-- `merged find: <kind>`, when the PR turned out to be merged although the export had found a
+- `merged find: <the text of failed:>`, when the PR turned out to be merged although the export had found a
   secret or a private detail (the first case of the resume). It is a note next to
   `merge commit:`, never an outcome, and it stays in the closed record;
 - `no export needed`, when step 4 found nothing, or `restarted`, when a resume started the
@@ -1116,7 +1116,8 @@ worktree and branch this way:
    a resume, the first case has removed the local pieces with `--force` already.) The PR and
    the remote branch are in "A failed export".
 4. When a command fails (a removal, a PR comment or close, a remote delete), read the state
-   again: a piece that is gone, or a PR that is closed, counts as done. Remove
+   again: a piece that is gone, or a PR that is `CLOSED`, counts as done. When this run's PR is
+   now `MERGED`, stop the failure cleanup and go on as the first case of the resume says. Remove
    `worktree: created` only when neither a worktree nor a local branch of this run is left;
    when that is so and the line is still in the record, run the record write of point 3
    again. While the line is there, the local pieces do not count as done. A remote branch whose
@@ -1176,15 +1177,17 @@ network error cannot block the local cleanup.
 4. Go on with the first case that fits:
    1. This run's PR is `MERGED`: the export did not fail, so `merge commit:` is its outcome.
       In one record write, write `merge commit:` and replace `failed:`: by
-      `merged find: <kind>` when it names a secret (also `secret (exit 4)`) or a private detail,
-      or when `$WT_ROOT/history-hold.md` exists (the kind from the hold file, when `failed:`
-      names none); by nothing for any other reason. When the record now has `merged find:` (also
+      `merged find:` with the same text, when it names a secret or a private detail (so
+      `secret (exit 4)` stays apart from a find of step 9); by
+      `merged find: secret (<kind from the hold file>)`, when it names neither and
+      `$WT_ROOT/history-hold.md` exists; by nothing for any other reason. When the record now has `merged find:` (also
       from an earlier resume), tell the owner at once, in chat and with a notification if the
       session can send one, with the PR, and with the kind and the place from the sources that
       the third case names (the `--finds` file, the review comment or the hold file). Never
       give the value, and post nothing about it on GitHub. For a find of step 9 or the hold
       file, say that the merged commit holds it. For exit 4, say that the secret is public on
-      GitHub, but not in the merged commit, because exit 4 wrote no history file. `workflow-auto` stops the run early after
+      GitHub, and that the stopped export wrote no file; do not say that `main` is free of it,
+      because a copy that was kept before can hold it. `workflow-auto` stops the run early after
       step 12. Then remove this run's local pieces with `--force` (a summary can fall in the
       middle of a step, so they are not trusted), and go on at step 12.
    2. The record says `no export needed`: remove this run's local pieces and close the record;
