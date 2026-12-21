@@ -1095,12 +1095,13 @@ worktree and branch this way:
 1. Leave the export worktree with `ExitWorktree` (`keep`) when the session is in it.
 2. Remove only this run's pieces: those that a command of this run created, and, after a resume,
    those that point 3 of the resume found to be this run's. A piece that is not this run's is
-   left as it is and reported. Skip a piece that is already gone.
+   left as it is and reported. Skip a piece that is already gone. Below, a local piece is
+   "left" only when it is there and is this run's.
 3. Remove the worktree and the local branch in one Bash call, and in the same call remove
    `worktree: created` from the record, so that no summary falls between them and a stale
-   record can never point at a worktree that another run made later at the same path. When the
-   worktree is already gone, leave out the first command. When the worktree and the branch are
-   both gone, run only the record write:
+   record can never point at a worktree that another run made later at the same path. When no
+   worktree of this run is left, leave out the first command. When neither a worktree nor a
+   local branch of this run is left, run only the record write:
 
    ```bash
    git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history" && git -C "$MAIN" branch -D "export/<n>-history" && <remove worktree: created from the record>
@@ -1113,11 +1114,9 @@ worktree and branch this way:
    the remote branch are in "A failed export".
 4. When a command fails (a removal, a PR comment or close, a remote delete), read the state
    again: a piece that is gone, or a PR that is closed, counts as done. Remove
-   `worktree: created` only when the worktree and the local branch are both gone; when they
-   are and the line is still in the record, run the record write of point 3 again. While the
-   line is there, they do not count as done. When point 3 of the resume found that the worktree
-   or the branch at that path or name is not this run's, this run has no local piece left:
-   remove `worktree: created`, and report what was left. A remote branch whose
+   `worktree: created` only when neither a worktree nor a local branch of this run is left;
+   when that is so and the line is still in the record, run the record write of point 3
+   again. While the line is there, the local pieces do not count as done. A remote branch whose
    SHA is no longer in `commits:` is not this run's any more: leave it and report it. Otherwise
    try once more.
    If it fails again, leave that piece, go on with the others, keep `state: open`, and report
@@ -1172,10 +1171,15 @@ network error cannot block the local cleanup.
      way, the PR is this run's only when it is not from a fork and its `headRefOid` is in
      `commits:`. Otherwise leave it as it is and report it.
 4. Go on with the first case that fits:
-   1. This run's PR is `MERGED`: write `merge commit:`, remove this run's local pieces with
-      `--force` (a summary can fall in the middle of a step, so they are not trusted), and go on
-      at step 12. Remove `failed:` unless it names a secret or a private detail; such a
-      `failed:` stays, and the report says that the merged commit holds the find.
+   1. This run's PR is `MERGED`: the export did not fail, so `merge commit:` is its outcome.
+      When `failed:` names a find of step 9 (`secret (<kind>)` or `private detail`), or
+      `$WT_ROOT/history-hold.md` exists, the merged commit holds the find: first tell the owner
+      at once, in chat and with a notification if the session can send one, with the kind and
+      the PR (never the value; post nothing about it on GitHub), and report it. `workflow-auto`
+      lists it under "For you" and stops the run early after step 12. (Exit 4 wrote no history
+      file, so its find is not in the merged commit.) Then write `merge commit:`, remove `failed:`, remove this run's local pieces
+      with `--force` (a summary can fall in the middle of a step, so they are not trusted), and
+      go on at step 12.
    2. The record says `no export needed`: remove this run's local pieces and close the record;
       do not start again.
    3. The record has `failed:`, or `$WT_ROOT/history-hold.md` exists (then write
@@ -1343,11 +1347,9 @@ export worktree with `ExitWorktree` (`keep`) when the session is in it. When the
 `commits:` or `pr:`, read the remote branch and the PRs as points 1 to 3 of "Resume after a
 summary" say, with the same rules for a query that fails. With neither, nothing was pushed:
 skip those queries, so that a network error cannot block the local cleanup. When they show
-that this run's PR is `MERGED` (a merge whose answer was lost), go on as the first case of
-the resume does: write `merge commit:`, remove this run's local pieces with `--force`, and go
-on at step 12. Remove `failed:` unless it names a secret or a private detail; such a `failed:`
-stays, and the report says that the merged commit holds the find. Otherwise remove only this
-run's pieces. The commit SHAs decide, not whether a push or `gh pr create` said it
+that this run's PR is `MERGED` (a merge whose answer was lost), the export did not fail: go on
+as the first case of the resume says, with its owner notice. Otherwise remove only this run's
+pieces. The commit SHAs decide, not whether a push or `gh pr create` said it
 succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
 
 - the worktree and the local branch: "Removing this run's pieces";

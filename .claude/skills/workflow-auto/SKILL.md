@@ -115,7 +115,8 @@ replaced), add one from the record, and run the after-merge checks for the recor
   hold file). A record with `failed: private detail`, open or closed: tell the owner the same
   way, and
   list it under "For you" with the note of "Sensitive text" that the lasting fix is an edit on
-  GitHub.
+  GitHub. A merged export whose merged commit holds a find (the first case of "Resume after a
+  summary", which tells the owner) is listed under "For you" and stops the run early.
 - When the record is closed (or step 1 ended with no record), remove the line last: after the
   report update, the check, and the owner notice for a secret or a private detail. An open
   record keeps its line.
@@ -259,6 +260,9 @@ are created but not fixed.
   record. An export worktree or branch that another run owns (REFERENCE.md "History export",
   step 1 and "Resume after a summary") is not removed and does not fail this check: list it
   under "For you";
+- the export record (`<scratchpad>/export-<n>.md`) is closed, or step 1 ended with no record.
+  An open record keeps its "export in progress" line: list what is left under "For you" and
+  stop the run early;
 - `main` is pulled and clean;
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
   merge commit of the export PR when one merged. For a release, step 4 of its
