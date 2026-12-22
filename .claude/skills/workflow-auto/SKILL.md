@@ -79,8 +79,9 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 8. **Leftover folders:** also the paths that an `open` release run record still lists.
 
 After a summary of the conversation, read the report again. Its first lines give the mode, in both
-lines. If you cannot read the mode, use `--ask-merge`. When the report has a `stop early:` line,
-start no ticket: handle the open exports and the release run records as below, then stop early.
+lines. If you cannot read the mode, use `--ask-merge`. When the report has a `stop early:` line
+("After each merge"), the run has already decided to stop: start no ticket, start or resume no
+export, list what is left, and stop.
 
 **After a summary, the history export.** Do this before the release run records are handled and
 before the next ticket, so that an export that must end before an early stop still ends. Do it
@@ -132,9 +133,8 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
   says, list the find under "For you", and stop the run early. This holds with no summary too.
 - When the record is closed (or step 1 ended with no record), remove the line last: after the
   report update, the check, and the owner notice for a secret or a private detail. A stop that
-  the point above asks for comes after this, so that the next run does not stop on the same
-  closed record again. The same report write adds the line `stop early: <reason>` under the
-  mode lines, so that a summary before the stop does not lose it. An open record keeps its line.
+  is due comes after this, so that the next run does not stop on the same closed record again.
+  An open record keeps its line.
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
 handle the release run records as "Release run", "Record", in REFERENCE.md says. If a record is
@@ -304,8 +304,14 @@ Fix what is missing before the next ticket. Then:
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops, because later tickets would start from a bad state.
 
-Before any early stop, list every ticket left in the queue under "Not done", waiting for the
-blocker. Do not change their branches, PRs, comments or labels.
+When the run must stop early, write the line `stop early: <reason>` under the mode lines of the
+report, so that a summary before the stop does not lose it. Write it when the export of the
+ticket has ended or stays open, in the same report write that removes an "export in progress"
+line, if one is removed. When the owner answers and the same run goes on, remove the line.
+
+Before any early stop, list each open export record under "For you", and every ticket left in the
+queue under "Not done", waiting for the blocker. Do not change their branches, PRs, comments or
+labels.
 
 ## Stop
 

@@ -1347,7 +1347,9 @@ network error cannot block the local cleanup.
     export deleted and marks each conflict as resolved. Then run the commands, commit with
     `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` writes
     it), push, and do steps 9 and 10 again on the new head.
-12. **Clean up:** write `merge commit:` in the record if it is not there, remove the export
+12. **Clean up:** write `merge commit:` in the record if it is not there (the full SHA from
+    `gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid`; when it fails twice or prints
+    nothing, go on, but keep `state: open` and report it), remove the export
     worktree and branch ("Removing this run's pieces"). Read the remote branch with
     `git -C "$MAIN" ls-remote origin "refs/heads/export/<n>-history"` (only the line whose
     second column is exactly that ref). When it is still there (a merge whose branch delete
