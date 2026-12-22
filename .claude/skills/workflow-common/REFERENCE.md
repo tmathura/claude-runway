@@ -1396,7 +1396,9 @@ succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
 - the worktree and the local branch: "Removing this run's pieces";
 - the PR, only an `OPEN` PR of this run: comment the reason, then `gh pr close <pr>`, with no
   `--delete-branch`. Close it only after the comment was posted: when the comment fails twice,
-  leave the PR open and keep `state: open`, so that a resume posts it. On exit 4
+  leave the PR open and keep `state: open`, so that a resume posts it. Before each try, read the
+  PR's comments: one from the logged-in account that says that the export failed or is stopped
+  counts as posted, so do not post it again. A read that fails counts as not posted. On exit 4
   (`failed: secret (exit 4)`), close the PR with no comment, also when the hold file exists:
   "On exit 4" posts nothing on GitHub. Otherwise, when the failure is a secret or a private
   detail of step 9 (`failed:` says so, or `$WT_ROOT/history-hold.md` exists), the comment is
