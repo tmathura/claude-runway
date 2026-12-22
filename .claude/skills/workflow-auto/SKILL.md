@@ -56,11 +56,9 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 2. **To verify:** each choice the run made for the owner, with the ticket and the reason.
 3. **For you:** a release run in progress (its version, so it can be found after a summary); an
    export in progress (its ticket number, the ticket's PR and its merge commit, for the same
-   reason and for the checks of "Ready for the next ticket"; write the line as
-   soon as the ticket is merged and cleaned up and its release run, if any, is over (published,
-   `waits`, `failed`, or ended in its Setup; not while it is `ready`), so before step 1 of the
-   export, and remove it when the export ends with its record closed (or step 1 ended with no
-   record), last: after the "Done" entry is updated, the check of "Ready for the
+   reason and for the checks of "Ready for the next ticket"; write the line before step 1 of
+   the export starts, and remove it when the export ends with its record closed (or step 1
+   ended with no record), last: after the "Done" entry is updated, the check of "Ready for the
    next ticket" and the owner notice for a secret or a private detail, and for an export that
    stops the run early only in the last write before the stop, as the last point of "After a
    summary" below says); each
@@ -73,7 +71,8 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
    fix ticket or `fix ticket: creating` ("Ready for the next ticket");
    the issues this run skipped, with the reason; and review comments and `decision:` comments from
    other people.
-4. **Done:** the issue, PR, merge commit, the release URL (or "not published" and why) and the
+4. **Done:** (write the entry as soon as the ticket's PR is merged, and add the rest when it is
+   known) the issue, PR, merge commit, the release URL (or "not published" and why) and the
    run-table link if any, the rounds of each loop, and rejected findings with their reasons; the
    export PR with its merge commit, or "no export needed", or "export failed" with the reason.
 5. **New tickets:** also the fix ticket of a failed release run.
@@ -100,7 +99,9 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
 
 - First write an "export in progress" line for each open export record that has none (an
   earlier run whose report was replaced), so that the next point finds it after it closes. It
-  has only the ticket number until the lookup gives the PR and the merge commit.
+  has only the ticket number until the lookup gives the PR and the merge commit. Write one also
+  for each "Done" ticket whose entry gives no outcome of its export, when its release run, if
+  any, is over ("Record" in REFERENCE.md resumes nothing of it): its export is still due.
   Then give the owner notice at once for each line whose record names a secret.
   Then take the lines one at a time, in the order of the report: finish the record when it is
   open ("Resume after a summary" in REFERENCE.md "History export"), and do all the points below
@@ -124,9 +125,9 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
 - This point and the next concern only the records handled above (open at the summary, or
   named by an "export in progress" line), not the closed records of earlier tickets. A record
   whose failure is a secret (`failed:` says so, or `$WT_ROOT/history-hold.md` exists now,
-  whatever the record says; a step 1 that ended with no record is not meant), open or closed,
-  follows the exit-4 row below: tell the owner,
-  list it under "For you", and stop the run early. The kind and the place come from where the
+  whatever the record says; not a step 1 that ended with no record, and not a record with
+  `merged find:`, which has its own rule below), open or closed, follows the exit-4 row below:
+  tell the owner, list it under "For you", and stop the run early. The kind and the place come from where the
   third case of "Resume after a summary" says (the `--finds` file, the review comment or the
   hold file). A record with `failed: private detail`, open or closed: tell the owner the same
   way, and list it under "For you" with the note of "Sensitive text" that the lasting fix is
