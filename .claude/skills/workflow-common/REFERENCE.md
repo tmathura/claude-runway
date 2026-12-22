@@ -1157,8 +1157,11 @@ network error cannot block the local cleanup.
    Each command that fails is tried once more. A second failure stops the resume: change
    nothing, keep the record open, and report it. A list of 100 PRs may be cut off: it stops the
    resume in the same way. One exception, here and in "A failed export": when the failure is a
-   secret or a private detail, a `git fetch` or an `ls-remote` that fails twice does not stop
-   the close of the PR, because the read of the PR alone shows that it is this run's. Close it
+   secret or a private detail (`failed:` or this run says so, or `$WT_ROOT/history-hold.md`
+   exists), a `git fetch` or an `ls-remote` that fails twice does not stop
+   the close of the PR, because the read of the PR alone shows that it is this run's. A PR list
+   that fails or is cut off does not stop it either when the record has `pr:`: read that PR with
+   the `gh pr view` of point 3. Close it
    as "A failed export" says, leave the remote branch, and keep `state: open`.
 2. Leave out each PR from a fork (`isCrossRepository` true): it is never this run's. Report
    each one.
