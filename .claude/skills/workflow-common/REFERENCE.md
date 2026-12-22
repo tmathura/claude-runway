@@ -1227,9 +1227,9 @@ network error cannot block the local cleanup.
       step 9, give the PR link and the review comment. With no PR or no such comment: for a
       secret, give the date and the kind from the hold file; for a private detail, say that
       step 9 found one and added the word to the terms file.
-   4. The remote branch is this run's, and there is an `OPEN` PR of this run whose head is the
-      remote SHA, or no PR of this run and no `OPEN` PR of another run: the export goes on from
-      what was pushed. First remove this run's local pieces: a summary can fall in the middle of
+   4. The remote branch is there and is this run's (point 3), and one of these two is also true:
+      there is an `OPEN` PR of this run whose head is the remote SHA; or there is no PR of this
+      run and no `OPEN` PR of another run. The export goes on from what was pushed. First remove this run's local pieces: a summary can fall in the middle of
       a step, so they are not trusted. If a piece is left, stop the resume. Remove
       `worktree: created` and `base:` from the record. Then make a new worktree from the remote
       SHA that point 1 read (the full SHA, not the ref, which a fetch in another checkout can
