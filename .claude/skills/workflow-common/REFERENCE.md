@@ -1104,8 +1104,9 @@ worktree and branch this way:
 3. Remove the worktree and the local branch in one Bash call, and in the same call remove
    `worktree: created` from the record, so that no summary falls between them and a stale
    record can never point at a worktree that another run made later at the same path. When no
-   worktree of this run is left, leave out the first command. When neither a worktree nor a
-   local branch of this run is left, run only the record write:
+   worktree of this run is left, leave out the first command. When no local branch of this run
+   is left, also when the branch is there but failed the check of the resume, leave out the
+   second. When neither is left, run only the record write:
 
    ```bash
    git -C "$MAIN" worktree remove --force "$WT_ROOT/export-<n>-history" && git -C "$MAIN" branch -D "export/<n>-history" && <remove worktree: created from the record>
@@ -1396,8 +1397,9 @@ succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
 - the worktree and the local branch: "Removing this run's pieces";
 - the PR, only an `OPEN` PR of this run: comment the reason, then `gh pr close <pr>`, with no
   `--delete-branch`. Close it only after the comment was posted: when the comment fails twice,
-  leave the PR open and keep `state: open`, so that a resume posts it. Before each try, read the
-  PR's comments: one from the logged-in account that says that the export failed or is stopped
+  leave the PR open and keep `state: open`, so that a resume posts it. The comment starts
+  with "The export is stopped.", and no other comment of the run starts so. Before each try, and
+  after a try that failed, read the PR's comments: one from the logged-in account with that start
   counts as posted, so do not post it again. A read that fails counts as not posted. On exit 4
   (`failed: secret (exit 4)`), close the PR with no comment, also when the hold file exists:
   "On exit 4" posts nothing on GitHub. Otherwise, when the failure is a secret or a private
