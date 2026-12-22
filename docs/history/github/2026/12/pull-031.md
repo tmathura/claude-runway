@@ -2,12 +2,12 @@
 kind: "pull"
 number: 31
 title: "build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11"
-state: "open"
+state: "closed"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-12-04T09:54:33Z"
-closed_at: null
+closed_at: "2026-12-18T09:54:21Z"
 merged_at: null
 merge_commit: null
 head: "dependabot/npm_and_yarn/types/node-26.6.11"
@@ -125,3 +125,9 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 </details>
 
 <!-- tips_end -->
+
+***
+
+**Comment** by `dependabot[bot]`, 2026-12-18T09:54:20Z, https://github.com/tmathura/claude-runway/pull/31#issuecomment-7836873500
+
+Superseded by #55.
