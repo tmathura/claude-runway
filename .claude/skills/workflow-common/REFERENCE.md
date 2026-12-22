@@ -1137,7 +1137,7 @@ worktree and branch this way:
 
 **Resume after a summary.** After a summary of the conversation, read this session's export
 records. A record with `state: open` is this session's own export: finish it before anything
-else. First leave the export worktree with `ExitWorktree` (`keep`) when the session is in it: no
+else (`workflow-auto`: in the order of the lines in its report). First leave the export worktree with `ExitWorktree` (`keep`) when the session is in it: no
 case goes on in the old worktree. When the record's `failed:` names a secret or a private
 detail, or `$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the
 record, the `--finds` file, the hold file), as the third case below says, so that a query that

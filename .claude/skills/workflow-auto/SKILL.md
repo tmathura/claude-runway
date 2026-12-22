@@ -59,8 +59,9 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
    reason and for the checks of "Ready for the next ticket"; write the line before step 1 of
    the export starts, and remove it when the export ends with its record closed (or step 1
    ended with no record), last: after the "Done" entry is updated, the check of "Ready for the
-   next ticket" and the owner notice for a secret or a private detail; after a summary, as
-   "After a summary" below says); each
+   next ticket" and the owner notice for a secret or a private detail, and for an export that
+   stops the run early only in the last write before the stop, as the last point of "After a
+   summary" below says); each
    release run record in state `manual`, with what its record asks the owner to do;
    releases that wait for the owner, with the merge commit, the PR and the link to the run table;
    PRs the owner holds (remove the `question` label when you have decided, also if you merge the
@@ -79,9 +80,7 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 8. **Leftover folders:** also the paths that an `open` release run record still lists.
 
 After a summary of the conversation, read the report again. Its first lines give the mode, in both
-lines. If you cannot read the mode, use `--ask-merge`. When the report has a `stop early:` line
-("After each merge"), the run has already decided to stop: start no ticket, start or resume no
-export but the one that the line names, list what is left, and stop.
+lines. If you cannot read the mode, use `--ask-merge`.
 
 **After a summary, the history export.** Do this before the release run records are handled and
 before the next ticket, so that an export that must end before an early stop still ends. Do it
@@ -100,11 +99,11 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
 - First write an "export in progress" line for each open export record that has none (an
   earlier run whose report was replaced), so that the next point finds it after it closes. It
   has only the ticket number until the lookup gives the PR and the merge commit.
-  Then do the points below for each line whose record is closed, so that a stop that is due comes
-  before another export goes on. Then take the open export records one at a time: finish the
-  record ("Resume after a summary" in REFERENCE.md "History export"), and do all the points
-  below for it before the next one. A point that stops the run early also leaves the records
-  that are still to come; list them under "For you".
+  Then take the lines one at a time, in the order of the report: finish the record when it is
+  open ("Resume after a summary" in REFERENCE.md "History export"), and do all the points below
+  for it before the next line. A point that stops the run early also leaves the lines that are
+  still to come: list them under "For you", and give the owner notice at once for each one
+  whose record names a secret.
 - For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
   - closed, and it does not say `restarted`: update the ticket's "Done" entry from the record
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
@@ -133,9 +132,10 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
   "Done" gives its merge commit. Tell the owner as the first case of "Resume after a summary"
   says, list the find under "For you", and stop the run early. This holds with no summary too.
 - When the record is closed (or step 1 ended with no record), remove the line last: after the
-  report update, the check, and the owner notice for a secret or a private detail. A stop that
-  is due comes after this, so that the next run does not stop on the same closed record again.
-  An open record keeps its line.
+  report update, the check, and the owner notice for a secret or a private detail. When the
+  export stops the run early, remove the line only in the last report write before the stop (or
+  when the owner answers and the same run goes on). So a summary before the stop finds the line
+  and stops again, and the next run does not. An open record keeps its line.
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
 handle the release run records as "Release run", "Record", in REFERENCE.md says. If a record is
@@ -304,13 +304,6 @@ Fix what is missing before the next ticket. Then:
   waits, for example) also creates it, reports the red check and stops.
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops, because later tickets would start from a bad state.
-
-As soon as the run knows that it must stop early, write the line `stop early: <reason>` under
-the mode lines of the report, so that a summary before the stop does not lose it. When the
-export of the ticket must still end first (it did not start, or it is not finished), add
-`; first the export of #<n>` to the line. Never remove an "export in progress" line before the
-stop that it leads to is in the report. When the owner answers and the same run goes on, remove
-the `stop early:` line.
 
 Before any early stop, list each open export record under "For you", and every ticket left in the
 queue under "Not done", waiting for the blocker. Do not change their branches, PRs, comments or
