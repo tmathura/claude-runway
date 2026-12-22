@@ -14,9 +14,12 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
 - [#48 Create the release so that a tag on another commit cannot win](github/2026/12/issue-048.md) (`enhancement`)
 - [#49 Read every release with the tag in Setup and at the start of a run, drafts too](github/2026/12/issue-049.md) (`enhancement`)
-- [#50 Resume a history export after a summary of the conversation](github/2026/12/issue-050.md) (`enhancement`)
 - [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
+- [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
+- [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
+- [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
 
 ## PRs
 
-- [#31 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](github/2026/12/pull-031.md) (`dependencies`, `javascript`)
+- [#54 build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](github/2026/12/pull-054.md) (`dependencies`, `github_actions`)
+- [#55 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](github/2026/12/pull-055.md) (`dependencies`, `javascript`)
