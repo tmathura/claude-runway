@@ -314,10 +314,21 @@ To merge:
 8. Do the history export ("History export" in REFERENCE.md): the export PR for this ticket. Do
    it after point 7 whatever the release run gave, also when the release waits or failed. Do not
    ask before its merge: the answer to the merge question above covers it. If it fails, the
-   ticket is still done.
+   ticket is still done. After a summary, read this ticket's export record
+   (`<scratchpad>/export-<n>.md`). An open record: go on by "Resume after a summary" in
+   REFERENCE.md. No record (or one that cannot be read), or a record that says `restarted`:
+   start the export at step 1, whose checks leave another run's pieces alone. A closed record
+   that does not say `restarted`: do not run step 1 again, but go on to point 9 with the
+   record's outcome (`merge commit:`, `no export needed` or `failed:`); for a secret or a
+   private detail, tell the owner as the third case of "Resume after a summary" says, and for
+   `merged find:` as its first case says. With a `merge commit:`, first do the pull of step 12
+   again and read the result of its CI run (wait for a run that is still going, and start no
+   new rerun), because the record does not hold them.
 9. Report the PR URL, the merge commit on `main`, the release URL if there is one, and the fix
    ticket for a failed release. Report each release run record that is not finished ("Record" in
    REFERENCE.md), with what it asks of the owner. Report the rounds
    of each loop, any rejected findings, and the issue that `Closes #<n>` closed. Report the
-   export PR with its merge commit, or why there is none, and each new sensitive find by its kind
+   export PR with its merge commit, or why there is none, a pull that failed or a CI run on
+   `main` for the export that did not end with `success` (its result, and its link if there is
+   one), and each new sensitive find by its kind
    and place.
