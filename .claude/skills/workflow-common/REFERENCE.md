@@ -1173,6 +1173,11 @@ network error cannot block the local cleanup.
      Windows, git prints `C:/...` where Git Bash has `/c/...`: the same folder) on the branch `export/<n>-history`, with a HEAD that is `base:` or in `commits:`.
    - The local branch: the record has `worktree: created` and the branch tip is `base:` or in
      `commits:`.
+   - A local `git` read that fails (here, or in point 4 of "Removing this run's pieces") does
+     not show that a piece is gone or is another run's. Try it once more. After a second
+     failure, leave the local pieces, keep `worktree: created`, `base:` and `state: open`,
+     and report it. Only the first and the third cases below, and "A failed export", then go on,
+     with the PR and the remote branch. The other cases stop the resume.
    - The remote branch: its SHA is in `commits:`.
    - The PR: the record's `pr:`. When the list does not hold it, read it with
      `gh pr view <pr> --json number,state,headRefOid,isCrossRepository,mergeCommit`, with one
