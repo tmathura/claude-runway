@@ -99,9 +99,7 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
 
 - First write an "export in progress" line for each open export record that has none (an
   earlier run whose report was replaced), so that the next point finds it after it closes. It
-  has only the ticket number until the lookup gives the PR and the merge commit. Write one also
-  for each "Done" ticket whose entry gives no outcome of its export, when its release run, if
-  any, is over ("Record" in REFERENCE.md resumes nothing of it): its export is still due.
+  has only the ticket number until the lookup gives the PR and the merge commit.
   Then give the owner notice at once for each line whose record names a secret.
   Then take the lines one at a time, in the order of the report: finish the record when it is
   open ("Resume after a summary" in REFERENCE.md "History export"), and do all the points below
@@ -139,6 +137,10 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
   export stops the run early, remove the line only in the last report write before the stop (or
   when the owner answers and the same run goes on). So a summary before the stop finds the line
   and stops again, and the next run does not. An open record keeps its line.
+- A "Done" ticket whose entry gives no outcome of its export, and which has no line, was merged
+  but is not finished. After the points above, and before a stop that its release run asks for,
+  go on with it at the first of the points 4 to 8 of `workflow-manual` Step 9 that is not done
+  (the cleanup, the pull, the release run by "Record" in REFERENCE.md, the export).
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
 handle the release run records as "Release run", "Record", in REFERENCE.md says. If a record is
