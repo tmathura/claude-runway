@@ -1173,8 +1173,9 @@ network error cannot block the local cleanup.
      Windows, git prints `C:/...` where Git Bash has `/c/...`: the same folder) on the branch `export/<n>-history`, with a HEAD that is `base:` or in `commits:`.
    - The local branch: the record has `worktree: created` and the branch tip is `base:` or in
      `commits:`. Read the tip with
-     `git -C "$MAIN" for-each-ref --format='%(objectname)' "refs/heads/export/<n>-history"`:
-     exit 0 with no output means that the branch is gone.
+     `git -C "$MAIN" for-each-ref --format='%(objectname) %(refname)' "refs/heads/export/<n>-history"`,
+     and use only the line whose second column is exactly `refs/heads/export/<n>-history`.
+     Exit 0 with no such line means that the branch is gone.
    - A local `git` read that fails (here, or in point 4 of "Removing this run's pieces") does
      not show that a piece is gone or is another run's. Try it once more. After a second
      failure, leave the local pieces, keep `worktree: created`, `base:` and `state: open`,
