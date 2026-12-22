@@ -1161,8 +1161,8 @@ network error cannot block the local cleanup.
    each one.
 3. Find this run's pieces. Decide all of them before you remove any. Compare full SHAs.
    - The worktree: the record has `worktree: created`, and
-     `git -C "$MAIN" worktree list --porcelain` shows `$WT_ROOT/export-<n>-history` on the
-     branch `export/<n>-history`, with a HEAD that is `base:` or in `commits:`.
+     `git -C "$MAIN" worktree list --porcelain` shows `$WT_ROOT/export-<n>-history` (on
+     Windows, git prints `C:/...` where Git Bash has `/c/...`: the same folder) on the branch `export/<n>-history`, with a HEAD that is `base:` or in `commits:`.
    - The local branch: the record has `worktree: created` and the branch tip is `base:` or in
      `commits:`.
    - The remote branch: its SHA is in `commits:`.

@@ -57,9 +57,10 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 3. **For you:** a release run in progress (its version, so it can be found after a summary); an
    export in progress (its ticket number, the ticket's PR and its merge commit, for the same
    reason and for the checks of "Ready for the next ticket"; write the line as
-   soon as the ticket is merged and cleaned up and its release run, if any, has its result, so
-   before step 1 of the export, and remove it when the export ends with its record closed (or step 1
-   ended with no record), last: after the "Done" entry is updated, the check of "Ready for the
+   soon as the ticket is merged and cleaned up and its release run, if any, is over (published,
+   `waits`, `failed`, or ended in its Setup; not while it is `ready`), so before step 1 of the
+   export, and remove it when the export ends with its record closed (or step 1 ended with no
+   record), last: after the "Done" entry is updated, the check of "Ready for the
    next ticket" and the owner notice for a secret or a private detail, and for an export that
    stops the run early only in the last write before the stop, as the last point of "After a
    summary" below says); each
