@@ -1086,7 +1086,7 @@ writes that work otherwise.
 
 The record gets `state: closed` when the export ends and every piece of this run is removed: at
 the end of step 12 (after its pull and its CI check, whatever their result: the after-merge rules
-handle those), of "no export needed" (step 4) and of "A failed export". The write that sets
+handle those; only when the record has `merge commit:`), of "no export needed" (step 4) and of "A failed export". The write that sets
 `state: closed` also writes the outcome (`merge commit:`, `no export needed` or `failed:`) when
 an earlier write missed it. When that write fails, the record stays open.
 
@@ -1357,11 +1357,11 @@ network error cannot block the local cleanup.
     `git push origin --delete "export/<n>-history"`, but only when no `OPEN` PR of this repo is
     left on it (read the PRs as point 1 of the resume does), as "A failed export" says. A read
     or a delete that fails follows point 4 of "Removing this run's pieces": on a second failure,
-    report that the remote branch could not be checked, and keep `state: open`. Run `git -C "$MAIN" fetch --prune` and
-    `git -C "$MAIN" pull --ff-only origin main`. Do the pull and the next check also when a piece
+    report that the remote branch could not be checked, and keep `state: open`. Run
+    `git -C "$MAIN" fetch --prune` and `git -C "$MAIN" pull --ff-only origin main`. Do the pull and the next check also when a piece
     is left. Check that the CI run on `main` for the export's merge commit ended with `success`,
     as step 4 of the release run does, with its one rerun. Then write `state: closed` when no
-    piece is left.
+    piece is left and the record has `merge commit:`.
 
 From the merge on, the export PR is a merged change like any other. A failed pull or a red CI
 run on `main` follows the after-merge rules of `workflow-manual` and `workflow-auto`, not the
