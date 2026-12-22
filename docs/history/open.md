@@ -15,6 +15,9 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#48 Create the release so that a tag on another commit cannot win](github/2026/12/issue-048.md) (`enhancement`)
 - [#49 Read every release with the tag in Setup and at the start of a run, drafts too](github/2026/12/issue-049.md) (`enhancement`)
 - [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
+- [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
+- [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
+- [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
 
 ## PRs
 

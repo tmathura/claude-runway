@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-22T09:08:25Z
+- Newest event in the raw copies: 2026-12-22T10:04:25Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -16,7 +16,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - 2026-12-10: [#39 Use the singular for one find in the export message](2026/12/ticket-039.md), merged, not a release
 - 2026-12-10: [#36 Check the release tag with one tag check, also after the release is created](2026/12/ticket-036.md), merged, not a release
 
-## Open issues (11)
+## Open issues (14)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
@@ -29,6 +29,9 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#48 Create the release so that a tag on another commit cannot win](github/2026/12/issue-048.md) (`enhancement`)
 - [#49 Read every release with the tag in Setup and at the start of a run, drafts too](github/2026/12/issue-049.md) (`enhancement`)
 - [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
+- [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
+- [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
+- [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
 
 ## Open PRs (2)
 
