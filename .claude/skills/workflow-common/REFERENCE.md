@@ -1142,8 +1142,10 @@ case goes on in the old worktree. When the record's `failed:` names a secret or 
 detail, or `$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the
 record, the `--finds` file, the hold file), as the third case below says, so that a query that
 fails later cannot hold the notice back. Add the PR link and the review comment when point 1
-finds them. In the fourth and fifth cases below, a record write that fails stops the resume:
-report it. In the other cases, it is reported and the case goes on.
+finds them. When the record has `merged find:`, give the notice of the first case below at this
+point instead, with the PR and the merge commit from the record, for the same reason. In the
+fourth and fifth cases below, a record write that fails stops the resume: report it. In the
+other cases, it is reported and the case goes on.
 
 When the record has neither `commits:` nor `pr:`, and it has `no export needed` or `failed:` or
 `$WT_ROOT/history-hold.md` exists, nothing of this run was pushed: skip points 1 and 2, find
