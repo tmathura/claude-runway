@@ -130,8 +130,9 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
   "Done" gives its merge commit. Tell the owner as the first case of "Resume after a summary"
   says, list the find under "For you", and stop the run early. This holds with no summary too.
 - When the record is closed (or step 1 ended with no record), remove the line last: after the
-  report update, the check, and the owner notice for a secret or a private detail. An open
-  record keeps its line.
+  report update, the check, and the owner notice for a secret or a private detail. A stop that
+  the point above asks for comes after this, so that the next run does not stop on the same
+  closed record again. An open record keeps its line.
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
 handle the release run records as "Release run", "Record", in REFERENCE.md says. If a record is
