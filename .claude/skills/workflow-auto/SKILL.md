@@ -56,8 +56,9 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 2. **To verify:** each choice the run made for the owner, with the ticket and the reason.
 3. **For you:** a release run in progress (its version, so it can be found after a summary); an
    export in progress (its ticket number, the ticket's PR and its merge commit, for the same
-   reason and for the checks of "Ready for the next ticket"; write the line before step 1 of
-   the export starts, and remove it when the export ends with its record closed (or step 1
+   reason and for the checks of "Ready for the next ticket"; write the line as
+   soon as the ticket is merged and cleaned up and its release run, if any, has its result, so
+   before step 1 of the export, and remove it when the export ends with its record closed (or step 1
    ended with no record), last: after the "Done" entry is updated, the check of "Ready for the
    next ticket" and the owner notice for a secret or a private detail, and for an export that
    stops the run early only in the last write before the stop, as the last point of "After a
@@ -99,11 +100,11 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
 - First write an "export in progress" line for each open export record that has none (an
   earlier run whose report was replaced), so that the next point finds it after it closes. It
   has only the ticket number until the lookup gives the PR and the merge commit.
+  Then give the owner notice at once for each line whose record names a secret.
   Then take the lines one at a time, in the order of the report: finish the record when it is
   open ("Resume after a summary" in REFERENCE.md "History export"), and do all the points below
   for it before the next line. A point that stops the run early also leaves the lines that are
-  still to come: list them under "For you", and give the owner notice at once for each one
-  whose record names a secret.
+  still to come: list them under "For you".
 - For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
   - closed, and it does not say `restarted`: update the ticket's "Done" entry from the record
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
