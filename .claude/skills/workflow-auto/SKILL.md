@@ -28,6 +28,8 @@ gives the answers to their questions, so later changes to the workflow apply her
 First check that `gh` is logged in as the repo owner: `gh api user --jq .login` must equal
 `gh repo view --json owner --jq .owner.login` (the repo is owned by a user, not an organization).
 If not, stop and name both logins. `@me` and "the owner's login" below mean the logged-in account.
+Then write the new report ("The report") and handle the open export records ("After a summary,
+the history export"), before each stop that the rest of this section names.
 
 Take only open issues that the owner opened (`gh issue list --author @me --state open --limit 1000`).
 The run merges and publishes without a person reading the change, so an issue from anyone else
@@ -310,8 +312,9 @@ Fix what is missing before the next ticket. Then:
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops, because later tickets would start from a bad state.
 
-Before any early stop, list each open export record under "For you", and every ticket left in the
-queue under "Not done", waiting for the blocker. Do not change their branches, PRs, comments or
+Before any early stop, list under "For you" each open export record, and each "Done" ticket with
+points of `workflow-manual` Step 9 left to do (name them). List every ticket left in the queue
+under "Not done", waiting for the blocker. Do not change their branches, PRs, comments or
 labels.
 
 ## Stop

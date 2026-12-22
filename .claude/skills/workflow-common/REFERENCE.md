@@ -1387,7 +1387,9 @@ succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
   only "The export is stopped. The owner is told why.", as step 9 says. What this run knows of
   the failure counts too, not only the record, because the write of `failed:` can fail. For
   such a find, close the PR also when the comment fails twice, and report that the comment is
-  missing: a PR with a secret must not stay open;
+  missing: a PR with a secret must not stay open. For a secret or a private detail, a
+  `git fetch` or a read of the remote branch that fails twice does not stop the close either:
+  the read of the PR alone shows that it is this run's. The rest then waits with `state: open`;
 - the remote branch, only when it is this run's and no `OPEN` PR of this repo is left on it,
   because GitHub closes a PR whose branch is deleted. Read both again right before the delete,
   because the steps above take time: `git push origin --delete "export/<n>-history"`. A branch that only another `OPEN` PR (not
