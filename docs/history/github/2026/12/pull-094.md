@@ -61,7 +61,7 @@ Closes #93
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- This is an auto-generated comment: summarize by coderabbit.ai -->
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/risk-v1/3-dark.svg"><img src="https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/risk-v1/3.svg" width="300" alt="Moderate merge risk · Level 3 of 5"></picture>
+<strong>Merge Risk:</strong> <strong><picture><img src="https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/risk-normal-16.svg" width="16" height="16" align="absmiddle" alt=""></picture> Moderate</strong> · up to <code>5b1e3</code>
 
 <!-- final_review_risk_start -->
 <!-- final_review_risk_label
@@ -88,6 +88,8 @@ The CI matrix now runs on Ubuntu and Windows, not macOS. Related repository decl
 |**Pause CI and document restoration** <br> `.github/workflows/pull-request-ci.yml`, `.claude/skills/workflow-common/REFERENCE.md`, `.specify/memory/constitution.md`, `docs/development.md`|The workflow matrix and CI declarations now include Ubuntu and Windows, but not macOS. The constitution version and amendment date are updated. Development documentation gives the ordered steps to restore macOS CI.|
 
 <!-- change_assessment_start -->
+
+
 **Estimated code review effort:** 2 (Simple) | ~10 minutes
 
 <!-- change_assessment_commit:"5b1e31e51a5b9087e92156c0e63ad8c207bd1c7d" -->
@@ -110,10 +112,10 @@ The CI matrix now runs on Ubuntu and Windows, not macOS. Related repository decl
 
 | Check | Explanation |
 | :- | :- |
-| ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Description Check | Check skipped - CodeRabbit’s high-level summary is enabled. |
 | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Title check | The title "[`#93`] Pause the macOS job in CI" names the main change: the macOS CI job is paused by removing macos-latest from the CI matrix and from main's required checks. It is specific, concise, and … |
 | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Linked Issues check | Issue `#93` is the only direct link. Its coding requirements are met at the reviewed head:<br><br>- Matrix: `.github/workflows/pull-request-ci.yml` sets `os: [ubuntu-latest, windows-latest]`. The `CI (macos-l… |
 | ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Out of Scope Changes check | Every changed file maps to `#93`. The workflow matrix change, the docs and constitution text that said CI runs on macOS, and the new re-enablement section all implement the issue. The constitution versi… |
+| ![Passed](https://storage.googleapis.com/coderabbit_public_assets/pre-merge-checks-passed.svg)&nbsp;Description Check | Check skipped - CodeRabbit’s high-level summary is enabled. |
 
 <details>
 <summary><strong>Full details: Title check</strong></summary>
@@ -193,12 +195,27 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 
 <!-- tips_end -->
 
+<!-- verify_invitation_start -->
+<details>
+<summary><strong>CodeRabbit Verify</strong></summary>
+<dl>
+<dd>
+<br>
 
+<!-- verify-organization-approval -->
+<!-- verify-funding-notice:start -->
+Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
+<!-- verify-funding-notice:end -->
+
+</dd>
+</dl>
+</details>
+<!-- verify_invitation_end -->
 
 <!-- internal state start -->
 
 
-<!-- [left out: 9332 characters of encoded text] -->
+<!-- [left out: 9320 characters of encoded text] -->
 
 <!-- internal state end -->
 
