@@ -70,7 +70,7 @@ including sessions with private code.
   of the band against `/usage`, `/context` and `/cost`. The run comes after the PR that raises the
   version is merged, and uses a checkout of the merge commit that the tag will point to. Claude runs
   the automated steps. The owner reads the band, because Claude cannot see it. CI runs the automated
-  tests on Windows, macOS and Linux.
+  tests on Windows and Linux. Its macOS job is paused (#93).
 - Accepted risk: users install from `main`, so a user who updates from the marketplace can get a
   version before its release run, or one that failed it, until the fix ships.
 - If the release run fails, that version gets no GitHub release, and its number is not used again.
@@ -149,4 +149,4 @@ including sessions with private code.
 Why: the agent trusts the spec folder at the start of each session. A decision changed in one file
 only leaves stale copies in the others, and reviews then find them one at a time.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-11-15
+**Version**: 1.2.1 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-23

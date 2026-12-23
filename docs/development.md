@@ -65,7 +65,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 10. Squash-merge when every CI check passes. The squash commit is the PR title and the PR body
     (the repo settings `squash_merge_commit_title=PR_TITLE` and
     `squash_merge_commit_message=PR_BODY`). The ruleset on `main` ("Protect main + Copilot review")
-    enforces the checks: a PR merges only when the jobs `CI (ubuntu-latest)`, `CI (macos-latest)` and
+    enforces the checks: a PR merges only when the jobs `CI (ubuntu-latest)` and
     `CI (windows-latest)` passed, CodeQL found no error alert and no security alert of high or
     critical level, every review thread is resolved, and its branch has the latest `main`. CodeQL
     runs through GitHub's default setup, with no workflow file. When `main` has moved on,
@@ -86,6 +86,21 @@ and reports what is not done; which tickets it takes and its options (`--ask-ban
 `--ask-merge`) are in its skill. The skills' shared rules are in `.claude/skills/workflow-common/REFERENCE.md`.
 The skills load only when this repo is open as the project in Claude Code. You can also follow the
 steps by hand.
+
+### The paused macOS job
+
+CI does not run on macOS for now, because GitHub often gave the job no runner (#93). The mod must
+still work on macOS (constitution, Principle IV), but CI does not find a defect that shows only
+there. To turn the job on again, do these steps in this order:
+
+1. In one PR, add `macos-latest` to the matrix in `.github/workflows/pull-request-ci.yml`, remove
+   the comment above it, and correct the constitution (Principle V) and this section.
+2. Merge that PR.
+3. Wait until the job `CI (macos-latest)` passes on `main`.
+4. Only then add `CI (macos-latest)` to the required checks of the ruleset on `main`. If you add it
+   earlier, it blocks each PR that does not have the job yet.
+5. In a second PR, add the job to the required checks that step 10 above and "Branch rules" in
+   `.claude/skills/workflow-common/REFERENCE.md` name, and remove this section.
 
 ## Tickets
 
