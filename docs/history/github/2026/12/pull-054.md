@@ -67,31 +67,6 @@ Bumps [actions/setup-node](https://github.com/actions/setup-node) from 7.1.0 to 
 </details>
 <br />
 
-
-[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=actions/setup-node&package-manager=github_actions&previous-version=7.1.0&new-version=7.2.0)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)
-
-Dependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.
-
-[//]: # (dependabot-automerge-start)
-[//]: # (dependabot-automerge-end)
-
----
-
-<details>
-<summary>Dependabot commands and options</summary>
-<br />
-
-You can trigger Dependabot actions by commenting on this PR:
-- `@dependabot rebase` will rebase this PR
-- `@dependabot recreate` will recreate this PR, overwriting any edits that have been made to it
-- `@dependabot show <dependency name> ignore conditions` will show all of the ignore conditions of the specified dependency
-- `@dependabot ignore this major version` will close this PR and stop Dependabot creating any more for this major version (unless you reopen the PR or upgrade to it yourself)
-- `@dependabot ignore this minor version` will close this PR and stop Dependabot creating any more for this minor version (unless you reopen the PR or upgrade to it yourself)
-- `@dependabot ignore this dependency` will close this PR and stop Dependabot creating any more for this dependency (unless you reopen the PR or upgrade to it yourself)
-
-
-</details>
-
 ***
 
 **Comment** by `coderabbitai[bot]`, 2026-12-11T09:54:04Z, https://github.com/tmathura/claude-runway/pull/54#issuecomment-7616633624
@@ -122,7 +97,7 @@ You can trigger Dependabot actions by commenting on this PR:
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `5d55e4ef-1487-460a-af03-59ef3c33beb8`
+> - **Run ID**: `c39523bb-abd5-42f3-9e5c-10b3d23e02d1`
 > 
 > </dd>
 > </dl>
@@ -157,3 +132,20 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 </details>
 
 <!-- tips_end -->
+
+<!-- verify_invitation_start -->
+<details>
+<summary><strong>CodeRabbit Verify</strong></summary>
+<dl>
+<dd>
+<br>
+
+<!-- verify-organization-approval -->
+<!-- verify-funding-notice:start -->
+Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
+<!-- verify-funding-notice:end -->
+
+</dd>
+</dl>
+</details>
+<!-- verify_invitation_end -->

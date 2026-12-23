@@ -16,6 +16,39 @@ Built by `npm run history`. Do not edit.
 - [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), open
 - [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), open
 - [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), open
+- [Issue #61: End a review loop when no finding changes a requirement or a contract](issue-061.md), open
+- [Issue #62: Print short test output in the ticket workflow](issue-062.md), open
+- [Issue #63: Keep the spec review page out of what the local reviewers read](issue-063.md), open
+- [Issue #64: Add the after-compaction hook and the 400k compaction window to shared settings](issue-064.md), open
+- [Issue #65: Split the workflow reference into files read at the step that needs them](issue-065.md), open
+- [Issue #66: Split workflow-manual into step files read at the step that needs them](issue-066.md), open
+- [Issue #67: Keep the reviewers in one list, with one file per reviewer](issue-067.md), open
+- [Issue #68: Run implementation, tests and finding checks in subagents that name their model](issue-068.md), open
+- [Issue #69: Remove rules for rare cases from the workflow skills](issue-069.md), open
+- [Issue #70: Find more kinds of secrets in the sensitive-text check](issue-070.md), open
+- [Issue #71: Close the gaps in what the history export reads and checks](issue-071.md), open
+- [Issue #72: Check every text before it becomes public or permanent](issue-072.md), open
+- [Issue #73: Stop workflow-pr from committing changes that no review round saw](issue-073.md), open
+- [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), open
+- [Issue #75: Catch up with the remote branch when a ticket is resumed](issue-075.md), open
+- [Issue #76: Limit the CI wait before a merge, and rerun an unrelated failed job once](issue-076.md), open
+- [Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage](issue-077.md), open
+- [Issue #78: Record the reviewer and the outcome of every review finding](issue-078.md), open
+- [Issue #79: Give the spec review and the assessment review their own focus text](issue-079.md), open
+- [Issue #80: Leave open requirements, drift and scope changes to the owner](issue-080.md), open
+- [Issue #81: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-081.md), open
+- [Issue #82: Give resume a table of where each ticket state goes on](issue-082.md), open
+- [Issue #83: Add the failing test first, a way to the spec flow and the test.md order to bug triage](issue-083.md), open
+- [Issue #84: State each spec fact in one file, and keep operating steps out of a spec](issue-084.md), open
+- [Issue #85: Allow a refactor that a change needs, and reuse code first](issue-085.md), open
+- [Issue #86: Let workflow-auto take an issue number with instructions from the owner](issue-086.md), open
+- [Issue #87: Let workflow-auto start from a new task text](issue-087.md), open
+- [Issue #88: Keep the owner's answer to a hold when a later run meets the same question](issue-088.md), open
+- [Issue #89: Deny force-pushes and edits of managed Spec Kit files in the shared settings](issue-089.md), open
+- [Issue #90: Build the spec review page as Markdown that GitHub shows](issue-090.md), open
+- [Issue #91: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-091.md), open
+- [Issue #92: Post each plan review round as a comment on the issue](issue-092.md), open
+- [Issue #93: Pause the macOS job in CI](issue-093.md), closed
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -26,3 +59,4 @@ Built by `npm run history`. Do not edit.
 - [PR #54: build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](pull-054.md), open
 - [PR #55: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](pull-055.md), open
 - [PR #56: [#50] Resume a history export after a summary](pull-056.md), merged
+- [PR #94: [#93] Pause the macOS job in CI](pull-094.md), merged
