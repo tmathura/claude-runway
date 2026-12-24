@@ -24,10 +24,14 @@ Also stop and ask when:
 
 - no ticket id was given and no task was described;
 - more than 3 hand-written files must change (Step 4);
-- a test failure needs a test changed, is an environment problem, or still fails after 3 fixes
-  (Step 5);
+- a test failure needs a test changed that the issue does not name as changed on purpose, is an
+  environment problem, or still fails after 3 fixes (Step 5);
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
 - a loop reaches its round limit;
+- a review round changed no requirement and no contract: whether to end the loop (REFERENCE.md "No
+  requirement or contract change");
+- in a review that end condition 3 covers (REFERENCE.md), a fix changes a test that is on `main`,
+  and the issue does not name that test as changed on purpose;
 - untracked files appear that this ticket did not create;
 - a step skill fails;
 - a sensitive-text check finds a secret that is already public (REFERENCE.md "Sensitive text"):
@@ -65,7 +69,7 @@ Step 9's readiness checks and `--match-head-commit` still apply.
   (`slug=NNN-<slug>` or `SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>`), and you add its `Bug notes:` or
   `Spec:` line to the issue (REFERENCE.md "Planning mode"). Run the blind plan, write the
   Constitution Check, and run the Codex and Copilot loop on the merged plan, as in Step 1, before the
-  code.
+  code. When the issue has a `## Plan comparison` already, Step 4 says what is left of this.
 - **Empty or `new`:** start at Step 1. If no task was described, ask: **Describe and plan
   (Recommended)** / **Give an issue number** / **Abort**.
 
@@ -83,7 +87,8 @@ planning folder.
 2. Enter its worktree (see "Worktrees" in REFERENCE.md). If it has no worktree, invoke
    `workflow-branch` to add one.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
-   `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine.
+   `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. Do not open
+   an ended review loop again ("Resume" under "No requirement or contract change" in REFERENCE.md).
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
    before the workflow skills were in the repo under these names), bring them in before anything
    else:
@@ -125,7 +130,7 @@ by hand). Show the comparison with the plan for approval.
 Run the Codex and Copilot loop on the approved plan (REFERENCE.md). Before each round, read
 REFERENCE.md "Checking review findings". A bug triage plan goes in a
 prompt file, as a plan-mode plan does. Apply confirmed findings to the plan. Correct Spec Kit files
-by hand.
+by hand. When the loop ends, add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
 
 Draft the ticket from the plan: its title, body and one type label, as "Tickets" in the repo's
 `docs/development.md` says, with the `## Plan comparison` section. Pass the type label to
@@ -151,7 +156,11 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 ## Step 4. Implement
 
 - For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with
-  no branch), and add the comparison to the issue (REFERENCE.md "Blind plan").
+  no branch), and add the comparison to the issue (REFERENCE.md "Blind plan"). When the issue
+  has a `## Plan comparison` already, also when it has no branch yet, take the plan from the
+  planning folder when it exists, or else write it again from the issue. With a `Plan review:` line,
+  the plan review has ended: do not run it again. With no such line and no commit on the branch, run
+  it until it ends.
 - Before you write code, say in a few lines which files you will change and why.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
 - With bug triage, run `/speckit-bug-fix slug=NNN-<slug>`, then handle its result (REFERENCE.md "Bug
@@ -182,7 +191,8 @@ triage").
 If something fails, decide which kind of failure it is **before you touch a test**:
 
 - **The code is wrong:** fix it, go back to Step 4, and test again. Ask after 3 failed attempts.
-- **The test is wrong:** stop and ask before you change it.
+- **The test is wrong:** stop and ask before you change it, unless the issue names that test as
+  changed on purpose.
 - **The environment is wrong** (tools, PATH, network, auth): stop and ask.
 
 Never hide a timing problem with a sleep or a retry in a test.
@@ -201,7 +211,8 @@ spec review page as "Spec review page" in REFERENCE.md ("Checking review finding
 
 Run the code review round (REFERENCE.md) with the plan in the focus text. Before each round, read
 REFERENCE.md "Checking review findings" and "Code review round". A resume at this step
-starts a new round on the current head.
+starts a new round on the current head, unless the loop has ended ("Resume" under "No requirement
+or contract change" in REFERENCE.md).
 
 1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec
    Kit feature planning, also check it against `spec.md` and `plan.md`. With bug triage, check it
@@ -210,7 +221,9 @@ starts a new round on the current head.
    deviations found".
 3. Check the findings of all three together (REFERENCE.md). Fix the confirmed ones by the rules of
    Step 4, and run Step 5 again. With bug triage, a round that changed the fix also updates
-   `fix.md` (REFERENCE.md "Bug triage", Edits). Commit with `workflow-commit`, the description
+   `fix.md` (REFERENCE.md "Bug triage", Edits). Then test the end conditions
+   (REFERENCE.md "Codex and Copilot review loop"), because the result goes in the record. Commit
+   with `workflow-commit`, the description
    `Address review round <k>` and a body that gives the outcome of each finding, with the record
    that REFERENCE.md "Code review round" describes. A round that fixes nothing commits as that
    section says. After the round commit, build or refresh the spec review page where it applies
