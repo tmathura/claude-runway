@@ -48,7 +48,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    `npm run build`, `npm run test:short`, `npm run check-version`,
    `claude plugin validate plugins/runway` and `claude plugin test plugins/runway`. They must pass.
    When the short test run does not show the cause of a failure, run `npm test`, which prints
-   everything. Do this step before every commit, also in the review rounds below.
+   everything, also which tests were skipped (a skipped test is a dot in the short run). Do this
+   step before every commit, also in the review rounds below.
 6. Commit with the subject `[#n] Imperative description`.
 7. Review the branch in rounds. In each round, run three reviews at the same time:
    `/codex:adversarial-review` and `/copilot:adversarial-review`, both with
