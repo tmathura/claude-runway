@@ -237,7 +237,7 @@ online reviewer". `code-review` and the docs check are steps of the code review 
 | Reviewer | Record name | File | When it is missing, `workflow-auto` |
 | --- | --- | --- | --- |
 | Codex | `Codex` | `reviewers/codex.md` | Stops before any branch is made when it is not ready at the start. When it becomes not ready later, the ticket is Not done |
-| Copilot CLI | `Copilot CLI` | `reviewers/copilot-cli.md` | The same as for Codex |
+| Copilot CLI | `Copilot CLI` | `reviewers/copilot-cli.md` | Stops before any branch is made when it is not ready at the start. When it becomes not ready later, the ticket is Not done |
 
 **Online reviewers** review the PR on GitHub ("PR review loop" in `PR-REVIEW-LOOP.md`). The
 constitution calls them bot reviewers.
@@ -268,8 +268,8 @@ body. Older records say only `Copilot`; they stay as they are.
 
 1. Change or remove each place that its "Outside this file" names, except the ones that it says stay.
 2. Delete its row and its file.
-3. Add a line to "Removed reviewers" with its record name and the texts of its skip records, so that
-   old records can still be read.
+3. Add an item to "Removed reviewers", as `- <record name>: <the texts of its skip records>`, so that old
+   records can still be read. The first item takes the place of "none."
 
 **Removed reviewers:** none.
 

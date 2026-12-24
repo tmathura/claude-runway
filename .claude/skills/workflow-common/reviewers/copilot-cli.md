@@ -53,9 +53,10 @@ The message of the Bash tool gives the id of the call, which `TaskStop` needs.
 When that output is lost, for example after a summary, read the job. Run these from the same checkout:
 
 1. `node "$COPILOT" status --json` lists the jobs of this session. The job of the call has its `kind`
-   (`task` or `adversarial-review`), its `summary` (for a review, the scope) and a `startedAt` just after
-   the call began. An earlier round can have a job of the same kind. When no single job fits, handle the
-   call as one that was stopped: it does not run again.
+   (`task` or `adversarial-review`) and a `startedAt` just after the call began. An earlier round, or
+   the other scope of this round, can have a job of the same kind. The scope is in the `summary` while the
+   job runs, and in the `Target:` line of its result when it has ended. When no single job fits, handle
+   the call as one that was stopped: it does not run again.
 2. `node "$COPILOT" status <id> --wait` waits 4 minutes at most. Repeat it while the job is `queued` or
    `running`, until 30 minutes after its `startedAt`. A job that is still active then is a call that was
    stopped: "Background calls" in `REVIEW-LOOP.md` says what follows.

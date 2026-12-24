@@ -42,7 +42,14 @@ test("each reviewer file has the sections of its kind, in order, each with text"
 test("the list has the steps to add and to remove a reviewer, and the removed ones", () => {
   assert.match(list, /\n\*\*Add a reviewer:\*\*\n\n1\. /);
   assert.match(list, /\n\*\*Remove a reviewer:\*\*\n\n1\. /);
-  assert.match(list, /\n\*\*Removed reviewers:\*\* none\.\n/);
+  const removed = list.split("\n**Removed reviewers:**")[1].trim();
+  if (removed !== "none.") {
+    const items = removed.split(/^- /m).slice(1).map((item) => item.match(/^(.+?): \S/)?.[1]);
+    assert.ok(items.length > 0 && items.every(Boolean));
+    for (const name of items) {
+      assert.ok(![...LOCAL, ...ONLINE].some((row) => row.record === name), `${name} still has a row`);
+    }
+  }
 });
 
 test("each path that Outside this file names exists", () => {
