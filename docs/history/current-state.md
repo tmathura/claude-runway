@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-24T14:22:18Z
+- Newest event in the raw copies: 2026-12-24T14:55:44Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-24: [#67 Keep the reviewers in one list, with one file per reviewer](2026/12/ticket-067.md), merged, not a release
 - 2026-12-24: [#66 Split workflow-manual into step files read at the step that needs them](2026/12/ticket-066.md), merged, not a release
 - 2026-12-24: [#65 Split the workflow reference into files read at the step that needs them](2026/12/ticket-065.md), merged, not a release
 - 2026-12-24: [#64 Add the after-compaction hook and the 400k compaction window to shared settings](2026/12/ticket-064.md), merged, not a release
 - 2026-12-24: [#96 Build the spec review page once, just before each push](2026/12/ticket-096.md), merged, not a release
-- 2026-12-24: [#63 Keep the spec review page out of what the local reviewers read](2026/12/ticket-063.md), merged, not a release
 
-## Open issues (41)
+## Open issues (40)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
@@ -32,8 +32,8 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
-- [#67 Keep the reviewers in one list, with one file per reviewer](github/2026/12/issue-067.md) (`enhancement`)
-- and 26 more: [the full list](open.md)
+- [#68 Run implementation, tests and finding checks in subagents that name their model](github/2026/12/issue-068.md) (`enhancement`)
+- and 25 more: [the full list](open.md)
 
 ## Open PRs (2)
 

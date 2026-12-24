@@ -2,14 +2,14 @@
 kind: "issue"
 number: 67
 title: "Keep the reviewers in one list, with one file per reviewer"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:17:53Z"
-closed_at: null
+closed_at: "2026-12-24T14:55:44Z"
 url: "https://github.com/tmathura/claude-runway/issues/67"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #67: Keep the reviewers in one list, with one file per reviewer
@@ -57,3 +57,34 @@ One "Reviewers" section in `REFERENCE.md` is the only list. It has a table of lo
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #66
+
+## Plan comparison
+
+- Planned blind: Codex and Copilot CLI. Claude planned beside them.
+- All three plans agree on: two tables, the add and remove steps and an empty "Removed reviewers"
+  list in `REFERENCE.md`; four files in `workflow-common/reviewers/`; request, wait and read as steps
+  1 to 3 of the PR review loop, with every step pointer updated; the thread query, the poll and the
+  collector keep their behaviour; the after-compaction hook and the index name the reviewer files;
+  tests for the tables, the files and the sections. #59 has not landed, so there is no text to carry.
+- Taken from Codex: the constitution says "Codex and Copilot review loop" in two rules. It becomes
+  "local review loop", with a patch bump of the constitution's own version, so the search of the
+  third acceptance criterion holds there too. "Bot reviewer" stays. Copilot CLI and Claude had left
+  that text alone.
+- Taken from Codex: prove the recovery with a real review call of each script, not only with `task`.
+- Taken from Copilot CLI: a test that the thread query keeps its limits and its paging text.
+- Different: Copilot CLI saw a simpler option, all details inside the tables. The issue asks for one
+  file per reviewer, so it is not used.
+- Different: Codex would test the full 600000 ms limit. Claude tested with a limit of 15 seconds,
+  because the Bash tool does the same step at any limit. Result, for both scripts: the call moved to
+  the background, its job went on and ended, and `status --json`, `status <id> --wait` and
+  `result <id>` gave the whole review.
+- Decided in the plan review: a job that is still active after 30 minutes is a stopped call by the
+  rules of today, with no new `cancel` rule. After a push the PR review loop goes back to step 1, not
+  2, because a paused CodeRabbit needs its request for each head. Exit codes 0, 1 and 2 of the poll stay
+  shared; another code belongs to one reviewer. A checkout with no `reviewers/` folder keeps its own
+  loop files.
+- Rejected in the plan review: Codex and Copilot CLI: test the recovery at the full 600000 ms: a review
+  ends long before that limit, so the limit cannot be reached with a real one; the Bash tool does the
+  same step at each limit; the PR says that only 15 seconds was tested.
+
+Plan review: 2 rounds, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
