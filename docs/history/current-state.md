@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-23T20:44:05Z
+- Newest event in the raw copies: 2026-12-24T02:13:04Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,11 +10,11 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-24: [#61 End a review loop when no finding changes a requirement or a contract](2026/12/ticket-061.md), merged, not a release
 - 2026-12-23: [#93 Pause the macOS job in CI](2026/12/ticket-093.md), merged, not a release
 - 2026-12-22: [#50 Resume a history export after a summary of the conversation](2026/12/ticket-050.md), merged, not a release
 - 2026-12-11: [#43 Hold the run while a release waits for a fix ticket or a publish answer](2026/12/ticket-043.md), merged, not a release
 - 2026-12-10: [#42 Check the release tag again just before each publish](2026/12/ticket-042.md), merged, not a release
-- 2026-12-10: [#39 Use the singular for one find in the export message](2026/12/ticket-039.md), merged, not a release
 
 ## Open issues (46)
 
@@ -32,7 +32,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
-- [#61 End a review loop when no finding changes a requirement or a contract](github/2026/12/issue-061.md) (`enhancement`)
+- [#62 Print short test output in the ticket workflow](github/2026/12/issue-062.md) (`enhancement`)
 - and 31 more: [the full list](open.md)
 
 ## Open PRs (2)
