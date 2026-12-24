@@ -21,7 +21,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #63: Keep the spec review page out of what the local reviewers read](issue-063.md), closed
 - [Issue #64: Add the after-compaction hook and the 400k compaction window to shared settings](issue-064.md), closed
 - [Issue #65: Split the workflow reference into files read at the step that needs them](issue-065.md), closed
-- [Issue #66: Split workflow-manual into step files read at the step that needs them](issue-066.md), open
+- [Issue #66: Split workflow-manual into step files read at the step that needs them](issue-066.md), closed
 - [Issue #67: Keep the reviewers in one list, with one file per reviewer](issue-067.md), open
 - [Issue #68: Run implementation, tests and finding checks in subagents that name their model](issue-068.md), open
 - [Issue #69: Remove rules for rare cases from the workflow skills](issue-069.md), open
@@ -68,3 +68,4 @@ Built by `npm run history`. Do not edit.
 - [PR #104: [#96] Build the spec review page once, just before each push](pull-104.md), merged
 - [PR #106: [#64] Add the after-compaction hook and the 400k compaction window](pull-106.md), merged
 - [PR #108: [#65] Split the workflow reference into files read at the step](pull-108.md), merged
+- [PR #110: [#66] Split workflow-manual into files read at the step](pull-110.md), merged
