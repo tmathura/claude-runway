@@ -29,7 +29,8 @@ fix and test only for a ticket that used bug triage.
     `fix.md` in its prompt, never `/speckit-bug-fix` again. When a try passes, the main session sets the
     status in `fix.md` to `applied`, adds the entry that "Edits" (below) asks for, and goes on to test. Stop
     and ask when the tries do not help;
-  - test result `failed`, or `partial` with any failed check: a Step 5 failure;
+  - test result `failed`, or `partial` with any failed check: a Step 5 failure. Its fix is a new call as in
+    the exception above, because `fix.md` exists;
   - test result `partial` only because a check was skipped or not run: say why in the PR body.
 - **Constitution Check:** write it by hand as its own section at the end of `assessment.md`, before
   the first fix.

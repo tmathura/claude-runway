@@ -194,8 +194,8 @@ rules:
 nothing in the checkout while a subagent runs.
 
 **Check each report before you use it.** Run this from the root of the checkout before the call and after
-it. Keep the first output in `<scratchpad>/subagent-before.txt`, so that it survives a summary. An error in
-the output is a failed check:
+it. Keep the first output, the work and the task id of the call in `<scratchpad>/subagent-before.txt`, so that
+they survive a summary. Delete the file when the report has passed. An error in the output is a failed check:
 
 ```bash
 git rev-parse HEAD; git branch --show-current; git write-tree   # the commit, the branch, the staged files
@@ -203,8 +203,8 @@ git rev-parse HEAD; git branch --show-current; git write-tree   # the commit, th
 ```
 
 - The first three lines must be the same. The last line must be the same too after the commands, a check of
-  findings and `/speckit-analyze`. After any other work, read the whole diff and each new file, and check
-  that only files of the task changed.
+  findings and `/speckit-analyze`. `/speckit-bug-test` changes only `test.md`. After any other work, read the
+  whole diff and each new file, and check that only files of the task changed.
 - Each command must have its exit code and last line.
 - Compare each text that the report cites with the file.
 
@@ -213,8 +213,8 @@ A report that fails this check does not count: stop and ask.
 **A returned question or failure** is handled by the rules of the step that made the call, as if the main
 session met it there. For example, a failed test follows `workflow-manual` Step 5 with its 3 tries, in the
 PR review loop too, and in an export it is a failed export. When the output does not show the cause of a
-failed test, run `npm test` in a new call. When the answer lets
-the work go on, it goes on in a new call that holds the answer. An answer that stops the work starts no call.
+failed test, run `npm test` in a new call. When the answer lets the work go on, it goes on in a new call that
+holds the answer. An answer that stops the work starts no call.
 
 **A late report.** The call runs in the background. Keep its task id, and start a background `exec sleep 1800`
 with it. Stop the timer when the call ends. When the timer of an implementation or a fix ends first, start it
@@ -222,19 +222,17 @@ again, 3 times at most. After the last timer, and for all other work after the f
 with `TaskStop` and its task id. A process that it started can still run. So start only a check of findings
 or `/speckit-analyze` once more. For any other work, stop and ask.
 
-**A lost report** (after a summary, for example). While the subagent runs, wait for it with a new timer. When
-it was stopped, or you cannot tell, it is a late report: do what the last three sentences above say. When it
-ended by itself:
+**A lost report.** After a summary, `subagent-before.txt` exists only when a report was not checked yet. With no
+file, no report is lost: run again only the checks that the step still needs. With a file, find the subagent
+by its task id. While it runs, wait for it with a new timer. When it was stopped, or you cannot tell, it is a
+late report: do what the last three sentences above say. When it ended by itself:
 
-- Do the state check with the file from before the call. When it fails, or the file is gone, stop and ask.
+- Do the state check with the file. When it fails, stop and ask.
 - The result does not count without its report, so run the check again: the commands, `/speckit-bug-test`,
   the findings, `/speckit-analyze`, or the page from step 1 of "To build the page".
 - An implementation goes on from its diff in a new call. When `fix.md` exists, never run `/speckit-bug-fix`
   again: read `fix.md` and the diff, and handle the status by "Bug triage". A status that you cannot read is
   no `applied`.
-
-A new session has no running subagent and no state file. There, "Resume" of `workflow-manual` finds where the
-work stopped.
 
 ## Spec Kit
 

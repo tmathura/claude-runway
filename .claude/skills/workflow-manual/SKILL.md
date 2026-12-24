@@ -145,7 +145,7 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   its prompt. The main session writes the spec, doc and rule text, decides the scope and checks the diff.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
 - With bug triage, run `/speckit-bug-fix slug=NNN-<slug>` in an `opus` subagent, then handle its result
-  (`BUG-TRIAGE.md`).
+  (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it again: `BUG-TRIAGE.md` says how a later fix is made.
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do the sweep in
   the repo's `docs/development.md` ("Keeping the spec current") before you commit. Spec files that
   change this way do not count toward the 3-file limit below.

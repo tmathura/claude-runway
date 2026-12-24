@@ -174,7 +174,8 @@ test("each place in the workflow skills that starts a subagent names its model",
     }
   }
   assert.deepEqual(starts["BUG-TRIAGE.md"], ["`opus`", "`sonnet`", "`opus`"]);
-  assert.deepEqual(starts["PR-REVIEW-LOOP.md"], ["`opus`"]);
+  assert.deepEqual(starts["PR-REVIEW-LOOP.md"], ["`opus`", "`sonnet`"]);
+  assert.deepEqual(starts["EXPORT.md"], ["`sonnet`"]);
   assert.deepEqual(starts["pr-and-merge.md"], ["`sonnet`"]);
   assert.deepEqual(starts["SKILL.md"], ["`opus`", "`opus`", "`sonnet`", "`sonnet`", "`opus`"]);
   assert.deepEqual(starts["REFERENCE.md"], ["`sonnet`", "`opus`", "`sonnet`", "`sonnet`"]);
@@ -199,8 +200,11 @@ test("the subagent rules cover a question, a failure, and a wrong, late or lost 
     "start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.",
     "An error in the output is a failed check",
     "An answer that stops the work starts no call.",
-    "While the subagent runs, wait for it",
-    "Do the state check with the file from before the call. When it fails, or the file is gone, stop and ask.",
+    "Keep the first output, the work and the task id of the call",
+    "`/speckit-bug-test` changes only `test.md`.",
+    "With no file, no report is lost",
+    "While it runs, wait for it",
+    "Do the state check with the file. When it fails, stop and ask.",
     "When it was stopped, or you cannot tell, it is a late report",
     "The result does not count without its report",
     "read `fix.md` and the diff, and handle the status by \"Bug triage\""
