@@ -20,5 +20,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-24: [#67 Keep the reviewers in one list, with one file per reviewer](ticket-067.md). Commit `b1e7b1b`, PR #112, merged, not a release.
 - 2026-12-24: [#68 Run implementation, tests and finding checks in subagents that name their model](ticket-068.md). Commit `27cecbf`, PR #114, merged, not a release.
 - 2026-12-24: [#69 Remove rules for rare cases from the workflow skills](ticket-069.md). Commit `8161a6d`, PR #116, merged, not a release.
+- 2026-12-24: [#101 Skip a rate-limited CodeRabbit in the review poll](ticket-101.md). Commit `0e2970c`, PR #118, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
