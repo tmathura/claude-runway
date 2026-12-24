@@ -62,9 +62,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    ones with the reason, and test. Then see if the loop ends by the end conditions of "Codex and Copilot review
    loop" in `.claude/skills/workflow-common/REFERENCE.md`, and commit. If Codex or Copilot is not
    set up, run this step and step 9 without it, and say so in the PR.
-8. Open a PR into `main`. Just before each push, here and in step 9, do the page step: build the spec
-   review page of the planning folder when it has none or its Markdown changed ("Spec review page"
-   under "Checking review findings" in `.claude/skills/workflow-common/REFERENCE.md`). The bot
+8. Open a PR into `main`. Just before each push, here and in step 9, do the page step, which
+   builds the spec review page of the planning folder when it is missing or out of date ("Spec review
+   page" under "Checking review findings" in `.claude/skills/workflow-common/REFERENCE.md`). The bot
    reviewers (today Copilot and CodeRabbit) review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
    changed and why, what was checked and what was not, each rejected finding with its reason, and

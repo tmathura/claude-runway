@@ -89,6 +89,11 @@ planning folder.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. Do not open
    an ended review loop again ("Resume" under "No requirement or contract change" in REFERENCE.md).
+   When `git status` lists the planning folder's `review.html`, and the file or its copy in `HEAD` has
+   the marker of `spec-review-page`, a page step was cut off. Put the page back first:
+   `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
+   `git rm -q --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`. The next page
+   step builds it when it is needed.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
    before the workflow skills were in the repo under these names), bring them in before anything
    else:
@@ -228,12 +233,13 @@ or contract change" in REFERENCE.md).
 
 ## Step 8. Push and PR
 
-First do the page step ("Spec review page" in REFERENCE.md "Checking review findings"). It builds the
-planning folder's page only when the folder has none or its Markdown changed. Then invoke `workflow-pr`.
+First do the page step ("Spec review page" in REFERENCE.md "Checking review findings"). Then invoke
+`workflow-pr`.
 
-The PR body is the record of the ticket that `main` keeps, so it follows "PR body" in REFERENCE.md: **Testing** says what was checked and what was not, **Plan
-comparison** comes from the issue, **Review rounds** holds each rejected finding of both loops
-from its three sources, and **State** says what is left open.
+The PR body is the record of the ticket that `main` keeps, so it follows "PR body" in
+REFERENCE.md: **Testing** says what was checked and what was not, **Plan comparison** comes from the
+issue, **Review rounds** holds each rejected finding of both loops from its three sources, and
+**State** says what is left open.
 
 A draft PR needs a check, because bot reviewers skip drafts and Step 9 needs a PR that is not a
 draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments from all pages with

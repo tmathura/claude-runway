@@ -252,7 +252,7 @@ or the PR body, and write there in the same edit what happened: the fix or the r
 
 **Spec review page.** Do this page step just before each push of the ticket branch, after the last
 other commit. Two places run it, both before `workflow-pr`: the start of `workflow-manual` Step 8, and
-step 6 of the PR review loop. No other commit and no review round builds the page.
+step 6 of the PR review loop. A commit or a review round alone does not build the page.
 
 `<folder>` is the ticket's own planning folder, the one in the issue's `Spec:` or `Bug notes:` line (a
 spec folder `.specify/specs/NNN-<name>` or a bug folder `.specify/bugs/NNN-<slug>`), without the `/` at
