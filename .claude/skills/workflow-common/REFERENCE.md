@@ -255,7 +255,9 @@ body. Older records say only `Copilot`; they stay as they are.
 - Local: Readiness check and fix; Calls; Background call; Wait and recover; Verdict words; Skip records; Outside this file.
 - Online: Request; Wait and retry; Skip records; Read its review; Nothing left; Outside this file.
 
-"Outside this file" names each script, test and doc, other than this list, that names the reviewer.
+"Outside this file" names each script, test and doc, other than this list, that names the reviewer. It
+leaves out `docs/history/` and the planning folders of merged tickets: they are records of the past, and
+they stay as they are.
 
 **Add a reviewer:**
 
