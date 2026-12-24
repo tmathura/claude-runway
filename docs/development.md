@@ -62,7 +62,10 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    ones with the reason, and test. Then see if the loop ends by the end conditions of "Codex and Copilot review
    loop" in `.claude/skills/workflow-common/REFERENCE.md`, and commit. If Codex or Copilot is not
    set up, run this step and step 9 without it, and say so in the PR.
-8. Open a PR into `main`. The bot reviewers (today Copilot and CodeRabbit) review each push. The
+8. Open a PR into `main`. Just before each push, here and in step 9, do the page step: build the spec
+   review page of the planning folder when it has none or its Markdown changed ("Spec review page"
+   under "Checking review findings" in `.claude/skills/workflow-common/REFERENCE.md`). The bot
+   reviewers (today Copilot and CodeRabbit) review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
    changed and why, what was checked and what was not, each rejected finding with its reason, and
    what is left open. Check it for sensitive text before each create and each edit.
@@ -449,9 +452,8 @@ Things to know:
   "Deviations from Assessment" in `fix.md`, in the same commit.
 - The skills ask before they overwrite a report. Do not run `/speckit-bug-fix` again when `fix.md`
   exists.
-- The bug folder gets a `review.html` as a spec folder does, by the same rule, which builds the
-  first page and refreshes it ("Spec review page" under "Checking review findings" in
-  `.claude/skills/workflow-common/REFERENCE.md`).
+- The bug folder gets a `review.html` as a spec folder does, by the same rule, just before each push
+  (step 8 of "Ticket workflow", above).
 
 ### Keeping the spec current
 
@@ -470,8 +472,8 @@ one sweep before you push:
    task, such as `T053b`, if work was added); `checklists/`; and any file the feature added.
 3. Run `/speckit-analyze` and fix what it finds.
 4. Commit the spec changes with the code, in the same commit.
-5. Then build or refresh the spec review page where it applies ("Spec review page" under "Checking review
-   findings" in `.claude/skills/workflow-common/REFERENCE.md`).
+5. Do not build the spec review page now. The page step builds it just before the next push (step 8 of
+   "Ticket workflow", above).
 
 A change written only in a PR body or a commit message does not count.
 

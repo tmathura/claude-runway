@@ -141,7 +141,7 @@ including sessions with private code.
   phases), in `data-model.md`, in `contracts/`, in the `tasks.md` task that did the work, in a dated
   entry under "Clarifications" in `spec.md`, and in `checklists/`. Files that a feature adds count
   too.
-- A page built from the spec folder MUST be rebuilt in the same change.
+- A page built from the spec folder MUST match the folder's Markdown at each push of the branch.
 - `/speckit-analyze` MUST run on the result.
 - A change recorded only in a PR body or a commit message is a silent change. It is not allowed.
 - Once the feature has merged, its spec folder is history. Later work does not update it.
@@ -149,4 +149,4 @@ including sessions with private code.
 Why: the agent trusts the spec folder at the start of each session. A decision changed in one file
 only leaves stale copies in the others, and reviews then find them one at a time.
 
-**Version**: 1.2.1 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-23
+**Version**: 1.2.2 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-24
