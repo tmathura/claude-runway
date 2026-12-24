@@ -49,9 +49,12 @@ test("the after-compaction hook has its five points", () => {
       "the skill whose step you are on",
       "each workflow skill that called it",
       "Under workflow-auto, always read .claude/skills/workflow-auto/SKILL.md and .claude/skills/workflow-manual/SKILL.md.",
-      "with no REVIEW-LOOP.md next to REFERENCE.md, that REFERENCE.md still holds every section"
+      "with no REVIEW-LOOP.md next to REFERENCE.md, that REFERENCE.md still holds every section",
+      "resume.md for Resume, and pr-and-merge.md for Steps 8, 8b and 9",
+      'also while a review loop, a release run, an export or a return to an earlier step (such as "Bring the branch up to date") runs inside one of them',
+      "In an older worktree with no such file, its SKILL.md still holds that section"
     ],
-    ["<scratchpad>/workflow-auto-report.md", "<scratchpad>/export-<n>.md", "An open record goes on by"],
+    ["<scratchpad>/workflow-auto-report.md", "<scratchpad>/export-<n>.md", "An open record goes on by", "Step 9 point 8 of workflow-manual, in the file that point 2 gives for Step 9"],
     ["spec.md and tasks.md, or assessment.md and fix.md", '"Spec:" or "Bug notes:"'],
     ["only when it ran after this compaction, or when the summary quotes its output", "the release run record is the proof"]
   ].entries()) {
@@ -80,7 +83,8 @@ test("each file and section that the after-compaction hook names exists", () => 
     [".claude/skills/workflow-common/EXPORT-RECOVERY.md", ["**Resume after a summary.**"]],
     [".claude/skills/workflow-common/RELEASE-RECORD.md", ["**Record.**"]],
     [".claude/skills/workflow-auto/SKILL.md", ["**After a summary, the history export.**"]],
-    [".claude/skills/workflow-manual/SKILL.md", ["## Step 9.", "8. Do the history export"]]
+    [".claude/skills/workflow-manual/resume.md", ["## Resume"]],
+    [".claude/skills/workflow-manual/pr-and-merge.md", ["## Step 9.", "**Bring the branch up to date.**", "8. Do the history export"]]
   ]) {
     for (const label of labels) {
       assert.ok(read(file).includes(`\n${label}`), `${file}: missing: ${label}`);

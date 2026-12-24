@@ -145,7 +145,7 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
   and stops again, and the next run does not. An open record keeps its line.
 - A "Done" ticket whose entry gives no outcome of its export, and which has no line, was merged
   but is not finished. After the points above, and before a stop that its release run asks for,
-  go on with it at the first of the points 4 to 8 of `workflow-manual` Step 9 that is not done
+  go on with it at the first of the points 4 to 8 of `workflow-manual` Step 9 (`pr-and-merge.md`) that is not done
   (the cleanup, the pull, the release run by "Record" in `RELEASE-RECORD.md`, the export).
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
@@ -208,7 +208,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the Codex and Copilot loop on it with `task --prompt-file`. If the rule cannot pick a row: Not done. |
 | Approve the plan and create the issue (Step 1) | Not reached: this skill always passes an issue number. A ticket that the run finds itself is approved by the run ("After each merge"). |
 | Step 9, the PR is ready | **Merge now**. With `--ask-merge`, ask. If the owner answers **I'll review it myself first** or **Stop**, the ticket is Not done, held for the owner's review: follow "Not done" below, and also list it under "For you". A release that the owner answers **Not now** goes under "For you", and the run stops early ("Publish the release"). |
-| Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a PR that is behind `main` (`BEHIND`) or conflicts with it, that is "Bring the branch up to date" in Step 9. Not done when the cause is not in the PR (after the one CI rerun below), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
+| Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a PR that is behind `main` (`BEHIND`) or conflicts with it, that is "Bring the branch up to date" in `pr-and-merge.md`. Not done when the cause is not in the PR (after the one CI rerun below), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
 | Step 9 point 1: the head changed, or a check fails at merge time | Back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
 | The plan's Constitution Check marks a principle "not met" (it needs the owner's approval) | Not done |
 | Step 9 point 3: the PR is not `MERGED` | If it is `BEHIND` or `CONFLICTING`: "Bring the branch up to date", then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. Otherwise: Not done |

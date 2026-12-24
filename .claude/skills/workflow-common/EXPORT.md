@@ -207,8 +207,8 @@ fails, the record stays open.
     status is not empty: do steps 5 to 9 again for the new files. Exit 4 and the `--finds` file
     are handled as in step 3 (exit 4 writes `failed: secret (exit 4)` first). Exit 5, or any
     other code, is a failed export.
-11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9,
-    with no question. When the branch is behind `main` or conflicts with it: run
+11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9
+    (`pr-and-merge.md`), with no question. When the branch is behind `main` or conflicts with it: run
     `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
     (`git merge --no-commit --no-ff origin/main`), take `main`'s side for each conflicted file
     (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run

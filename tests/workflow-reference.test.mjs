@@ -90,3 +90,41 @@ test("the pointer check sees a section that moved and a file that is gone", () =
   assert.deepEqual(broken('`GONE.md` "Record"'), [["GONE.md", "Record"]]);
   assert.deepEqual(broken('"Record" in `RELEASE-RECORD.md`'), []);
 });
+
+// The steps of workflow-manual that are in files of their own, next to its SKILL.md.
+const MANUAL = path.join(SKILLS, "workflow-manual");
+const stepFiles = fs.readdirSync(MANUAL).filter((name) => name.endsWith(".md") && name !== "SKILL.md");
+
+test("the index names each step file of workflow-manual, and only those, with its sections", () => {
+  const items = flat(section.split("`.claude/skills/workflow-manual/`:")[1]).split(" - ").filter((item) => /^`[a-z-]+\.md` holds /.test(item));
+  assert.deepEqual(items.map((item) => item.split("`")[1]).toSorted(), stepFiles.toSorted());
+  for (const item of items) {
+    const name = item.split("`")[1];
+    const headings = [...read(path.join(MANUAL, name)).matchAll(/^## (.+)$/gm)].map((match) => match[1].replace(/ \(.*\)$/, ""));
+    assert.deepEqual([...item.split(". Read ")[0].matchAll(/"([^"]+)"/g)].map((match) => match[1]), headings, name);
+  }
+});
+
+test("workflow-manual has a stub for each step file, which covers a checkout from before the split", () => {
+  const stubs = read(path.join(MANUAL, "SKILL.md")).split("\n## ").map(flat);
+  for (const [name, title] of [["resume.md", "Resume "], ["pr-and-merge.md", "Steps 8, 8b and 9."]]) {
+    const stub = stubs.find((text) => text.startsWith(title));
+    assert.ok(stub?.includes(`Read \`${name}\`, next to this file`), name);
+    assert.match(stub, /from before the split has no such file: its own `SKILL\.md` still holds/, name);
+  }
+});
+
+test("each pointer in and to a step file of workflow-manual finds its target", () => {
+  for (const name of stepFiles) {
+    assert.deepEqual(broken(read(path.join(MANUAL, name))), [], name);
+  }
+  assert.ok(sections("../workflow-manual/pr-and-merge.md").has("Bring the branch up to date"));
+  assert.ok(flat(read(path.join(SKILLS, "workflow-auto", "SKILL.md"))).includes('"Bring the branch up to date" in `pr-and-merge.md`'));
+  assert.match(flat(read(path.join(COMMON, "EXPORT.md"))), /11\. \*\*Merge\*\* by [^.]*\(`pr-and-merge\.md`\)/);
+  assert.match(flat(section), /from before the split has neither file, .*: its own `workflow-manual\/SKILL\.md` still holds these sections/);
+  assert.match(flat(read(path.join(MANUAL, "resume.md"))), /a merge of `origin\/main` is not committed yet .* "Bring the branch up to date"/);
+  assert.match(
+    flat(read(path.join(MANUAL, "resume.md"))),
+    /Step 8, 8b or 9, first read .* `pr-and-merge\.md` of the ticket's worktree or, when that worktree is from before the split, in its own `SKILL\.md`/
+  );
+});
