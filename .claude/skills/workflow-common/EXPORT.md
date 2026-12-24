@@ -20,7 +20,7 @@ refreshes it. Run every command from the main checkout unless a step names the e
 - The export PR holds only files that `npm run history -- export` wrote. Never edit a file in
   the export worktree by hand. A fix to the command, or to a page it builds, is a hand-written
   change: it needs its own ticket.
-- It has no plan, no blind plan and no Codex and Copilot rounds. CI must pass, and the bot
+- It has no plan, no blind plan and no local review rounds. CI must pass, and the online
   reviewers still review it ("PR review loop" in `PR-REVIEW-LOOP.md`). The PR body says which loops
   did not run and why, as the constitution asks.
 - The merge answer of the ticket covers it ("Commit and push rules" in `REFERENCE.md`). Do not ask
@@ -191,9 +191,9 @@ fails, the record stays open.
    - A finding on the command, or on a page or entry header that it builds, is checked as usual.
      When it is confirmed, the fix is a hand-written change. The export failed; create the ticket
      for the fix with `workflow-ticket`, and name it in the report.
-   - Steps 4 and 5 of the loop (the Codex and Copilot round, `code-review`) do not run, because
+   - Steps 5 and 6 of the loop (the local review rounds, `code-review`) do not run, because
      no file is changed by hand.
-   - A reviewer that the loop marks not available (Copilot after two dropped requests) is named
+   - A reviewer that the loop marks not available with no timeout ("Wait and retry" in its file) is named
      in the PR body and does not fail the export. A poll that times out twice fails the export.
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
 10. **Prove that the branch holds only generated changes,** just before the merge:
@@ -255,7 +255,7 @@ the owner">, or "no new finds".
 
 ## Review rounds
 This is an export PR. It holds only files that a command wrote, so it has no plan, no blind
-plan and no Codex and Copilot rounds (constitution, "Development workflow").
+plan and no local review rounds (constitution, "Development workflow").
 PR review: <n> rounds, <state> (per reviewer). Rejected findings: <reviewer: finding: reason>.
 
 Refs #<n>

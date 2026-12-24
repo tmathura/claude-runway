@@ -1,6 +1,6 @@
 ---
 name: workflow-manual
-description: Run the claude-runway ticket workflow end to end (blind plans and plan, GitHub issue, worktree branch, implement, test, commit, one review round of code-review, Codex and Copilot, PR, PR review loop, merge). Asks only for the planning mode, to approve the plan and issue, before merging the PR into main, and before publishing a version's GitHub release; everything in between runs without asking unless something needs a decision. Use to start new work or resume a ticket in claude-runway.
+description: Run the claude-runway ticket workflow end to end (blind plans and plan, GitHub issue, worktree branch, implement, test, commit, review rounds with code-review and the local reviewers, PR, PR review loop, merge). Asks only for the planning mode, to approve the plan and issue, before merging the PR into main, and before publishing a version's GitHub release; everything in between runs without asking unless something needs a decision. Use to start new work or resume a ticket in claude-runway.
 argument-hint: "[issue number to resume or start from | new]"
 ---
 
@@ -38,7 +38,7 @@ Also stop and ask when:
 - a sensitive-text check finds a secret that is already public (`SENSITIVE-TEXT.md`):
   stop, and tell the owner at once.
 
-Do everything else without asking: the branch, tests, review, commits, the Codex and Copilot loop, applying
+Do everything else without asking: the branch, tests, review, commits, the local review loop, applying
 confirmed findings, push, PR, the PR review loop, cleanup after the merge, and the export PR of
 the ticket with its merge (`EXPORT.md`).
 
@@ -69,7 +69,7 @@ Step 9's readiness checks and `--match-head-commit` still apply.
   worktree, with the issue text. With Spec Kit, the folder has the issue number from the start
   (`slug=NNN-<slug>` or `SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>`), and you add its `Bug notes:` or
   `Spec:` line to the issue (REFERENCE.md "Planning mode"). Run the blind plan, write the
-  Constitution Check, and run the Codex and Copilot loop on the merged plan, as in Step 1, before the
+  Constitution Check, and run the local review loop on the merged plan, as in Step 1, before the
   code. When the issue has a `## Plan comparison` already, Step 4 says what is left of this.
 - **Empty or `new`:** start at Step 1. If no task was described, ask: **Describe and plan
   (Recommended)** / **Give an issue number** / **Abort**.
@@ -106,7 +106,7 @@ by hand). Show the comparison with the plan for approval.
   check.
   The notes stay untracked; `workflow-branch` moves them into the worktree.
 
-Run the Codex and Copilot loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read
+Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read
 REFERENCE.md "Checking review findings". A bug triage plan goes in a
 prompt file, as a plan-mode plan does. Apply confirmed findings to the plan. Correct Spec Kit files
 by hand. When the loop ends, add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
@@ -195,10 +195,10 @@ requirement or contract change" in `REVIEW-LOOP.md`).
    page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`).
 2. Report the checks that ran and the findings, with `path:lines` and their source, or "No
    deviations found".
-3. Check the findings of all three together (REFERENCE.md "Checking review findings"). Fix the
+3. Check the findings of all of them together (REFERENCE.md "Checking review findings"). Fix the
    confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a round that
    changed the fix also updates `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions
-   (`REVIEW-LOOP.md` "Codex and Copilot review loop"), because the result goes in the record. Commit
+   (`REVIEW-LOOP.md` "Local review loop"), because the result goes in the record. Commit
    with `workflow-commit`, the description
    `Address review round <k>` and a body that gives the outcome of each finding, with the record
    that `REVIEW-LOOP.md` "Code review round" describes. A round that fixes nothing commits as that

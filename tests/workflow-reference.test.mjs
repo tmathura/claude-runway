@@ -15,6 +15,8 @@ const section = read(path.join(COMMON, "REFERENCE.md")).split("\n## Reading thes
 const rows = section.split("\n").filter((line) => line.startsWith("| `")).map((line) => line.split("|").map((cell) => cell.trim()));
 const row = (name) => rows.find((cells) => cells[1] === `\`${name}\``);
 
+const reviewerFiles = fs.readdirSync(path.join(COMMON, "reviewers")).map((name) => path.join(COMMON, "reviewers", name));
+
 // A section is a heading, bold text that starts a paragraph or a list item, or the name of a table row.
 function sections(name) {
   const text = read(path.join(COMMON, name));
@@ -50,6 +52,22 @@ test("the index of the workflow reference names each split file, and only those"
   }
 });
 
+test("each pointer to the file of a reviewer finds its section there", () => {
+  const files = [...shared.map((name) => path.join(COMMON, name)), path.join(SKILLS, "workflow-auto", "SKILL.md"), path.join(COMMON, "poll-reviews.mjs")];
+  let count = 0;
+  for (const file of files) {
+    const text = flat(read(file));
+    for (const [, name] of text.matchAll(/reviewers\/([\w-]+\.md)/g)) {
+      assert.ok(fs.existsSync(path.join(COMMON, "reviewers", name)), `${file}: missing ${name}`);
+    }
+    for (const [, label] of text.matchAll(/"([^"]+)" (?:in its file|there says|in (?:the|each) reviewer's file)/g)) {
+      count += 1;
+      assert.ok(reviewerFiles.some((name) => read(name).includes(`\n## ${label}\n`)), `${file}: missing: ${label}`);
+    }
+  }
+  assert.ok(count >= 5);
+});
+
 test("the start of workflow-auto reads the release record, not the release steps or the export recovery", () => {
   assert.match(row("RELEASE-RECORD.md")[3], /start of `workflow-auto`/);
   for (const name of ["RELEASE.md", "EXPORT-RECOVERY.md"]) {
@@ -74,6 +92,7 @@ test("a file whose text counts the steps of another file names that file at its 
 test("each pointer to a workflow file finds its section there", () => {
   const files = [
     ...shared.map((name) => path.join(COMMON, name)),
+    ...reviewerFiles,
     ...fs.readdirSync(COMMON).filter((name) => name.endsWith(".mjs")).map((name) => path.join(COMMON, name)),
     ...["auto", "branch", "commit", "manual", "pr", "ticket"].map((name) => path.join(SKILLS, `workflow-${name}`, "SKILL.md")),
     path.join(ROOT, "docs", "development.md")
