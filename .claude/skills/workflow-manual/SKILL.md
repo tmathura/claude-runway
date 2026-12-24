@@ -216,7 +216,8 @@ or contract change" in REFERENCE.md).
 
 1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec
    Kit feature planning, also check it against `spec.md` and `plan.md`. With bug triage, check it
-   against `assessment.md` and the "Deviations from Assessment" in `fix.md`.
+   against `assessment.md` and the "Deviations from Assessment" in `fix.md`. Skip the spec review
+   page ("The spec review page is not reviewed" in REFERENCE.md).
 2. Report the checks that ran and the findings, with `path:lines` and their source, or "No
    deviations found".
 3. Check the findings of all three together (REFERENCE.md). Fix the confirmed ones by the rules of
