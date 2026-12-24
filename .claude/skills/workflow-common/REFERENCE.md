@@ -303,7 +303,7 @@ leaves out `docs/history/` and the planning folders of merged tickets.
 1. Change or remove each place that its "Outside this file" names, except the ones that it says stay.
 2. Delete its row and its file.
 3. Add an item to "Removed reviewers", as `- <record name>: <the texts of its skip records>`, so that old
-   records can still be read. The first item takes the place of "none."
+   records can still be read. The first item replaces "none."
 
 **Removed reviewers:** none.
 

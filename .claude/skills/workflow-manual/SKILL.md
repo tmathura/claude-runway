@@ -53,7 +53,7 @@ band reading (5) is still asked. Step 9's readiness checks and `--match-head-com
   REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in
   `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title, the
   sections (keep the author's text), and exactly one type label (remove any other type label).
-  Then start at Step 2. At the
+  When the planning in Step 4 shows that the type label is wrong, fix it then. Start at Step 2. At the
   start of Step 4, ask which planning mode to use, with the one the rule picks marked (Recommended):
   **Bug triage** / **Spec flow** if it touches the mod, otherwise **Claude plan mode**. Plan once, in the
   worktree, with the issue text. With Spec Kit, the folder has the issue number from the start, and you
@@ -136,7 +136,7 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
   `docs/development.md`).
 - Make one change per ticket. Do not change things nobody asked for.
 - If more than 3 hand-written files must change, stop and suggest separate tickets. Generated files,
-  lockfiles, spec files and decision records do not count.
+  lockfiles, spec files that the sweep changed and decision records do not count.
 - When behaviour changes, update the docs in the same change.
 - Decide whether the ticket is a release ("Is this ticket a release?" in REFERENCE.md). Say in one
   line which it is, and for a release the level and why.
