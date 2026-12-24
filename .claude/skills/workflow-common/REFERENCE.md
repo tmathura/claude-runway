@@ -428,18 +428,7 @@ after an answer of the owner:
 - PR review loop: the body of the commit of step 5 there, with the same `loop ended:` line at its
   end. It is about the Codex and Copilot rounds of step 4 only.
 
-**Resume.** Changes that are not committed come first:
-
-- a Step 4 change: go on with Step 4;
-- a merge in progress: go on at point 3 of "Bring the branch up to date" (Step 9), and do not run
-  the merge again;
-- fixes of a stopped Step 7 round: run the commands from "Commands", commit them as that round, say
-  in the body that it stopped, and start a new round;
-- the spec review page: commit it;
-- fixes of the PR review loop: its cases below;
-- when it is not clear which of these it is, stop and ask.
-
-A resume does not open an ended loop again:
+**Resume.** A resume does not open an ended loop again:
 
 - plan review: when `## Plan comparison` has a `Plan review:` line, go on with the step after the
   plan review;
@@ -449,8 +438,8 @@ A resume does not open an ended loop again:
   with the first step after Step 7 that is not done. A new loop starts all the same when a merge
   commit or a new Step 4 change came after that commit. An empty commit with one parent, a
   commit of the spec review page and the commits of the PR review loop start no new loop;
-- PR review loop, when no new loop of Step 7 starts and Step 8 has pushed the commits of the last
-  one, the first case that fits:
+- PR review loop, when no new loop of Step 7 starts and Step 8 is done for the last one, the first
+  case that fits:
   1. The PR body has a `head moved:` or `not applied:` line, or fixes of this loop are not
      committed, or a commit is not pushed that is not empty and comes neither from step 5 there nor
      from the spec review page: go on at step 2 there. Do not skip step 4. With a `head moved:` line
