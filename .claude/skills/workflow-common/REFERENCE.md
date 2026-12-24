@@ -428,9 +428,9 @@ after an answer of the owner:
 - PR review loop: the body of the commit of step 5 there, with the same `loop ended:` line at its
   end. It is about the Codex and Copilot rounds of step 4 only.
 
-**Resume.** Changes that are not committed come first: go on at the step that made them (Step 4,
-"Bring the branch up to date", the spec review page or the PR review loop). When that step is not
-clear, stop and ask. A resume does not open an ended loop again:
+**Resume.** Changes that are not committed come first: go on in the step that made them, at the
+point where it stopped and not at its start (Step 4, a round of Step 7, "Bring the branch up to
+date", the spec review page or the PR review loop). When that step is not clear, stop and ask. A resume does not open an ended loop again:
 
 - plan review: when `## Plan comparison` has a `Plan review:` line, go on with the step after the
   plan review;
@@ -438,10 +438,9 @@ clear, stop and ask. A resume does not open an ended loop again:
   only when its `reviewed head:` is the parent of that commit. Then skip the rounds of
   `workflow-manual` Step 7, build or refresh the spec review page if that is still to do, and go on
   with the first step after Step 7 that is not done. A new loop starts all the same when a merge
-  commit or a new Step 4 change came after that commit. An empty commit
-  with one parent, a commit of the spec review page and the commits of the PR review loop start no
-  new loop;
-- PR review loop, the first case that fits:
+  commit or a new Step 4 change came after that commit. An empty commit with one parent, a
+  commit of the spec review page and the commits of the PR review loop start no new loop;
+- PR review loop, when no new loop of Step 7 starts, the first case that fits:
   1. The PR body has a `head moved:` or `not applied:` line, or fixes of this loop are not
      committed, or a commit is not pushed that is not empty and comes neither from step 5 there nor
      from the spec review page: go on at step 2 there. Do not skip step 4. With a `head moved:` line
@@ -615,7 +614,7 @@ Each round:
    (nothing to push; the body keeps every rejected finding and is checked for sensitive text
    first, as "PR body" says), and check the loop's end rule below.
 4. **Run Codex and Copilot rounds on the fixes** with `--scope working-tree` and the findings as the focus.
-   When nothing was changed, use `--scope branch --base origin/main`. Check their findings too. If you fix any of them, run the commands from "Commands" again. Go on
+   When `git status --porcelain` is empty, use `--scope branch --base origin/main`. Check their findings too. If you fix any of them, run the commands from "Commands" again. Go on
    until one of the end conditions of "Codex and Copilot review loop" holds.
 5. **Review the diff:** Read "Code review round" before this step. `code-review` on the working diff, with the list of rejected findings
    ("Code review round"), then the docs check of `workflow-manual` Step 7. Check the findings, fix the confirmed ones, run the commands from "Commands" again, and
