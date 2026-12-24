@@ -17,8 +17,13 @@ Stop and report if one of these fails:
    branch `export/<n>-history` (REFERENCE.md "History export"). Take `<n>` from it.
 3. `gh auth status` shows a login, and `gh api repos/tmathura/claude-runway --jq .permissions.push`
    prints `true`.
-4. `git status --porcelain` is empty. If not, run `workflow-commit` first.
+4. `git status --porcelain` is empty. If not, run `workflow-commit` first. But when it lists the
+   `review.html` of the ticket's planning folder, and that page was not written by hand ("Spec review
+   page" in REFERENCE.md says how to tell), a page step was cut off: commit nothing, and check 6 fails.
 5. After `git fetch origin`, `git log origin/main..HEAD` shows at least one commit.
+6. Not on an export branch: the page step ("Spec review page" in REFERENCE.md "Checking review
+   findings") has nothing left to do on this `HEAD`. Only check it, and build no page here. If this
+   fails, say that the page step must run first.
 
 ## Push
 

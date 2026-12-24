@@ -250,29 +250,53 @@ also after a resume, first reads the lines in the newest record, checks each fin
 repeats its line until it is fixed or rejected with a reason. Then take the line out of the issue
 or the PR body, and write there in the same edit what happened: the fix or the rejection.
 
-**Spec review page.** It applies to the ticket's own planning folder, the one in the issue's `Spec:`
-or `Bug notes:` line (a spec folder `.specify/specs/NNN-<name>/`, or a bug folder `.specify/bugs/NNN-<slug>/`),
-when a commit changed a Markdown file in it: in a review round, any commit of the round (a Codex
-and Copilot round inside a PR review loop round, step 4 there, is part of that round); otherwise
-the commit itself, such as the commit of `workflow-manual` Step 6 or of a spec sweep made outside a
-review round (`docs/development.md`, "Keeping the spec current"). The folder of a merged ticket is
-history: leave its page alone. Once for each such round or commit, after its last commit and before
-the next round or the push, with every change in the folder in a commit (so the folder is clean
-and a new page's snapshot is that commit, not `-wip`), do this: if the folder has no
-`review.html`, build its first page; otherwise refresh the page, so that its "What moved" section
-shows what that round changed.
+**Spec review page.** Do this page step just before each push of the ticket branch, after the last
+other commit. Two places run it, both before `workflow-pr`: the start of `workflow-manual` Step 8, and
+step 6 of the PR review loop. A commit or a review round alone does not build the page.
 
-1. Run `spec-review-page` on the folder (pass it). The build must print `missing anchors: 0`. A
+`<folder>` is the ticket's own planning folder, the one in the issue's `Spec:` or `Bug notes:` line (a
+spec folder `.specify/specs/NNN-<name>` or a bug folder `.specify/bugs/NNN-<slug>`), without the `/` at
+its end. Do nothing when the issue has no such line, on an export branch, and for the folder of a merged
+ticket, which is history. Otherwise, first put every change of the folder's Markdown in a commit, so that
+the page's snapshot is that commit, not `-wip`. Then take the first case that fits:
+
+- **A page that was written by hand:** leave it alone. Look at each copy that exists: the file, its
+  staged copy (`git show ':<folder>/review.html'`) and its copy in `HEAD`. The page was written by hand
+  when one of them has no marker of the skill (Step 1 of `spec-review-page`).
+- **No `review.html`,** or one with a change that is not committed (a page step that was cut off):
+  build it.
+- **A current page:** do nothing. The page is current when this command ends with exit 0. It compares
+  the folder's Markdown with the snapshot that the page records:
+
+  ```bash
+  git diff --quiet "$(sed -n 's/.*name="spec-review-snapshot" content="\([^"]*\)".*/\1/p' '<folder>/review.html' | head -1)" HEAD -- ':(top,icase)<folder>/*.md'
+  ```
+
+- **Any other page:** build it again. The command ended with exit 1 (the Markdown changed), or with
+  another code (a `-wip` or unknown snapshot).
+
+To build the page:
+
+1. Run the link check of `spec-review-page` Step 1 on the folder first. If it prints anything, stop and
+   report, because a restore or a delete could change a file outside the checkout. Then put
+   the last pushed page in the folder. The skill takes it as the previous page, so "What moved" shows
+   what changed since the page that a reader of the PR saw. Run `git fetch origin`, then
+   `git ls-tree --name-only "origin/<branch>" -- '<folder>/review.html'`:
+   - It prints the page: `git restore --source="origin/<branch>" --worktree -- '<folder>/review.html'`.
+   - It prints nothing, or `origin/<branch>` does not exist yet: `rm -f -- '<folder>/review.html'`. The
+     new page then has no "What moved" section.
+
+   If the fetch, the restore or the delete fails, stop and report. Do not use
+   `git show origin/<branch>:<path>` here: Git Bash on Windows rewrites that argument.
+2. Run `spec-review-page` on the folder (pass it). The build must print `missing anchors: 0`. A
    build that fails is a step skill that fails ("Questions to the user"), but ask only **Retry
-   (Recommended)** / **Abort**: a skipped refresh would push a stale page, and the constitution
-   asks for the page to be rebuilt in the same change.
-2. Commit the page on its own: `workflow-commit` with the description `Refresh the spec review page`
+   (Recommended)** / **Abort**: a skipped build would push a stale page, and the constitution
+   asks for a page that matches the Markdown at each push.
+3. Commit the page on its own: `workflow-commit` with the description `Refresh the spec review page`
    and the file list `<folder>/review.html`. This rule is the request to commit that
    `spec-review-page` Step 5 waits for.
 
-A round that changed no Markdown in the folder leaves the page alone, so its "What moved" section
-is not reset to nothing. A `review.html` without the skill's marker (its Step 1) was written by
-hand: leave it alone.
+The page commit gets no review round, and it does not open an ended loop again.
 
 ## Blind plan
 
@@ -461,8 +485,8 @@ after an answer of the owner:
   plan review;
 - code review round: read the newest `Address review round` commit. Its `loop ended:` line counts
   only when its `reviewed head:` is the parent of that commit. Then skip the rounds of
-  `workflow-manual` Step 7, build or refresh the spec review page if that is still to do, and go on
-  with the first step after Step 7 that is not done. A new loop starts all the same when a merge
+  `workflow-manual` Step 7, and go on with the first step after Step 7 that is not done. Step 8 starts
+  with the page step ("Spec review page"). A new loop starts all the same when a merge
   commit or a new Step 4 change came after that commit. An empty commit with one parent, a
   commit of the spec review page and the commits of the PR review loop start no new loop;
 - PR review loop, when no new loop of Step 7 starts and Step 8 is done for the last one, the first
@@ -663,8 +687,8 @@ Each round:
    description `Address PR review round <k>` (`<k>` is the round of this loop). The body lists
    each finding and what happened to it. With no change to commit, pass `--allow-empty`, so that
    the record is kept.
-6. **Push and rewrite the PR body** with `workflow-pr`. Before the push, build or
-   refresh the spec review page, where it applies ("Checking review findings").
+6. **Push and rewrite the PR body.** Do the page step ("Spec review page" in "Checking review
+   findings"), then invoke `workflow-pr`.
 7. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
    the reply to a file and pass it with `-F body=@<file>`, because backticks in a quoted string run as
    commands:

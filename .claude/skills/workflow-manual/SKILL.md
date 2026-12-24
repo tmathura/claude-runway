@@ -89,6 +89,11 @@ planning folder.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. Do not open
    an ended review loop again ("Resume" under "No requirement or contract change" in REFERENCE.md).
+   When `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec
+   review page" in REFERENCE.md says how to tell), a page step was cut off. Put the page back first:
+   `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
+   `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`. The next page step builds it
+   when it is needed.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
    before the workflow skills were in the repo under these names), bring them in before anything
    else:
@@ -202,10 +207,7 @@ Never hide a timing problem with a sleep or a retry in a test.
 Invoke `workflow-commit` with a one-line description of the diff and the list of files this
 ticket changed. With bug triage, the list includes the Markdown files of `.specify/bugs/NNN-<slug>/`,
 the path in the issue's `Bug notes:` line. List a planning folder's files by name, not the folder,
-so a `review.html` or a leftover build file is not swept in; the page gets its own commit.
-
-With the spec flow or bug triage, after the commit, build or refresh the planning folder's
-spec review page as "Spec review page" in REFERENCE.md ("Checking review findings") says.
+so a `review.html` or a leftover build file is not swept in; the page gets its own commit in Step 8.
 
 ## Step 7. Review round
 
@@ -227,16 +229,17 @@ or contract change" in REFERENCE.md).
    with `workflow-commit`, the description
    `Address review round <k>` and a body that gives the outcome of each finding, with the record
    that REFERENCE.md "Code review round" describes. A round that fixes nothing commits as that
-   section says. After the round commit, build or refresh the spec review page where it applies
-   (REFERENCE.md "Checking review findings"). Then run the next round, until the loop ends by its
-   rules.
+   section says. Then run the next round, until the loop ends by its rules.
 
 ## Step 8. Push and PR
 
-Invoke `workflow-pr`. The PR body is the record of the ticket that `main` keeps, so it follows
-"PR body" in REFERENCE.md: **Testing** says what was checked and what was not, **Plan
-comparison** comes from the issue, **Review rounds** holds each rejected finding of both loops
-from its three sources, and **State** says what is left open.
+First do the page step ("Spec review page" in REFERENCE.md "Checking review findings"). Then invoke
+`workflow-pr`.
+
+The PR body is the record of the ticket that `main` keeps, so it follows "PR body" in
+REFERENCE.md: **Testing** says what was checked and what was not, **Plan comparison** comes from the
+issue, **Review rounds** holds each rejected finding of both loops from its three sources, and
+**State** says what is left open.
 
 A draft PR needs a check, because bot reviewers skip drafts and Step 9 needs a PR that is not a
 draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments from all pages with
