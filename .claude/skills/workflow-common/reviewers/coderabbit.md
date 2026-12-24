@@ -16,13 +16,13 @@ same comment triggers it again.
 
 The shared poll (step 2 of the PR review loop) waits for it, unless it is rate-limited.
 
-- **Before the request and the poll:** read its check run on the head. GitHub gives only the newest run:
+- **Before the request and the poll:** once for each head, read its check run on it. GitHub gives only the newest run:
 
   ```bash
   gh api "repos/tmathura/claude-runway/commits/<head sha>/check-runs?check_name=CodeRabbit" --jq '.check_runs[] | select(.app.slug == "coderabbitai") | [.status, .completed_at, .output.title, (.output.summary // "" | split("\n")[0])] | @tsv'
   ```
 
-  When it prints nothing, or a run that is not `completed`, wait 2 minutes (a background `exec sleep 120`, as
+  When it prints nothing, or a run that is not `completed`, wait 1 minute (a background `exec sleep 60`, as
   "Background calls" in `REVIEW-LOOP.md` says; a foreground one is blocked) and read it once more. A limit
   shows within half a minute of the push. When the command fails twice, go on as if it is not limited.
 - **Limited** means that the title or the first line of the summary (the last two values) says "rate limit"
@@ -31,18 +31,16 @@ The shared poll (step 2 of the PR review loop) waits for it, unless it is rate-l
 - **Limited, and Copilot (GitHub) is not marked as not available for this head:** skip CodeRabbit for this
   head. Do not wait for it and do not ask it again. Write its skip record right away. Each poll for this head
   gets `--no-coderabbit`, also the one after a first exit 4. A new head starts with CodeRabbit again.
-- **Copilot (GitHub) is marked as not available for this head:** no online reviewer has read the head, so
-  CodeRabbit is not skipped. A skip from before ends at once: take its skip record out, and poll with
-  `--no-copilot` alone from now on. Then read the check run again. When it is limited, wait the time that its
-  summary comment gives (1 hour when it gives none) with a background `exec sleep`. After the wait, or with
-  no wait when it is not limited or the command fails twice, post `@coderabbitai review` and poll. A
-  CodeRabbit that was not skipped and is not limited needs no comment, because it works already. Do this
-  wait once for each head. When that poll times out, it is a timeout, also when the check run is still limited
-  or limited again.
-- **A limit that shows only later:** when a poll before that wait times out with CodeRabbit pending, read
-  the check run again before you do anything else. When it is limited now, it did not time out: do the point
-  above that fits. If only CodeRabbit was pending and it is skipped, go on at step 3 of the loop. If Copilot was pending
-  too, its timeout counts.
+- **Copilot (GitHub) is marked as not available for this head:** no online reviewer has read the head, so a
+  CodeRabbit that was skipped for a limit is skipped no more. Take its skip record out, post
+  `@coderabbitai review`, and poll with `--no-copilot` alone. When its check run is limited now, first wait the
+  time that its summary comment gives (1 hour when it gives none) with a background `exec sleep`. Do this wait
+  once for each head. When that poll times out, it is a timeout, also when the check run is still limited.
+  A CodeRabbit that the user marked unavailable stays so, and then no poll runs.
+- **A limit that shows only later:** when a poll that did not come after that wait times out with CodeRabbit
+  pending, read the check run again before you do anything else. When it is limited now, it did not time out:
+  do the point above that fits. If only CodeRabbit was pending and it is skipped, go on at step 3 of the loop.
+  If Copilot was pending too, its timeout counts.
 - **`--no-coderabbit`:** the poll waits for the other online reviewers only. It refuses `--no-copilot`
   next to it, because it would then wait for nobody.
 - **A push while it works** cancels its review ("Pull request base or head changed").
