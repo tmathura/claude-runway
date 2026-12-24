@@ -2,34 +2,24 @@
 
 ## History export
 
-The repo keeps its own history in `docs/history/` and `docs/decisions/`. What each file is, and
-who writes it, is in "History" in the repo's `docs/development.md`. This file is the last step of a
-ticket: the export PR. It is the one case in which a ticket has a second branch and PR, and the
-constitution names its limits ("Development workflow").
+What each file of the history is, and who writes it, is in "History" in the repo's `docs/development.md`.
+This file is the last step of a ticket: the export PR.
 
 **When.** After the ticket's PR is merged and its cleanup is done (`workflow-manual` Step 9,
 points 4 to 6), and after its release run and its release if it is a release, whatever the result
-of that run. A release that waits for the owner, or a failed release run, still gets its export,
-so that the run table reaches the repo; the entry then says "not released", and a later export
-refreshes it. Run every command from the main checkout unless a step names the export worktree.
+of that run, so that the run table reaches the repo. Run every command from the main checkout unless a step
+names the export worktree.
 
 **Rules.**
 
 - The branch, the worktree, the commit subject and the PR title are in "Naming" in `REFERENCE.md`.
-  They carry the ticket's own issue number.
 - The export PR holds only files that `npm run history -- export` wrote. Never edit a file in
-  the export worktree by hand. A fix to the command, or to a page it builds, is a hand-written
-  change: it needs its own ticket.
+  the export worktree by hand. A fix to the command, or to a page it builds, needs its own ticket.
 - It has no plan, no blind plan and no local review rounds. CI must pass, and the online
-  reviewers still review it ("PR review loop" in `PR-REVIEW-LOOP.md`). The PR body says which loops
-  did not run and why, as the constitution asks.
+  reviewers still review it ("PR review loop" in `PR-REVIEW-LOOP.md`).
 - The merge answer of the ticket covers it ("Commit and push rules" in `REFERENCE.md`). Do not ask
   again.
-- An export PR is not exported itself; the command leaves it out. Its record is its squash commit.
-- The command reads all items each time, so a ticket whose export failed, or that was merged by
-  hand, is picked up by the next export.
-- If the export PR cannot be made or merged, the ticket is still done. Report it.
-- The files of an export do not count toward the 3-file limit of `workflow-manual` Step 4.
+- If the export PR cannot be made or merged, the ticket is still done. Report it. The next export picks it up.
 
 **The export record.** Each export keeps a record in the session's own scratchpad,
 `<scratchpad>/export-<n>.md`. The scratchpad belongs to one session and survives a summary of
@@ -152,8 +142,7 @@ fails, the record stays open.
      `failed: secret (exit 4)` in the record, and stop the export: see "Sensitive text" in
      `SENSITIVE-TEXT.md`.
    - any other code: the export failed ("A failed export" in `EXPORT-RECOVERY.md`).
-4. **Look at the result.** `git status --porcelain`: when it is empty, there is nothing to
-   export. Write `no export needed` in the record, remove the worktree and the branch
+4. **Look at the result.** When `git status --porcelain` is empty, write `no export needed` in the record, remove the worktree and the branch
    ("Removing this run's pieces"), and report "no export needed". When a path outside
    `docs/history/` and `docs/decisions/README.md` changed, the export failed.
 5. **Test.** Write `testing: yes` in the record. Run the commands from "Commands" in `REFERENCE.md` in
@@ -164,8 +153,7 @@ fails, the record stays open.
    list `docs/history` and `docs/decisions/README.md`. Write its SHA to `commits:` in the
    record before the push, as for each later commit of steps 10 and 11.
 7. **Push,** the first time, with a command that creates the remote branch only when the remote
-   has none. Git then creates the branch or rejects the push in one step, so the push can never
-   overwrite a branch of another run:
+   has none, so that it can never overwrite a branch of another run:
 
    ```bash
    git push --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
@@ -176,9 +164,8 @@ fails, the record stays open.
    to `pr:` in the record.
 9. **Run the PR review loop** ("PR review loop" in `PR-REVIEW-LOOP.md`), with these changes:
    - A finding on copied text (a raw copy under `docs/history/github/`, the table in a release
-     run entry) is rejected by rule, with the reason "the text is a copy of GitHub". One kind
-     of finding is never rejected this way: a finding that the copied text holds a secret or a
-     private detail. Check it. When it is true, the export failed ("A failed export" in
+     run entry) is rejected by rule, with the reason "the text is a copy of GitHub". One kind is never
+     rejected this way: a finding that the copied text holds a secret or a private detail. Check it. When it is true, the export failed ("A failed export" in
      `EXPORT-RECOVERY.md`): nothing of it may merge. "Sensitive text" in `SENSITIVE-TEXT.md` wins
      over the failure rule for what is posted: the comment that closes the PR says only "The export
      is stopped. The owner is told why.", and no reply or comment names the find, its kind or its
@@ -243,7 +230,8 @@ From the merge on, the export PR is a merged change like any other. A failed pul
 run on `main` follows the after-merge rules of `workflow-manual` and `workflow-auto`, not "A failed
 export" in `EXPORT-RECOVERY.md`.
 
-**The export PR body.** `workflow-pr` writes it in this shape, with no other section:
+**The export PR body.** `workflow-pr` writes it in this shape, with no other section. It has `Refs #<n>`,
+not `Closes`: the issue is closed already.
 
 ```markdown
 ## Problem
@@ -265,5 +253,3 @@ PR review: <n> rounds, <state> (per reviewer). Rejected findings: <reviewer: fin
 
 Refs #<n>
 ```
-
-It has `Refs #<n>`, not `Closes`: the issue is closed already.

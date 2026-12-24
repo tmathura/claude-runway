@@ -63,11 +63,12 @@ test("each path that Outside this file names exists", () => {
 });
 
 test("each local reviewer file says how to recover a call", () => {
+  const text = flat(read(COMMON, "REVIEW-LOOP.md").split("\n**Wait and recover.**")[1].split("\n### ")[0]);
+  for (const part of ["600000 ms", "Do not start the review again", "status --json`", "status <id> --wait`", "result <id>`"]) {
+    assert.ok(text.includes(part), `missing: ${part}`);
+  }
   for (const { file } of LOCAL) {
-    const text = Object.fromEntries(parts(file))["Wait and recover"];
-    for (const part of ["600000 ms", "Do not start the review again", "status --json`", "status <id> --wait`", "result <id>`"]) {
-      assert.ok(flat(text).includes(part), `${file}: missing: ${part}`);
-    }
+    assert.ok(flat(Object.fromEntries(parts(file))["Wait and recover"]).includes('"Wait and recover" in `REVIEW-LOOP.md`'), file);
   }
 });
 

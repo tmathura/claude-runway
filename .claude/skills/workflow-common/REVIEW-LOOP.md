@@ -2,21 +2,30 @@
 
 ## Local review loop
 
-The local reviewers are in the first table of "Reviewers" in `REFERENCE.md`. Read the file of each one
-before its first call. The file gives the readiness check, the call for each kind of review, and how to
-recover a call. Do the readiness check once per run. A reviewer that is not installed or not ready is
-left out, and the user is told the fix that its file gives.
+The local reviewers are in the first table of "Reviewers" in `REFERENCE.md`. Do the readiness check in the
+file of each one once per run. A reviewer that is not installed or not ready is left out, and the user is
+told the fix that its file gives.
 
 - Each round, run each ready local reviewer at the same time: foreground Bash calls in one message, each
   with the longest Bash timeout (600000 ms). Give each one the same scope and focus text. (The code
-  review round runs them in the background, below.) For a call that reaches that limit, follow "Wait and
-  recover" in the reviewer's file, and do not start the review again.
-- If only some of them are ready, run the loop with those. If none is, skip the loop. (The
-  code review round still runs `code-review` and the docs check, below.)
+  review round runs them in the background, below.) A call that reaches that limit is recovered ("Wait and
+  recover", below); the review is not started again.
+- If only some of them are ready, run the loop with those. If none is, skip the loop.
+- **Calls.** `<script>` is the script in the reviewer's file, as a literal path, because the worktree guard
+  refuses `node "$VAR"` in a ticket worktree. Start a foreground call with `exec` too, because it can become
+  a background call.
+
+  | Review | Call |
+  | --- | --- |
+  | Blind plan, a plan-mode plan, a bug triage plan | `node "<script>" task --prompt-file "<the prompt file>"` |
+  | Uncommitted work, Spec Kit plans (the working-tree call) | `node "<script>" adversarial-review --wait --scope working-tree '<focus text>'` |
+  | Committed code (the branch call) | `node "<script>" adversarial-review --wait --scope branch --base origin/main '<focus text>'` |
+
+  `task` without `--write` is read-only, and it starts a fresh thread, so it cannot see this session.
 - Branch scope reads commits only. Commit first.
-- A plan-mode plan is outside the repo. Write the plan and the request into the prompt file.
-- The focus text names the agreed plan. It asks the reviewer to check that the work does what the
-  plan says and nothing more, and to look for failure paths that have no test.
+- Write a plan-mode plan, or a bug triage plan, and the request into the prompt file.
+- The focus text names the agreed plan. It asks to check that the work does what the plan says and nothing
+  more, and to look for failure paths that have no test.
 - It also says to skip the spec review page ("The spec review page is not reviewed", below).
 - Each round: run the reviewers, then check the findings of all of them ("Checking review findings"
   in `REFERENCE.md`). Tag each finding with the record name of its reviewer. When more than one finds the
@@ -34,37 +43,25 @@ No loop ends while a finding with a `not applied:` line ("Checking review findin
 `REFERENCE.md`) is still open, also when no reviewer named it again or no reviewer is ready any
 more.
 
-Until then, keep going without asking. Ask only the questions of "No requirement or contract
-change" (below), the question for an unclear finding (see "Checking review findings" in
-`REFERENCE.md`), or, when 10 rounds have run: **One more round (Recommended)** / **Reject the open
-findings, each with its reason** / **Stop**. No finding is open at the merge: the constitution
-allows a merge only when each one is fixed or rejected with a reason.
+Until then, keep going without asking. Ask only the questions of "No requirement or contract change"
+(below), the question for an unclear finding ("Checking review findings" in `REFERENCE.md`), or, when 10
+rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its reason** /
+**Stop**. No finding is open at the merge: the constitution allows a merge only when each one is fixed or
+rejected with a reason.
 
 ### The spec review page is not reviewed
 
-The page is `<folder>/review.html`, where `<folder>` is the ticket's planning folder ("Spec review
-page" in "Checking review findings" in `REFERENCE.md`). Below it is `<page>`; write its real path
-from the repo root. It is a generated copy of the other files in its folder. When the folder has or
-had a page on this branch, and `spec-review-page` built every version of it, these all get the text
-below: each focus text and each prompt file of a review, `code-review` and the docs check, in every
-round, also in the PR review loop.
+`<page>` below is the path of `<folder>/review.html` from the repo root, where `<folder>` is the ticket's
+planning folder. When the folder has or had a page on this branch, and `spec-review-page` built every
+version of it, these all get the text below: each focus text and each prompt file of a review,
+`code-review` and the docs check, in every round, also in the PR review loop.
 
 `Skip <page>. It is generated from the other files in its folder. Do not read it and report no
 finding on it, also when the review context shows it.`
 
-The skill built every version when both commands print nothing and no error. They list each version
-that does not carry the skill's marker: the first in the commits of the branch and in the commit
-that it started from, the second in the working tree.
-
-```bash
-git grep -L -e '^<!-- spec-review-page: generated by' $(git rev-list origin/main..HEAD) $(git merge-base origin/main HEAD) -- ':(top)<page>'
-git grep -L --untracked --no-exclude-standard -e '^<!-- spec-review-page: generated by' -- ':(top)<page>'
-```
-
-The exit code says nothing here: it is 1 when nothing is listed. When a version is listed, the page
-is reviewed like any other file, with no such text.
-
-The online reviewers and the sensitive-text check still read the page.
+A page that was written by hand ("Spec review page" in "Checking review findings" in `REFERENCE.md` says how
+to tell) is reviewed like any other file. The online reviewers and the sensitive-text check always read the
+page.
 
 ### No requirement or contract change
 
@@ -77,9 +74,7 @@ hold when:
 
 - a finding is unclear;
 - a reviewer that was ready when the round started (in a code review round also `code-review` with
-  the docs check) gave no report to a call of the round, also after a retry. For each call of a
-  local reviewer in these reviews, the rules of "Background calls" for a call that fails or is stopped
-  hold. `code-review` keeps its own rule ("Code review round");
+  the docs check) gave no report to a call of the round, also after a retry;
 - the round leaves a `not applied:` line.
 
 When it holds, `workflow-manual` asks: **End the loop here (Recommended)** / **Run one more
@@ -91,29 +86,28 @@ test is not applied without a question, unless the issue names that test as chan
 the owner says no, the finding is rejected with the owner's reason, or it gets a `not applied:`
 line.
 
-**The head check.** In the code review round and in step 5 of the PR review loop
-(`PR-REVIEW-LOOP.md`), note `git rev-parse HEAD` before the reviewers start. That is the reviewed
-head. When end condition 1 or 2 holds, no more is needed. To test end condition 3, read `HEAD` again
-just before the record, also after an answer of the owner:
+**The head check.** In the code review round and in step 5 of the PR review loop, note
+`git rev-parse HEAD` before the reviewers start. That is the reviewed head. To test end condition 3, read
+`HEAD` again just before the record, also after an answer of the owner:
 
-- `git diff --quiet <noted head> HEAD` succeeds: the content is the same (an empty commit, for
-  example). The head that you read last is now the reviewed head.
+- `git diff --quiet <noted head> HEAD` succeeds: the content is the same. The head that you read last is now
+  the reviewed head.
 - It ends with exit 1: the head moved, and end condition 3 does not hold. Write
   `head moved: the next round reviews the whole branch` in the record, and run that round. In the
   code review round, that is the branch call as always, and `code-review` gets the whole branch. In
   step 5 of the PR review loop, whose fixes are not committed yet, write the line in the **State**
-  section of the PR body until that round has run, and run each reviewer twice: with
-  the branch call and with the working-tree call of its file.
+  section of the PR body until that round has run, and run each reviewer with the branch call and with the
+  working-tree call of its file.
 - Another exit code is a git error: stop and report it.
 
 **The record** of a round that ends by end condition 3:
 
 - plan review: the `Plan review:` line ("Blind plan" in `REFERENCE.md`, point 5), with the reason
   `no finding changed a requirement or a contract`;
-- code review round: the round commit. Its body ends with these two lines, each with a blank line
-  before it, and then the commit trailer: `reviewed head: <sha>` and
-  `loop ended: no finding changed a requirement or a contract`. After the commit, check that
-  `git rev-parse <round commit>^` prints that head. If not, run the next round on the whole branch;
+- code review round: the round commit. Its body ends with `reviewed head: <sha>` and
+  `loop ended: no finding changed a requirement or a contract`, each with a blank line before it, and then the
+  commit trailer. After the commit, check that `git rev-parse <round commit>^` prints that head. If not, run
+  the next round on the whole branch;
 - PR review loop: the body of the commit of step 6 in `PR-REVIEW-LOOP.md`, with the same
   `loop ended:` line at its end. It is about the local review rounds of step 5 only.
 
@@ -123,19 +117,16 @@ just before the record, also after an answer of the owner:
   plan review;
 - code review round: read the newest `Address review round` commit. Its `loop ended:` line counts
   only when its `reviewed head:` is the parent of that commit. Then skip the rounds of
-  `workflow-manual` Step 7, and go on with the first step after Step 7 that is not done. Step 8 starts
-  with the page step ("Spec review page" in `REFERENCE.md`). A new loop starts all the same when a
-  merge commit or a new Step 4 change came after that commit. An empty commit with one parent, a
-  commit of the spec review page and the commits of the PR review loop start no new loop;
-- PR review loop, when no new loop of Step 7 starts and Step 8 is done for the last one, the first
-  case that fits ("there" is `PR-REVIEW-LOOP.md`):
-  1. The PR body has a `head moved:` or `not applied:` line, or fixes of this loop are not
-     committed, or a commit is not pushed that is not empty and comes neither from step 6 there nor
-     from the spec review page: go on at step 3 there. Do not skip step 5. With a `head moved:` line
-     or such a commit, run it with both scopes that "The head check" gives.
-  2. The newest commit is one of step 6 there (a commit of the spec review page or an empty one can
-     follow it), and no online reviewer has reviewed that head yet: go on at step 7 there. Its push and
-     its new PR body are safe to repeat.
+  `workflow-manual` Step 7, and go on with the first step after Step 7 that is not done. A new loop starts
+  all the same when a merge commit or a new Step 4 change came after that commit. An empty commit with one
+  parent, a commit of the spec review page and the commits of the PR review loop start no new loop;
+- PR review loop, when Step 8 is done, the first case that fits ("there" is `PR-REVIEW-LOOP.md`):
+  1. The PR body has a `head moved:` or `not applied:` line, or fixes of this loop are not committed, or a
+     commit is not pushed that is not empty and comes neither from step 6 there nor from the spec review
+     page: go on at step 3 there, and do not skip step 5. With a `head moved:` line or such a commit, run
+     it with both scopes of "The head check".
+  2. The newest commit is one of step 6 there (a page commit or an empty one can follow it), and no online
+     reviewer has reviewed that head yet: go on at step 7 there.
   3. Otherwise: go on at step 1 there.
 
 ### Background calls
@@ -147,28 +138,46 @@ In each background Bash call that may be stopped with `TaskStop`, the last comma
 `exec <command>`, and nothing else in the call starts a process. Only these may come with it: the
 `MAIN=` and `WT_ROOT=` lines before it, a `cd "<dir>" &&` in front of the `exec`, and an input
 redirect from a file, `< "<file>"`, at its end. The command starts with a program name or with
-`env`, never with `VAR=value`. For example:
+`env`, never with `VAR=value`:
 
 ```bash
 exec sleep 1800
-exec node "<reviewer script>" task --prompt-file "<file>"
+exec node "<script>" task --prompt-file "<file>"
 ```
 
-The reason is that on Windows, `TaskStop` ends the Git Bash shell. A Git Bash tool that the shell
-started, such as `sleep.exe` or `env.exe`, can stay running. With `exec`, the shell becomes the
-program, so `TaskStop` ends it. `exec` does not end the processes that the program started, such
-as a reviewer's own CLI. The rules for a possible leftover process still apply to them.
+`exec` does not end the processes that the program started, such as a reviewer's own CLI. The rules for a
+possible leftover process still apply to them.
 
-- Start a background `exec sleep 1800` with each call (a retry too), so that you are called again
-  after 30 minutes. Stop the timer with `TaskStop` when its call ends.
+- Start a background `exec sleep 1800` with each call (a retry too). Stop the timer with `TaskStop` when
+  its call ends.
 - A call that ended with an error, or with no plan or no verdict, runs once more.
-- A call that still runs when its timer ends is stopped with `TaskStop` and does not run again,
-  because its reviewer process may still run. Name it in the report as a possible leftover process.
+- A call that still runs when its timer ends is stopped with `TaskStop` and does not run again. Name it in
+  the report as a possible leftover process.
 - A reviewer whose call was stopped, or whose review call (of the plan, the code review round or
   step 5 of the PR review loop) failed twice in one round, is not ready for
   the rest of the ticket, and the rules for a reviewer that is not ready apply. (A blind-plan call
   that failed twice: see "Blind plan" in `REFERENCE.md`.)
 - A failed call never counts as `approve`.
+
+**Wait and recover.** A foreground call of a local reviewer that reaches the Bash limit (600000 ms) does
+not end. The Bash tool moves it to the background, and its job goes on. **Do not start the review again.**
+From then on it is a background call, and the rules above hold for it. Its timer is `exec sleep 1200`, not
+1800, because 10 of its 30 minutes are over. Its answer is in the output of that background call. The
+message of the Bash tool gives the id of the call, which `TaskStop` needs.
+
+When that output is lost, for example after a summary, read the job. Run these from the same checkout:
+
+1. `node "<script>" status --json` lists the jobs of this session. The job of the call has its `kind`
+   (`task` or `adversarial-review`) and a `startedAt` just after the call began. An earlier round, or the
+   other scope of this round, can have a job of the same kind. The scope is `storedJob.result.target` in
+   `node "<script>" result <id> --json`. A job that still runs, or that failed with no stored result, has
+   it in the `summary`. When no single job fits, handle the call as one that was stopped: it does not run
+   again.
+2. `node "<script>" status <id> --wait` waits 4 minutes at most. Repeat it while the job is `queued` or
+   `running`, until 30 minutes after its `startedAt`. A job that is still active then is a call that was
+   stopped.
+3. `node "<script>" result <id>` prints the whole answer. A job with the status `failed` is a call that
+   ended with an error.
 
 ### Code review round
 
@@ -187,24 +196,18 @@ as a reviewer's own CLI. The rules for a possible leftover process still apply t
   ```
 
   Then:
-  - an `Address review round` commit: review only the commits since the last round, `<sha>^..HEAD`.
-    Step 7 makes this commit directly on the head that the round reviewed, so `<sha>^` is that
-    head. This range shows `code-review` only the commits made since the last round. It also
-    works after a resume. When the body has a `head moved:` line, or a `reviewed head:` that is not
-    `<sha>^`, review the whole branch, `origin/main...HEAD`;
+  - an `Address review round` commit: review only the commits since the last round, `<sha>^..HEAD`
+    (`<sha>^` is the head that the round reviewed). When the body has a `head moved:` line, or a
+    `reviewed head:` that is not `<sha>^`, review the whole branch, `origin/main...HEAD`;
   - a merge commit, or nothing (the first round): review the whole branch, `origin/main...HEAD`.
 
-The round waits for all of them. A `code-review` or docs-check finding is checked like any other
-finding ("Checking review findings" in `REFERENCE.md`). For the end rule above, `code-review` with
-the docs check counts as one more reviewer. It says `approve` when it ran, reported, and has no
-finding left that is not rejected. An empty list of findings is a report. A `code-review` run that
-fails, or ends with no report, never counts as `approve`. Handle it as a step skill that fails
-("Questions to the user" in `REFERENCE.md`). When no local reviewer is ready, skip only
-their part of the round. `code-review` and the docs check still run. The PR names each of them as not
-available.
+The round waits for all of them. For the end rule above, `code-review` with the docs check counts as one more reviewer. It says
+`approve` when it ran, reported, and has no finding left that is not rejected. An empty list of findings
+is a report. A `code-review` run that fails, or ends with no report, never counts as `approve`. Handle it
+as a step skill that fails ("Questions to the user" in `REFERENCE.md`). When no local reviewer is ready,
+skip only their part of the round. The PR names each of them as not available.
 
-`code-review` keeps no record between rounds, and each fix gives it new text to find small points
-in. So the round keeps its own record:
+`code-review` keeps no record between rounds, so the round keeps its own:
 
 - **The record.** The `[#<n>] Address review round <k>` commit body gives each rejected finding
   as an entry, `rejected: <reviewer>: <finding>: <reason>`, with a blank line after it. `<reviewer>` is
@@ -214,8 +217,7 @@ in. So the round keeps its own record:
   before it. Every round commit has `reviewed head:`. A round that fixes nothing but has a new entry
   or one of the other three lines still commits: pass `--allow-empty` to `workflow-commit`. A round
   that fixes nothing and has none of them makes no commit.
-- **The round number** is the number of round commits on the branch plus one. A merge of
-  `origin/main` does not reset it, and PR review loop commits have another subject:
+- **The round number** is the number of round commits on the branch plus one:
 
   ```bash
   git rev-list --count --first-parent --grep='^\[#<n>\] Address review round [0-9]' origin/main..HEAD
@@ -229,30 +231,9 @@ in. So the round keeps its own record:
   ```
 
   The collector exits 1 and names the commit and the line when an entry is in another form; handle
-  it as a step skill that fails ("Questions to the user" in `REFERENCE.md`). Commits are never
-  amended, so the owner decides how to repair the record.
+  it as a step skill that fails. Commits are never amended, so the owner decides how to repair the record.
 
   Give `code-review` the range, then this text and the whole list:
   `Earlier review rounds rejected these findings, with these reasons. Do not raise them again in
   other words; raise one only with new evidence:`. The docs check and the `code-review` run in the
-  PR review loop step 6 use the same list. When PR review loop step 6 repeats within one PR
-  review loop round, the list also holds the findings that it rejected earlier in that round.
-  Every finding that is still reported is checked as "Checking review findings" in `REFERENCE.md`
-  says.
-- **A range with nothing to review.** In a Step 7 round on `<sha>^..HEAD`, skip `code-review` and
-  the docs check when every commit of the range changes nothing, or only the spec review page. That
-  is so when this command succeeds and prints nothing:
-
-  ```bash
-  git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<page>'
-  ```
-
-  It looks at each commit, so it also lists a change that a later commit undoes. Leave out the
-  `':(top,exclude)<page>'` when the ticket has no page, or when the page is reviewed ("The spec
-  review page is not reviewed"). A round on the whole branch never skips.
-
-  As an exception to the rule above, the two then count as `approve`. Record
-  `code-review: skipped, every commit exempt` and `docs check: skipped, every commit exempt` in the
-  report of the round, in the round commit when the round makes one (each with a blank line before
-  it), and as their last result in the PR body's **Review rounds** when it is the last round. These
-  lines alone make no round commit.
+  PR review loop step 6 use the same list. When that step 6 repeats, the list also holds the findings that it rejected earlier in the round.

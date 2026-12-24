@@ -5,12 +5,7 @@ Steps 1 to 7 are in `SKILL.md`, next to this file.
 ## Step 8. Push and PR
 
 First do the page step ("Spec review page" in REFERENCE.md "Checking review findings"); its build runs in a
-`sonnet` subagent ("Subagents" in REFERENCE.md). Then invoke `workflow-pr`.
-
-The PR body is the record of the ticket that `main` keeps, so it follows "PR body" in
-REFERENCE.md: **Testing** says what was checked and what was not, **Plan comparison** comes from the
-issue, **Review rounds** holds each rejected finding of both loops from its three sources, and
-**State** says what is left open.
+`sonnet` subagent. Then invoke `workflow-pr`.
 
 A draft PR needs a check, because online reviewers skip drafts and Step 9 needs a PR that is not a
 draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments from all pages with
@@ -18,19 +13,17 @@ draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments fro
 (`gh pr view` gives only the first 100).
 
 - Look only at the comments `workflow-auto: made draft` and `workflow-auto: resumed` that the
-  owner's login posted (`gh api user --jq .login`); anyone else can type them. If the PR is
+  owner's login posted (`gh api user --jq .login`). If the PR is
   a draft and the later of these is `made draft`, then `workflow-auto` made the draft. After the
   push, comment `workflow-auto: resumed`, then run `gh pr ready <n>`.
-- Leave any other draft as it is: the owner made it. Stop before Step 8b, because online reviewers
-  skip drafts and the poll would only time out. Report that the PR is an owner's draft; the owner
+- Leave any other draft as it is: the owner made it. Stop before Step 8b. Report that the PR is an owner's draft; the owner
   marks it ready by hand. (Under `workflow-auto`, the ticket is Not done.)
 - A resume that starts after this step does this check at once.
 
 ## Step 8b. PR review loop
 
 Run the PR review loop (`PR-REVIEW-LOOP.md`) until it ends. Before each round, read REFERENCE.md
-"Checking review findings" and "Subagents", and `PR-REVIEW-LOOP.md`, and the file of each online reviewer ("Reviewers"
-in REFERENCE.md).
+"Checking review findings" and "Subagents", `PR-REVIEW-LOOP.md`, and the file of each online reviewer.
 
 ## Step 9. Merge (always ask, unless `workflow-auto` answers)
 
@@ -58,17 +51,14 @@ is `BEHIND` (`main` has moved on), or `mergeable` is `CONFLICTING`, "Fix first" 
    Otherwise skip point 4 and run the readiness checks again.
 4. Step 5 on the staged merge. Stage each fix (`git add -u`, or `git add <path>` for a new file).
    Then commit with `git commit -F <file>`, with a message in the "Naming" format and the
-   description `Merge origin/main` (as `workflow-commit` writes it). Git makes the merge commit even
-   when the merge changes no file. Then do Steps 7, 8 and 8b on the new head: Step 7 reviews the
-   merge commit with the rest of the branch. Run the readiness checks again.
+   description `Merge origin/main` (as `workflow-commit` writes it). Then do Steps 7, 8 and 8b on the new head, and run the readiness checks again.
 
 Report the PR URL, the rounds of each loop, any rejected findings, and whether the PR is ready. Then
 ask:
 
 - **If it is ready:** **Merge now (Recommended)** / **I'll review it myself first** / **Stop**.
 - **If it is not ready:** say what is missing. Ask **Fix first (Recommended)** (back to Step 4) /
-  **Stop**. There is no "merge anyway": the constitution allows a merge only when tests and CI pass,
-  the review loops have finished, and every finding is fixed or rejected with its reason.
+  **Stop**. There is no "merge anyway".
 
 After the user's own review, ask again: **Merge now (Recommended)** / **More changes** (back to
 Step 4) / **Stop**. On **Stop**, leave the PR open and keep the worktree.
@@ -86,8 +76,7 @@ To merge:
    shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
    Otherwise, if it is not `MERGED`, stop and report.
 4. `ExitWorktree` with `action: "keep"`.
-5. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
-   in point 3. A squash merge makes the branch look unmerged to `git branch -d`.
+5. Run the "Cleanup" commands in `workflow-branch`, only after the check in point 3.
 6. Run `git -C "$MAIN" pull --ff-only origin main`.
 7. If the PR raised the mod version, it is a release ("Is this ticket a release?" in REFERENCE.md).
    Do the release run ("Release run" in `RELEASE.md`, with `RELEASE-RECORD.md`) on the merge commit.
@@ -113,10 +102,9 @@ To merge:
    `merged find:` as its first case says. With a `merge commit:`, first do the pull of step 12 again
    and read the result of its CI run (wait for a run that is still going, and start no new rerun),
    because the record does not hold them.
-9. Report the PR URL, the merge commit on `main`, the release URL if there is one, and the fix
-   ticket for a failed release. Report each release run record that is not finished ("Record" in
-   `RELEASE-RECORD.md`), with what it asks of the owner. Report the rounds of each loop, any
-   rejected findings, and the issue that `Closes #<n>` closed. Report the export PR with its merge
-   commit, or why there is none, a pull that failed or a CI run on `main` for the export that did
+9. Report the PR URL, the merge commit on `main`, the release URL if there is one, the fix ticket for a
+   failed release, each release run record that is not finished ("Record" in `RELEASE-RECORD.md`) with what
+   it asks of the owner, the rounds of each loop, and any rejected findings. Report the export PR with its
+   merge commit, or why there is none, a pull that failed or a CI run on `main` for the export that did
    not end with `success` (its result, and its link if there is one), and each new sensitive find by
    its kind and place.

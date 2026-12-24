@@ -1,13 +1,15 @@
 ---
 name: workflow-pr
-description: Push a claude-runway ticket branch and open its PR against main with the Problem / Change / Testing body, or, if the PR is already open, push and rewrite its body to the current state.
+description: Push a claude-runway ticket branch and open its PR against main, or, if the PR is open, push and rewrite its body to the current state.
 argument-hint: "[draft]"
 ---
 
 # workflow: pr
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Its "Reading these files" says
-when to read it again, and which other file each step needs. Follow its "Commit and push rules".
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
+Follow its "Commit and push rules".
+
+A case not covered here: stop and ask.
 
 ## Checks
 
@@ -37,12 +39,10 @@ Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not 
    body (`gh pr view --json body --jq .body`).
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md. On an
    export branch, use the shape of "The export PR body" in `EXPORT.md` instead.
-3. **Review rounds** must hold each rejected finding of both loops with its reason, from the
-   three sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`,
-   the bodies of the PR review loop commits, and the present PR body. Compare the new body with
-   those three before you go on. A rejected finding that is in a source and not in the new body
-   is a mistake: the squash commit on `main` is this body, and the branch commits are gone after
-   the merge.
+3. **Review rounds** must hold each rejected finding of both loops with its reason, from the three
+   sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`, the bodies
+   of the PR review loop commits, and the present PR body. Compare the new body with those three before you
+   go on. A rejected finding that is in a source and not in the new body is a mistake.
 4. **Check the body for sensitive text**, as "PR body" in REFERENCE.md and "Sensitive text" in
    `SENSITIVE-TEXT.md` say: `npm run history -- scan "<scratchpad>/pr-body-<n>.md"` (with `--terms`
    when the list exists), and a read. On a find, stop: do not create or edit the PR. Replace the
@@ -61,14 +61,13 @@ gh pr create --base main --head "<branch>" \
   --body-file "<scratchpad>/pr-body-<n>.md"
 ```
 
-Add `--draft` only when `$ARGUMENTS` says `draft` or the user asked for it. Online reviewers do not review
-drafts, so tell the user the review loop starts when the PR is marked ready.
+Add `--draft` only when `$ARGUMENTS` says `draft` or the user asked for it. The review loop then starts when
+the PR is marked ready.
 
 **PR already open:** `gh pr edit <number> --body-file "<scratchpad>/pr-body-<n>.md"`. Change the title
 only if the scope changed.
 
-On an export branch the title is `[#<n>] Export the history of #<n>`, exactly: the history export
-knows an export PR by its branch, this title and its files.
+On an export branch the title is `[#<n>] Export the history of #<n>`, exactly.
 
 ## Output
 

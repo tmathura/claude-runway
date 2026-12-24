@@ -24,13 +24,12 @@ planning folder.
    an ended review loop again ("Resume" under "No requirement or contract change" in
    `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file).
    When `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec
-   review page" in REFERENCE.md says how to tell), a page step was cut off. Put the page back first:
+   review page" in REFERENCE.md), a page step was cut off. Put the page back first:
    `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
-   `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`. The next page step builds it
-   when it is needed.
+   `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
    before the workflow skills were in the repo under these names), or has no `REVIEW-LOOP.md` next
-   to it (its branch was made before the reference was split), bring them in before anything else:
+   to it (its branch was made before the split), bring them in before anything else:
    - `git status --porcelain` must be empty. If not, stop and ask.
    - Run `git fetch origin`, then `git merge origin/main`. If the merge stops on a conflict, run
      `git merge --abort`, then stop and report.
