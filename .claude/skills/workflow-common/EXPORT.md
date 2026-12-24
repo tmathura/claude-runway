@@ -195,6 +195,7 @@ fails, the record stays open.
    - A finding on the command, or on a page or entry header that it builds, is checked as usual.
      When it is confirmed, the fix is a hand-written change. The export failed; create the ticket
      for the fix with `workflow-ticket`, and name it in the report.
+   - Where the loop runs the commands, do step 5 above, so that the record has its `testing: yes`.
    - Steps 5 and 6 of the loop (the local review rounds, `code-review`) do not run, because
      no file is changed by hand.
    - A reviewer that the loop marks not available with no timeout ("Wait and retry" in its file) is named

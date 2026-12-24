@@ -264,6 +264,7 @@ test("the state check of a subagent shows each kind of change", { skip: noShell 
 test("an export marks a running test in its record, and the recovery reads the mark", () => {
   const steps = flat(read(path.join(COMMON, "EXPORT.md")));
   assert.match(steps, /5\. \*\*Test\.\*\* Write `testing: yes` in the record\. .* take the line out when its report passes\. When one of these two writes fails, the export failed\./);
+  assert.match(steps, /9\. \*\*Run the PR review loop\*\* .* Where the loop runs the commands, do step 5 above/);
   assert.match(steps, /11\. \*\*Merge\*\* .* Then do step 5, commit with/);
   assert.match(
     flat(read(path.join(COMMON, "EXPORT-RECOVERY.md"))),
