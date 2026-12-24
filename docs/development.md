@@ -45,9 +45,11 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    the same commit ("Keeping the spec current", below). If the change is a release, raise the
    version and add the `CHANGELOG.md` entry ("Release", below).
 5. Run `npm ci --include=dev` (it installs the dev dependencies that the build needs), then
-   `npm run build`, `npm test`, `npm run check-version`, `claude plugin validate plugins/runway`
-   and `claude plugin test plugins/runway`. They must pass. Do this before every commit, also in
-   the review rounds below.
+   `npm run build`, `npm run test:short`, `npm run check-version`,
+   `claude plugin validate plugins/runway` and `claude plugin test plugins/runway`. They must pass.
+   When the short test run does not show the cause of a failure, run `npm test`, which prints
+   everything, also which tests were skipped (a skipped test is a dot in the short run). Do this
+   step before every commit, also in the review rounds below.
 6. Commit with the subject `[#n] Imperative description`.
 7. Review the branch in rounds. In each round, run three reviews at the same time:
    `/codex:adversarial-review` and `/copilot:adversarial-review`, both with
