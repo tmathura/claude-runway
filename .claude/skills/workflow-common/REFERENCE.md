@@ -31,6 +31,9 @@ Two more files hold steps of `workflow-manual`. They are next to its `SKILL.md`,
   step ("Bring the branch up to date") and it was not read since the summary; at `EXPORT.md` step 11;
   and in `workflow-auto` for a merged ticket whose Step 9 is not finished.
 
+A checkout from before the split has neither file, also the worktree of an older export branch: its own
+`workflow-manual/SKILL.md` still holds these sections, so read them there.
+
 - **Read a file once, at its step.** Read it again only after a summary of the conversation, a pull
   or a merge of `origin/main`, or a change of checkout (entering or leaving a worktree), and only
   when the next step needs it. Take it from the checkout you now work in. This holds for this file

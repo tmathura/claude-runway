@@ -2,7 +2,8 @@
 
 "Input" and the steps that this file names are in `SKILL.md`, next to it. When the run goes on at
 Step 8, 8b or 9, first read these three steps in full, because the draft check of Step 8 holds then
-too. They are in the `pr-and-merge.md` of the ticket's worktree or, when that worktree is from before
+too. Read them also when a merge of `origin/main` is not committed yet (`git status` says so): go on
+with it by "Bring the branch up to date" in Step 9. They are in the `pr-and-merge.md` of the ticket's worktree or, when that worktree is from before
 the split, in its own `SKILL.md`.
 
 ## Resume
