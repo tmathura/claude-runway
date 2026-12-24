@@ -2,14 +2,14 @@
 kind: "issue"
 number: 68
 title: "Run implementation, tests and finding checks in subagents that name their model"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:17:56Z"
-closed_at: null
+closed_at: "2026-12-24T16:11:31Z"
 url: "https://github.com/tmathura/claude-runway/issues/68"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #68: Run implementation, tests and finding checks in subagents that name their model
@@ -63,3 +63,12 @@ The main session keeps the verdicts, the gates, the scope decisions, the commits
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #67
+
+## Plan comparison
+
+- **Agree:** Codex, Copilot CLI and Claude all put the rules once in a `## Subagents` section of `REFERENCE.md`, with pointers from the steps, `workflow-auto` and the page step. All keep commits, gates and GitHub writes in the main session, and add no script and no log file.
+- **Differ:** Codex builds the test page in a throwaway checkout; Claude first planned to build it in the ticket's worktree and restore it. Copilot CLI has the subagent delete the old content file; Claude has the main session delete it. Claude also changes `BUG-TRIAGE.md` and one sentence of `docs/development.md`, and compares the staged content with `git write-tree`, not only the file names.
+- **Taken:** the throwaway checkout from Codex, and its trial of a returned question next to the trial of a failing test. The main session deletes the old content file, because then a report cannot be wrong about it.
+- **Added by the plan review:** the check also covers untracked files. A late subagent that changes files is stopped and never replaced by a second one. No result counts without its report: after a lost report, the checks run again. A returned failure follows the rules of the step that made the call. The main session gives each finding its mark. The report files of the bug skills are still written when a check fails.
+
+Plan review: 3 rounds, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract

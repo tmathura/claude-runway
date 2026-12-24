@@ -18,7 +18,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
-- [#68 Run implementation, tests and finding checks in subagents that name their model](github/2026/12/issue-068.md) (`enhancement`)
 - [#69 Remove rules for rare cases from the workflow skills](github/2026/12/issue-069.md) (`enhancement`)
 - [#70 Find more kinds of secrets in the sensitive-text check](github/2026/12/issue-070.md) (`bug`)
 - [#71 Close the gaps in what the history export reads and checks](github/2026/12/issue-071.md) (`bug`)

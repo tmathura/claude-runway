@@ -23,7 +23,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #65: Split the workflow reference into files read at the step that needs them](issue-065.md), closed
 - [Issue #66: Split workflow-manual into step files read at the step that needs them](issue-066.md), closed
 - [Issue #67: Keep the reviewers in one list, with one file per reviewer](issue-067.md), closed
-- [Issue #68: Run implementation, tests and finding checks in subagents that name their model](issue-068.md), open
+- [Issue #68: Run implementation, tests and finding checks in subagents that name their model](issue-068.md), closed
 - [Issue #69: Remove rules for rare cases from the workflow skills](issue-069.md), open
 - [Issue #70: Find more kinds of secrets in the sensitive-text check](issue-070.md), open
 - [Issue #71: Close the gaps in what the history export reads and checks](issue-071.md), open
@@ -70,3 +70,4 @@ Built by `npm run history`. Do not edit.
 - [PR #108: [#65] Split the workflow reference into files read at the step](pull-108.md), merged
 - [PR #110: [#66] Split workflow-manual into files read at the step](pull-110.md), merged
 - [PR #112: [#67] Keep the reviewers in one list, with one file per reviewer](pull-112.md), merged
+- [PR #114: [#68] Run heavy work in subagents that name their model](pull-114.md), merged
