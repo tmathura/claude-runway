@@ -173,7 +173,7 @@ test("each place in the workflow skills that starts a subagent names its model",
       }
     }
   }
-  assert.deepEqual(starts["BUG-TRIAGE.md"], ["`opus`", "`sonnet`"]);
+  assert.deepEqual(starts["BUG-TRIAGE.md"], ["`opus`", "`sonnet`", "`opus`"]);
   assert.deepEqual(starts["PR-REVIEW-LOOP.md"], ["`opus`"]);
   assert.deepEqual(starts["pr-and-merge.md"], ["`sonnet`"]);
   assert.deepEqual(starts["SKILL.md"], ["`opus`", "`opus`", "`sonnet`", "`sonnet`", "`opus`"]);
@@ -193,9 +193,14 @@ test("the subagent rules cover a question, a failure, and a wrong, late or lost 
     "Do not commit, stage, push, write to GitHub, ask the owner, decide a gate or the scope, or start a subagent.",
     "a command or a test fails, stop, change nothing more, and return the question or the failure",
     "A report that fails this check does not count: stop and ask.",
-    "**A late report.**",
-    "**A lost report**",
-    "A result without its report does not count"
+    "The call runs in the background. Keep its task id",
+    "When it changed, the work goes on: start the timer again.",
+    "stop the subagent with `TaskStop` and its task id",
+    "start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.",
+    "While it runs, wait for it",
+    "When it was stopped, or you cannot tell, it is a late report",
+    "its result does not count without its report",
+    "read `fix.md` and the diff, and handle the status by \"Bug triage\""
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
   }

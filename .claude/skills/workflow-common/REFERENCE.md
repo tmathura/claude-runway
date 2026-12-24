@@ -198,7 +198,7 @@ it:
 
 ```bash
 git rev-parse HEAD; git branch --show-current; git write-tree   # the commit, the branch, the staged files
-{ git diff; git -c core.quotePath=false ls-files -o --exclude-standard | git hash-object --stdin-paths; } | git hash-object --stdin   # the other changes
+{ git diff; git ls-files -o --exclude-standard; git -c core.quotePath=false ls-files -o --exclude-standard | git hash-object --stdin-paths; } | git hash-object --stdin   # the other changes
 ```
 
 - The first three lines must be the same. The last line must be the same too after the commands, a check of
@@ -214,15 +214,21 @@ session met it there. For example, a failed test follows `workflow-manual` Step 
 PR review loop too, and in an export it is a failed export. When the output does not show the cause of a
 failed test, run `npm test` in a new call. The work goes on in a new call that holds the answer.
 
-**A late report.** Start a background `exec sleep 1800` with each call, and stop the timer when the call
-ends. When the timer ends first, stop the subagent with `TaskStop`. A process that it started can still run.
-So start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.
+**A late report.** The call runs in the background. Keep its task id, and start a background `exec sleep 1800`
+with it. Stop the timer when the call ends. When the timer ends first:
 
-**A lost report** (after a summary, for example). First make sure that the subagent has ended. A result
-without its report does not count, so run the check again: the commands, `/speckit-bug-test`, the findings,
-`/speckit-analyze`, or the page from step 1 of "To build the page". An implementation goes on from its diff
-in a new call. When `fix.md` exists, never run `/speckit-bug-fix` again: read `fix.md` and the diff, then
-let the commands and `/speckit-bug-test` prove the fix.
+- Work that changes files: compare the last line of the check above with the one from the start of the
+  timer. When it changed, the work goes on: start the timer again.
+- Otherwise, stop the subagent with `TaskStop` and its task id. A process that it started can still run. So
+  start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.
+
+**A lost report** (after a summary, for example). First find out how the subagent ended. While it runs, wait
+for it with a new timer. When it was stopped, or you cannot tell, it is a late report: do what the last
+point above says. When it ended by itself, its result does not count without its report, so run the check
+again: the commands, `/speckit-bug-test`, the findings, `/speckit-analyze`, or the page from step 1 of "To
+build the page". An implementation goes on from its diff in a new call. When `fix.md` exists, never run
+`/speckit-bug-fix` again: read `fix.md` and the diff, and handle the status by "Bug triage". A status that
+you cannot read is no `applied`.
 
 ## Spec Kit
 
