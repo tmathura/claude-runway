@@ -155,7 +155,7 @@ fails, the record stays open.
    ("Removing this run's pieces"), and report "no export needed". When a path outside
    `docs/history/` and `docs/decisions/README.md` changed, the export failed.
 5. **Test.** Run the commands from "Commands" in `REFERENCE.md` in one `sonnet` subagent. A failure
-   is a failed export; it is not fixed here.
+   is a failed export; it is not fixed here. So is a report for which "Subagents" says stop and ask.
 6. **Commit** with `workflow-commit`, the description `Export the history of #<n>` and the file
    list `docs/history` and `docs/decisions/README.md`. Write its SHA to `commits:` in the
    record before the push, as for each later commit of steps 10 and 11.

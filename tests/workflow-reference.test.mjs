@@ -4,6 +4,8 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { git, initGitRepo, makeTempDir, run } from "./helpers.mjs";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = path.join(ROOT, ".claude", "skills");
 const COMMON = path.join(SKILLS, "workflow-common");
@@ -194,21 +196,57 @@ test("the subagent rules cover a question, a failure, and a wrong, late or lost 
     "Do not commit, stage, push, write to GitHub, ask the owner, decide a gate or the scope, or start a subagent.",
     "a command or a test fails, stop, change nothing more, and return the question or the failure",
     "A report that fails this check does not count: stop and ask.",
-    "The call runs in the background. Keep its task id",
-    "When the timer of an implementation or a fix ends first, start it again, 3 times at most.",
+    "The call runs in the background. Start a background timer with it: `exec sleep 7200` for an implementation or a fix, `exec sleep 1800` for all other work.",
     "stop the subagent with `TaskStop` and its task id",
     "start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.",
     "An error in the output is a failed check",
     "An answer that stops the work starts no call.",
-    "Keep the first output, the work and the task id of the call",
-    "`/speckit-bug-test` changes only `test.md`.",
-    "With no file, no report is lost",
-    "While it runs, wait for it",
-    "Do the state check with the file. When it fails, stop and ask.",
-    "When it was stopped, or you cannot tell, it is a late report",
-    "The result does not count without its report",
-    "read `fix.md` and the diff, and handle the status by \"Bug triage\""
+    "After `/speckit-bug-test`, only the line of `test.md` may differ.",
+    "Ask the subagent for its report again with `SendMessage`",
+    "When no report comes, the result does not count. For an implementation or a fix, stop and ask.",
+    "make sure that the subagent has ended, then do the work again"
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
   }
+});
+
+// Git Bash on Windows has sh too. A machine without it still runs the other tests; CI must run this one.
+const noShell = run("sh", ["-c", "exit 0"]).error?.code === "ENOENT" && !process.env.CI;
+
+test("the state check of a subagent shows each kind of change", { skip: noShell && "no sh" }, () => {
+  const command = subagents.split("```bash\n")[1].split("\n```")[0];
+  const repo = makeTempDir();
+  initGitRepo(repo);
+  const write = (name, text) => fs.writeFileSync(path.join(repo, name), text);
+  const state = () => {
+    const result = run("sh", ["-c", command], { cwd: repo });
+    assert.equal(result.stderr, "");
+    return result.stdout.trimEnd().split("\n");
+  };
+  write("a.txt", "a\n");
+  write("b.txt", "b\n");
+  git(repo, "add", "a.txt", "b.txt");
+  git(repo, "commit", "-m", "start");
+  write("a.txt", "edited\n");
+  write("new file.txt", "new\n");
+  const before = state();
+  assert.deepEqual(before.slice(3).map((line) => line.replace(/^\w+ /, "")).toSorted(), ["a.txt", "new file.txt"]);
+  assert.deepEqual(state(), before);
+
+  write("a.txt", "a\n");
+  assert.deepEqual(state().slice(3).map((line) => line.replace(/^\w+ /, "")), ["new file.txt"], "a reverted edit");
+  write("a.txt", "edited\n");
+  fs.renameSync(path.join(repo, "new file.txt"), path.join(repo, "other.txt"));
+  assert.notDeepEqual(state(), before, "a renamed file");
+  fs.renameSync(path.join(repo, "other.txt"), path.join(repo, "new file.txt"));
+  fs.rmSync(path.join(repo, "b.txt"));
+  assert.ok(state().includes("gone b.txt"), "a deleted file");
+  git(repo, "restore", "b.txt");
+  assert.deepEqual(state(), before);
+
+  git(repo, "add", "a.txt");
+  assert.notEqual(state()[2], before[2], "a staged file");
+  git(repo, "commit", "-m", "more");
+  assert.notEqual(state()[0], before[0], "a commit");
+  fs.rmSync(repo, { recursive: true, force: true });
 });

@@ -225,7 +225,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | Untracked files that this ticket did not create | Not done |
 | A step skill fails | Retry once, then Not done |
 | A subagent returns a question or a failure ("Subagents" in REFERENCE.md) | Answer it from the row of this table that fits, as if this session met it. Start a new call only when that answer lets the work go on, not for Not done |
-| The report of a subagent fails its check, or a subagent that changes files was stopped as late | Not done |
+| "Subagents" in REFERENCE.md says stop and ask (a report that fails its check, is late or is lost) | Not done. In an export: a failed export |
 | Bug triage stops (verdict `invalid`, open clarification items, fix `not-applied`, or `partial` after the tries that `BUG-TRIAGE.md` gives a failed test) | Not done |
 | Bug triage asks to overwrite `test.md` after a later fix, or in a run that the after-compaction hook asks for (`.claude/settings.json`) | Yes |
 | The poll of an online reviewer times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. A poll exit code that belongs to one reviewer is not a timeout: follow "Wait and retry" in the reviewer's file. A reviewer that this marks not available for the head never counts toward the 3 timeouts and never stops the run. |
