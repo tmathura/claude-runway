@@ -173,3 +173,62 @@ the next export makes the files again.
 
 A record that is lost or cannot be read leaves the export as it is: the next run sees another
 run's branch, leaves it and reports it, and the owner removes it.
+
+## The order in workflow-auto
+
+"After a summary, the history export" in `workflow-auto` says when this runs. "The report", "For you",
+"Ready for the next ticket" and the exit-4 row are in that skill.
+
+When the report has no "Done" entry for the ticket (its report was replaced), add one from the
+record. The ticket's merge commit is the one in its "export in progress" line. When that line has
+none, it is the one of the ticket's newest merged PR on GitHub whose title starts with `[#<n>]`
+and is not the export title. Look it up only after the try to finish the
+record, whatever its result (closed, still open or no record), and after the owner notice for a
+secret, a private detail or a `merged find:`, so that a failed lookup holds back neither. If it
+fails twice or finds no PR, list the ticket under "For you" and stop the run early:
+
+- First write an "export in progress" line for each open export record that has none (an
+  earlier run whose report was replaced), so that the next point finds it after it closes. It
+  has only the ticket number until the lookup gives the PR and the merge commit.
+  Then give the owner notice at once for each line whose record names a secret.
+  Then take the lines one at a time, in the order of the report: finish the record when it is
+  open ("Resume after a summary" in `EXPORT-RECOVERY.md`), and do all the points below
+  for it before the next line. A point that stops the run early also leaves the lines that are
+  still to come: list them under "For you".
+- For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
+  - closed, and it does not say `restarted`: update the ticket's "Done" entry from the record
+    (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
+    A failed export also goes under "For you", with its reason and what was removed or left;
+  - no record (or one that cannot be read), or a record that says `restarted`: step 1 wrote no
+    new record. Start the export at step 1 ("History export" in `EXPORT.md`), unless
+    finishing the open record (the first point of this list) already started it again for this ticket. When the export ends, handle its
+    new record by the point that fits it (closed or open). A step 1 that ends with no record
+    (a hold, another run's branch, a fetch or a first record write that failed) is handled as
+    a closed record with a failed export;
+  - open (a resume that stopped on a query error, a cleanup that could not finish): update the
+    ticket's "Done" entry with the export's state. Run the after-merge checks of "Ready for the
+    next ticket" (the pull, the CI run on `main`, a fix ticket for a red run) for the ticket's
+    merge commit, and for the record's `merge commit:` when it has one. Then list the export
+    under "For you" with what is left, keep its line, and stop the run early.
+- This point and the next concern only the records handled above (open at the summary, or
+  named by an "export in progress" line), not the closed records of earlier tickets. A record
+  whose failure is a secret (`failed:` says so, or `$WT_ROOT/history-hold.md` exists now,
+  whatever the record says; not a step 1 that ended with no record, and not a record with
+  `merged find:`, which has its own rule below), open or closed, follows the exit-4 row below:
+  tell the owner, list it under "For you", and stop the run early. The kind and the place come from where the
+  third case of "Resume after a summary" in `EXPORT-RECOVERY.md` says (the `--finds` file, the
+  review comment or the hold file). A record with `failed: private detail`, open or closed: tell the
+  owner the same way, and list it under "For you" with the note of "Sensitive text" in
+  `SENSITIVE-TEXT.md` that the lasting fix is an edit on GitHub. A record with `merged find:`, open
+  or closed: the export merged, so "Done" gives its merge commit. Tell the owner as the first case
+  of "Resume after a summary" in `EXPORT-RECOVERY.md` says, list the find under "For you", and stop
+  the run early. This holds with no summary too.
+- When the record is closed (or step 1 ended with no record), remove the line last: after the
+  report update, the check, and the owner notice for a secret or a private detail. When the
+  export stops the run early, remove the line only in the last report write before the stop (or
+  when the owner answers and the same run goes on). So a summary before the stop finds the line
+  and stops again, and the next run does not. An open record keeps its line.
+- A "Done" ticket whose entry gives no outcome of its export, and which has no line, was merged
+  but is not finished. After the points above, and before a stop that its release run asks for,
+  go on with it at the first of the points 4 to 8 of `workflow-manual` Step 9 (`pr-and-merge.md`) that is not done
+  (the cleanup, the pull, the release run by "Record" in `RELEASE-RECORD.md`, the export).

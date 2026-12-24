@@ -3,23 +3,21 @@
 ## Release run
 
 The run that Principle V asks for before a release is published. It is done after the merge, on the
-owner's system, on the merge commit. It covers what Principle V lists, nothing more. Claude does
-steps 1, 2 and 4. Step 3 needs a person who sees the band, so the owner does it.
+owner's system, on the merge commit. Claude does steps 1, 2 and 4. Step 3 needs a person who sees the
+band, so the owner does it.
 
 **Where.** Only on the owner's system, which is Windows today. If `node -p process.platform` does
 not print `win32`, the run is `unsure`: claim the version and write the record ("Setup step 1" in
 `RELEASE-RECORD.md` and Setup step 2, but create no path), with the result `waits`, so the release
 waits for the owner and later runs see it. That record also gives the owner the command to paste for
-step 3, under "What the owner does". The owner makes a checkout of the merge commit on their own
-system, for the mod. The settings file is a workflow tool and comes from the owner's main checkout,
-because a merge commit from before this script does not have it:
+step 3, under "What the owner does", for a checkout of the merge commit on their own system. The settings
+file comes from the owner's main checkout:
 `claude --settings '<main checkout>/.claude/skills/workflow-common/band-session-settings.json' --plugin-dir '<checkout of the merge commit>/plugins/runway' 'Say OK.'`. Such a record (no path, result `waits`) is the one record the owner may delete, so that a
 run on the owner's system can claim the version.
 
 **Safety.** Use the real `claude` CLI and the login already there. Never print or store a token.
 Never print the environment (`env` or `printenv` with no command, `set -x`). The table notes are
-short summaries in your own words, not raw output, and they give figures only: never the text of a
-prompt or an answer.
+short summaries in your own words, with figures only: never the text of a prompt or an answer.
 
 **Setup.**
 
@@ -45,12 +43,12 @@ as still running. After the owner's answer, wait for step 4 if it still runs.
 | --- | --- |
 | 1 `claude plugin validate "$WT_ROOT/release-X.Y.Z/plugins/runway"` | It exits 0 and prints `Validation passed` |
 | 2 `claude plugin test "$WT_ROOT/release-X.Y.Z/plugins/runway"` | It exits 0 and no test failed |
-| 3 The band in a real session. `workflow-manual` asks the owner, and so does `workflow-auto` with `--ask-band` or `--ask-merge`; with neither flag the step is `unsure`, and nothing is opened. Before the question, write `Test session: asked for` to the record ("Record" in `RELEASE-RECORD.md`), then run `node .claude/skills/workflow-common/open-band-session.mjs "$WT_ROOT/release-X.Y.Z/plugins/runway"` from the main checkout. The script and its settings file are workflow tools, so they come from the main checkout (a merge commit from before this script has neither); only the mod comes from the merge commit. On Windows it asks for a new terminal window (`cmd.exe /c start`) with a session of the owner's own that loads the mod from that folder, turns an installed mod of the same name off for that session (`--settings` with the file `band-session-settings.json` next to the script), and sends the fixed first prompt `Say OK.`, so the band has values and comes from the merge commit. It does not wait for that session. It prints the command to paste, which starts the same session with the same first prompt: `claude --settings '<that settings file>' --plugin-dir '<release worktree>/plugins/runway' 'Say OK.'`. Exit 0: say in the question that a window was asked for, and give the printed command for the case that no window stayed open. Exit 3 (no window, or no sign of one in time; it says why): give the printed command, for the owner to run in a terminal of their own. If it printed no command (the settings file is wrong), step 3 is `unsure`, with what it printed as the note, and the owner is not asked. A window that does not open is not a failed step. Open the session once for a release run: when the record already has `Test session: asked for` (a run that goes on from its record), run the script with `--print` before the folder, which opens nothing and prints only the command. Give the owner that command, and say in the question that a window may already be open from before, and that the command is for the case that none is. The question says what the owner does: type `/usage`, `/context` and `/cost` in that session, compare them with the band, close the session, then answer. Never read that session and never type in it | The band is one row. The `5h` and `7d` shares equal `/usage`. The `ctx` tokens and share equal `/context`. The cost equals `/cost`. The owner closes that session before cleanup. Claude cannot see the band, so it never judges this step itself. The question is: **The band matches** / **It does not match** / **Not now**. "The band matches" is `pass`. "It does not match" is `fail`, with what the owner saw as the note. "Not now" is `unsure` |
+| 3 The band in a real session. `workflow-manual` asks the owner, and so does `workflow-auto` with `--ask-band` or `--ask-merge`; with neither flag the step is `unsure`, and nothing is opened. Before the question, write `Test session: asked for` to the record ("Record" in `RELEASE-RECORD.md`), then run `node .claude/skills/workflow-common/open-band-session.mjs "$WT_ROOT/release-X.Y.Z/plugins/runway"` from the main checkout. The script and its settings file come from the main checkout; only the mod comes from the merge commit. On Windows it asks for a new terminal window (`cmd.exe /c start`) with a session of the owner's own that loads the mod from that folder, turns an installed mod of the same name off for that session (`--settings` with the file `band-session-settings.json` next to the script), and sends the fixed first prompt `Say OK.`, so the band has values. It does not wait for that session. It prints the command to paste, which starts the same session: `claude --settings '<that settings file>' --plugin-dir '<release worktree>/plugins/runway' 'Say OK.'`. Exit 0: say in the question that a window was asked for, and give the printed command for the case that no window stayed open. Exit 3 (no window, or no sign of one in time): give the printed command, for the owner to run in their own terminal. If it printed no command (the settings file is wrong), step 3 is `unsure`, with what it printed as the note, and the owner is not asked. A window that does not open is not a failed step. Open the session once for a release run: when the record already has `Test session: asked for` (a run that goes on from its record), run the script with `--print` before the folder, which opens nothing and prints only the command. Give the owner that command, and say in the question that a window may already be open from before, and that the command is for the case that none is. The question says what the owner does: type `/usage`, `/context` and `/cost` in that session, compare them with the band, close the session, then answer. Never read that session and never type in it | The band is one row. The `5h` and `7d` shares equal `/usage`. The `ctx` tokens and share equal `/context`. The cost equals `/cost`. The owner closes that session before cleanup. Claude cannot see the band, so it never judges this step itself. The question is: **The band matches** / **It does not match** / **Not now**. "The band matches" is `pass`. "It does not match" is `fail`, with what the owner saw as the note. "Not now" is `unsure` |
 | 4 The CI run on the merge commit | "Step 4, the CI run" in `RELEASE-RECORD.md` |
 
-Judge each step by facts where they exist (the exit code, the run's conclusion, the owner's
-answer), not only by the model's words. A step is `unsure` when the run cannot start (a missing
-CLI, no login), when a permission is denied, or when Claude cannot read the fact.
+Judge each step by facts (the exit code, the run's conclusion, the owner's answer). A step is `unsure` when
+the run cannot start (a missing CLI, no login), when a permission is denied, or when Claude cannot read the
+fact.
 
 **Cleanup.** On every exit, also after a failure, before the table is posted. The one exception is
 a Setup that found the path there before: that run created nothing, so it runs no cleanup.
@@ -62,8 +60,7 @@ a Setup that found the path there before: that run created nothing, so it runs n
    that the OS locks is only reported.
 2. When nothing is left but such an empty folder, set the record to `closed`.
 
-The owner can do an `unsure` step 3 later from any checkout of the merge commit, for example
-`git worktree add --detach <folder> <merge commit>`.
+The owner can do an `unsure` step 3 later from any checkout of the merge commit.
 
 **Table.** The table (step, `pass` / `fail` / `unsure`, a short note) is a comment on the merged PR
 whose first line is `Release run vX.Y.Z`. After a blank line, the comment gives the line
@@ -75,11 +72,9 @@ If the post fails, or the comment cannot be found, keep the whole comment in the
 first line and its `Merge commit:` line, so that a post by hand keeps them ("Result" says what
 follows).
 
-The table comment is also the source of the release run entry in the repo: the history export
-copies the newest comment of the owner whose first line is `Release run vX.Y.Z` to
-`docs/history/YYYY/MM/release-run-vX.Y.Z.md` ("History export" in `EXPORT.md`). It takes the comment
-only from the merged PR that set version X.Y.Z, which is the PR that this section posts it on. So
-keep that first line exact, and write nothing by hand in `docs/history/`.
+The history export copies the newest comment of the owner whose first line is `Release run vX.Y.Z`, and only
+from the merged PR that set version X.Y.Z. So keep that first line exact, and write nothing by hand in
+`docs/history/`.
 
 **Result.** Write the result to the record: `failed` for a failed step (step 4 failing is a red CI
 run on the merge commit), `ready` when the run allows publishing, until the publish ends
@@ -134,8 +129,7 @@ is a release. Publish it with the version's summary from `CHANGELOG.md` on top:
 
 The PR that raises the version also adds its entry to `plugins/runway/CHANGELOG.md`: a `### X.Y.Z`
 heading at the top of the "Runway mod" section, with a few plain bullets that say what changed
-for users. The summary lives in the repo, so it survives a move away from GitHub. The full PR list
-comes from `git log --oneline v<previous>..v<version>`.
+for users.
 
 ```bash
 # The CHANGELOG entry for X.Y.Z, without its heading:

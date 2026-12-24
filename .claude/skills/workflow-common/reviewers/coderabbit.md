@@ -18,8 +18,6 @@ The shared poll (step 2 of the PR review loop) waits for it.
   `REVIEW-LOOP.md` says; a foreground one is blocked), then post `@coderabbitai review`.
 - **A push while it works** cancels its review ("Pull request base or head changed").
 
-Exit 1 with `coderabbit` pending is a timeout: the shared rule at the end of the PR review loop.
-
 ## Skip records
 
 In the `PR review` line of **Review rounds** in the PR body: `CodeRabbit: not available (<reason>)`.
