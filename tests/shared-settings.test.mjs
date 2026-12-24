@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { run } from "./helpers.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
+const flat = (text) => text.replace(/\s+/g, " ");
+const settings = JSON.parse(read(".claude/settings.json"));
+const START = "cat <<'EOF'\n";
+const END = "\nEOF";
+
+function compactHook() {
+  const groups = settings.hooks.SessionStart.filter((group) => group.matcher === "compact");
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].hooks.length, 1);
+  return groups[0].hooks[0];
+}
+
+const hookText = () => compactHook().command.slice(START.length, -END.length);
+
+test("the shared settings set the 400k compaction window", () => {
+  assert.equal(settings.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW, "400000");
+});
+
+test("the after-compaction hook is one inline heredoc that nothing cuts short", () => {
+  const hook = compactHook();
+  assert.equal(hook.type, "command");
+  assert.ok(hook.command.startsWith(START));
+  assert.ok(hook.command.endsWith(END));
+  assert.ok(!hook.command.includes("\r"));
+  // A body line equal to the end word would end the heredoc, and the shell would run the rest.
+  assert.ok(!hookText().split("\n").includes("EOF"));
+  // Claude Code gives a session only a short preview of a longer hook output.
+  assert.ok(hookText().length < 10_000);
+});
+
+test("the after-compaction hook has its five points", () => {
+  const points = hookText().split("\n").filter((line) => /^\d\. /.test(line));
+  assert.equal(points.length, 5);
+  for (const [index, parts] of [
+    ["no workflow-* skill, do nothing"],
+    [
+      "workflow-common/REFERENCE.md",
+      "the skill whose step you are on",
+      "each workflow skill that called it",
+      "Under workflow-auto, always read .claude/skills/workflow-auto/SKILL.md and .claude/skills/workflow-manual/SKILL.md."
+    ],
+    ["<scratchpad>/workflow-auto-report.md", "<scratchpad>/export-<n>.md", "An open record goes on by"],
+    ["spec.md and tasks.md, or assessment.md and fix.md", '"Spec:" or "Bug notes:"'],
+    ["only when it ran after this compaction, or when the summary quotes its output", "the release run record is the proof"]
+  ].entries()) {
+    for (const part of parts) {
+      assert.ok(points[index].includes(part), `point ${index + 1}: missing: ${part}`);
+    }
+  }
+});
+
+test("each file and section that the after-compaction hook names exists", () => {
+  const text = hookText();
+  const files = text.match(/\.claude\/[\w./-]+\.md/g);
+  assert.equal(new Set(files).size, 3);
+  for (const file of files) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), `missing file: ${file}`);
+  }
+  for (const [file, labels] of [
+    [
+      ".claude/skills/workflow-common/REFERENCE.md",
+      [
+        "**Resume after a summary.**",
+        "### Planning mode",
+        "### Background calls",
+        "### No requirement or contract change",
+        "**Resume.**",
+        "### Release run",
+        "**Record.**"
+      ]
+    ],
+    [".claude/skills/workflow-auto/SKILL.md", ["**After a summary, the history export.**"]],
+    [".claude/skills/workflow-manual/SKILL.md", ["## Step 9.", "8. Do the history export"]]
+  ]) {
+    for (const label of labels) {
+      assert.ok(read(file).includes(`\n${label}`), `${file}: missing: ${label}`);
+      const name = label.match(/^(?:#+ |\*\*)(.*?)\.?(?:\*\*)?$/)?.[1];
+      assert.ok(!name || text.includes(name), `the hook does not name: ${name}`);
+    }
+  }
+});
+
+// Git Bash on Windows has sh too. A machine without it still runs the other tests; CI must run this one.
+const noShell = run("sh", ["-c", "exit 0"]).error?.code === "ENOENT" && !process.env.CI;
+
+test("the after-compaction hook prints its text from the root and from a subfolder", { skip: noShell && "no sh" }, () => {
+  for (const cwd of [ROOT, path.join(ROOT, "docs", "decisions")]) {
+    const result = run("sh", ["-c", compactHook().command], { cwd, timeout: 10_000 });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, `${hookText()}\n`);
+  }
+});
+
+test("workflow-auto overwrites test.md in a run that the hook asks for", () => {
+  const row = read(".claude/skills/workflow-auto/SKILL.md").split("\n").find((line) => line.startsWith("| Bug triage asks to overwrite"));
+  assert.match(row, /the after-compaction hook asks for .*\| Yes \|$/);
+});
+
+test("CLAUDE.md tells a session on a ticket branch to read the planning folder", () => {
+  const section = flat(read("CLAUDE.md").split("\n## Session start\n")[1].split("\n## ")[0]);
+  for (const part of ["`spec.md` and `tasks.md`", "`assessment.md` and `fix.md`", "The code is the truth"]) {
+    assert.ok(section.includes(part), `missing: ${part}`);
+  }
+});

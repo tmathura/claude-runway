@@ -24,6 +24,13 @@ This file only gives directions. The rules live in the files below.
   each. When you make such a decision or drop an idea, add a record ("History" in
   `docs/development.md`).
 
+## Session start
+
+On a ticket branch (`feature/<n>-*` or `bugfix/<n>-*`), also read the ticket's planning folder, when
+it has one: `spec.md` and `tasks.md` in `.specify/specs/NNN-<name>/`, or `assessment.md` and
+`fix.md` in `.specify/bugs/NNN-<slug>/`. `NNN` is the issue number, padded to 3 digits. A spec
+describes a change. The code is the truth for how things work today.
+
 ## Layout
 
 ```
@@ -40,10 +47,21 @@ docs/history/                     the history of each change: entries by month, 
 docs/decisions/                   decision records, one file each
 .specify/                         Spec Kit: constitution, templates, scripts, the bug extension, bug notes
 .specify/specs/                   Spec Kit feature folders
+.claude/settings.json             shared Claude Code settings ("Shared settings", below)
 .claude/skills/speckit-*          Spec Kit skills (managed, do not edit)
 .claude/skills/workflow-*         the ticket workflow skills (written for this repo, edit as normal)
 .claude/skills/spec-review-page   builds review.html, a one-page reading aid, in a spec or bug folder
 ```
+
+## Shared settings
+
+`.claude/settings.json` is tracked, so every clone gets it:
+
+- `CLAUDE_CODE_AUTO_COMPACT_WINDOW` makes Claude Code summarize a conversation at about 400k tokens,
+  or earlier when the model's own window is smaller.
+- The `SessionStart` hook with the matcher `compact` runs after each summary. It tells a workflow
+  session what to read again, and when a check counts. Its text is inline, because a script named by
+  a path could be the copy of a worktree.
 
 ## Commands
 
