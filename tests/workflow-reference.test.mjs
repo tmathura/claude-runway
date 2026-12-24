@@ -203,6 +203,7 @@ test("the subagent rules cover a question, a failure, and a wrong, late or lost 
     "After `/speckit-bug-test`, only the line of `test.md` may differ.",
     "only a check of findings or `/speckit-analyze` starts once more, after the state check passes. For any other work, stop and ask.",
     "a subagent can still run: wait for it",
+    "A stopped subagent is a late one, as above.",
     "After an implementation or a fix, or when you cannot tell how the subagent ended, stop and ask.",
     "do the state check, and only when it passes do the work again",
     "When the state from before the call is lost too, stop and ask."

@@ -36,5 +36,5 @@ fix and test only for a ticket that used bug triage.
   `/speckit-bug-fix` again. Then the main session updates `fix.md` as "Edits" says.
 - **Edits:** review-loop changes to `assessment.md` are made by hand, before the first fix. Never run
   assess again over an existing `assessment.md`, and never run fix again when `fix.md` exists (also on
-  resume). After a later fix (a review round), add a dated entry under "Deviations from Assessment"
+  resume). After a later fix (in Step 5 or a review round), add a dated entry under "Deviations from Assessment"
   in `fix.md`, run test again, and confirm the overwrite of `test.md`.

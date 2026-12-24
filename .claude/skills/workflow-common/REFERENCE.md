@@ -223,8 +223,8 @@ other work, stop and ask.
 
 **A lost report.** After a summary, a subagent can still run: wait for it, because its timer runs too, and
 check its report as any other. When it ended and its report is gone, the work does not count. Send it no
-message, because that starts it again. After an implementation or a fix, or when you cannot tell how the
-subagent ended, stop and ask. For all other work, do the state check, and only when it passes do the work
+message, because that starts it again. A stopped subagent is a late one, as above. After an implementation or
+a fix, or when you cannot tell how the subagent ended, stop and ask. For all other work, do the state check, and only when it passes do the work
 again, a page from step 1 of "To build the page". When the state from before the call is lost too, stop and
 ask.
 

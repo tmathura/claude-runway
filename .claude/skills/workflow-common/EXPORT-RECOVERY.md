@@ -5,10 +5,11 @@ the cases are in this file.
 
 **Resume after a summary.** After a summary of the conversation, read this session's export
 records. A record with `state: open` is this session's own export: finish it before anything
-else (`workflow-auto`: in the order of the lines in its report). When a subagent of the export still runs,
-wait for it and check its report first. When it was stopped, or you cannot tell how it ended, write `failed:`
-with that reason to the record. Then leave the export worktree with `ExitWorktree` (`keep`) when the session is in it: no
-case goes on in the old worktree. When the record's `failed:` names a secret or a private
+else (`workflow-auto`: in the order of the lines in its report). When the record has no `commits:`
+and no `failed:`, and a subagent was started for the test of step 5, handle its report first. Wait for
+it while it runs. When the report is lost, shows a failure or does not pass its check, write `failed:`
+with that reason to the record. Then leave the export worktree with `ExitWorktree` (`keep`) when the
+session is in it: no case goes on in the old worktree. When the record's `failed:` names a secret or a private
 detail, or `$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the
 record, the `--finds` file, the hold file), as the third case below says, so that a query that
 fails later cannot hold the notice back. Add the PR link and the review comment when point 1
