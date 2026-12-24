@@ -2,14 +2,14 @@
 kind: "issue"
 number: 65
 title: "Split the workflow reference into files read at the step that needs them"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:17:47Z"
-closed_at: null
+closed_at: "2026-12-24T13:21:25Z"
 url: "https://github.com/tmathura/claude-runway/issues/65"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #65: Split the workflow reference into files read at the step that needs them
@@ -66,3 +66,16 @@ copilot-plugin-cc did this in its #167 and #172, and split its export text in #1
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #64
+
+
+## Plan comparison
+
+- **All three agree:** cut by section, not by the old line numbers; move the text word for word; one PR; the eight files as the issue lists them; an index that a test checks in both directions; update the hook of #64 and its test.
+- **Codex** added that `workflow-auto` needs `REVIEW-LOOP.md` at its start, for the reviewer check, and gave the bytes of today's start: 140,239 (manual) and 169,511 (auto). Both are taken.
+- **Copilot** proposed a test that rejects eager loading of `RELEASE.md` and `EXPORT-RECOVERY.md`. Not taken as a test: a file is read by a pointer in prose, and a test of that would only check fixed words. The PR traces the start by hand.
+- **Codex and Copilot** list the constitution as a file to change. It has no pointer to `REFERENCE.md`, so it stays as it is.
+- **Claude** added a test that each pointer that names a file finds its section there, and a script that proves that no text is lost in the cut. The four reading rules follow the index in copilot-plugin-cc; its release and export text is not used.
+- **The plan review added:** "Table as proof" names the four steps itself, so the start check of a published version needs no `RELEASE.md`; the cases that need `EXPORT-RECOVERY.md` are an open record, `merged find:`, a failed export and a hold file; the pointer test also reads `REFERENCE.md` and the eight split files; the resume step merges `origin/main` when the worktree has `REFERENCE.md` but no `REVIEW-LOOP.md`.
+- **Rejected in the plan review:** a test for the order of the sentences in the hook (no such test exists, and the issue does not ask for it); no merge on the resume of an old branch, because it starts a new review round (the ruleset asks for that merge before the PR can merge, so the round comes anyway).
+
+Plan review: 2 rounds, Codex needs-attention, Copilot approve; exit: no finding changed a requirement or a contract
