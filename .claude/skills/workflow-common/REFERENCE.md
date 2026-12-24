@@ -199,11 +199,12 @@ it. An error in the output is a failed check:
 ```bash
 git rev-parse HEAD; git branch --show-current; git write-tree   # the commit, the branch, the staged files
 git -c core.quotePath=false ls-files -mo --exclude-standard | while IFS= read -r f; do echo "$([ -e "$f" ] && git hash-object -- "$f" || echo gone) $f"; done   # each other changed file
+git diff --summary   # file modes
 ```
 
 - The first three lines must be the same. The other lines must be the same too after the commands, a check of
   findings and `/speckit-analyze`. After `/speckit-bug-test`, only the line of `test.md` may differ. After any
-  other work, only the lines of files of the task may differ: read the whole diff and each new file.
+  other work, only lines of files of the task may differ: read the whole diff and each new file.
 - Each command must have its exit code and last line.
 - Compare each text that the report cites with the file.
 
@@ -220,11 +221,11 @@ implementation or a fix, `exec sleep 1800` for all other work. Stop the timer wh
 timer ends first, stop the subagent with `TaskStop` and its task id. A process that it started can still run.
 So start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.
 
-**A lost report** (after a summary, for example). Ask the subagent for its report again with `SendMessage`
-(`ListAgents` gives its name). When the state from before the call is lost too, `HEAD` must be the last commit
-that the main session made, with nothing staged that it did not stage. When no report comes, the result does
-not count. For an implementation or a fix, stop and ask. For all other work, make sure that the subagent has
-ended, then do the work again, a page from step 1 of "To build the page".
+**A lost report** (after a summary, for example) does not count. Send the subagent no message, because that
+starts it again. While it still runs, wait for it: its timer runs too. When it was stopped, or you cannot tell
+how it ended, it is a late report. When it ended by itself after an implementation or a fix, stop and ask. For
+all other work, do the state check, and only when it passes do the work again, a page from step 1 of "To build
+the page". When the state from before the call is lost too, stop and ask.
 
 ## Spec Kit
 

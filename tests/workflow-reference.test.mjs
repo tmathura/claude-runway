@@ -202,9 +202,10 @@ test("the subagent rules cover a question, a failure, and a wrong, late or lost 
     "An error in the output is a failed check",
     "An answer that stops the work starts no call.",
     "After `/speckit-bug-test`, only the line of `test.md` may differ.",
-    "Ask the subagent for its report again with `SendMessage`",
-    "When no report comes, the result does not count. For an implementation or a fix, stop and ask.",
-    "make sure that the subagent has ended, then do the work again"
+    "**A lost report** (after a summary, for example) does not count. Send the subagent no message",
+    "When it was stopped, or you cannot tell how it ended, it is a late report.",
+    "do the state check, and only when it passes do the work again",
+    "When the state from before the call is lost too, stop and ask."
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
   }
@@ -217,6 +218,7 @@ test("the state check of a subagent shows each kind of change", { skip: noShell 
   const command = subagents.split("```bash\n")[1].split("\n```")[0];
   const repo = makeTempDir();
   initGitRepo(repo);
+  git(repo, "config", "core.autocrlf", "false");
   const write = (name, text) => fs.writeFileSync(path.join(repo, name), text);
   const state = () => {
     const result = run("sh", ["-c", command], { cwd: repo });
@@ -243,6 +245,11 @@ test("the state check of a subagent shows each kind of change", { skip: noShell 
   assert.ok(state().includes("gone b.txt"), "a deleted file");
   git(repo, "restore", "b.txt");
   assert.deepEqual(state(), before);
+  if (process.platform !== "win32") {
+    fs.chmodSync(path.join(repo, "a.txt"), 0o755);
+    assert.notDeepEqual(state(), before, "a file mode");
+    fs.chmodSync(path.join(repo, "a.txt"), 0o644);
+  }
 
   git(repo, "add", "a.txt");
   assert.notEqual(state()[2], before[2], "a staged file");
