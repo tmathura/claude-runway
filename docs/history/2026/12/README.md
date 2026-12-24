@@ -14,5 +14,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-24: [#62 Print short test output in the ticket workflow](ticket-062.md). Commit `aa3f702`, PR #99, merged, not a release.
 - 2026-12-24: [#63 Keep the spec review page out of what the local reviewers read](ticket-063.md). Commit `1379da5`, PR #102, merged, not a release.
 - 2026-12-24: [#96 Build the spec review page once, just before each push](ticket-096.md). Commit `926d48d`, PR #104, merged, not a release.
+- 2026-12-24: [#64 Add the after-compaction hook and the 400k compaction window to shared settings](ticket-064.md). Commit `a41f29b`, PR #106, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

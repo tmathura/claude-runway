@@ -18,7 +18,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
-- [#64 Add the after-compaction hook and the 400k compaction window to shared settings](github/2026/12/issue-064.md) (`enhancement`)
 - [#65 Split the workflow reference into files read at the step that needs them](github/2026/12/issue-065.md) (`enhancement`)
 - [#66 Split workflow-manual into step files read at the step that needs them](github/2026/12/issue-066.md) (`enhancement`)
 - [#67 Keep the reviewers in one list, with one file per reviewer](github/2026/12/issue-067.md) (`enhancement`)
