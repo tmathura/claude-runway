@@ -17,7 +17,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), open
 - [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), open
 - [Issue #61: End a review loop when no finding changes a requirement or a contract](issue-061.md), closed
-- [Issue #62: Print short test output in the ticket workflow](issue-062.md), open
+- [Issue #62: Print short test output in the ticket workflow](issue-062.md), closed
 - [Issue #63: Keep the spec review page out of what the local reviewers read](issue-063.md), open
 - [Issue #64: Add the after-compaction hook and the 400k compaction window to shared settings](issue-064.md), open
 - [Issue #65: Split the workflow reference into files read at the step that needs them](issue-065.md), open
@@ -62,3 +62,4 @@ Built by `npm run history`. Do not edit.
 - [PR #56: [#50] Resume a history export after a summary](pull-056.md), merged
 - [PR #94: [#93] Pause the macOS job in CI](pull-094.md), merged
 - [PR #97: [#61] End a review loop when no finding changes a requirement or a contract](pull-097.md), merged
+- [PR #99: [#62] Print short test output in the ticket workflow](pull-099.md), merged
