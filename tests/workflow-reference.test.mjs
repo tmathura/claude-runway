@@ -198,12 +198,12 @@ test("the subagent rules cover a question, a failure, and a wrong, late or lost 
     "A report that fails this check does not count: stop and ask.",
     "The call runs in the background. Start a background timer with it: `exec sleep 7200` for an implementation or a fix, `exec sleep 1800` for all other work.",
     "stop the subagent with `TaskStop` and its task id",
-    "start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.",
     "An error in the output is a failed check",
     "An answer that stops the work starts no call.",
     "After `/speckit-bug-test`, only the line of `test.md` may differ.",
-    "**A lost report** (after a summary, for example) does not count. Send the subagent no message",
-    "When it was stopped, or you cannot tell how it ended, it is a late report.",
+    "only a check of findings or `/speckit-analyze` starts once more, after the state check passes. For any other work, stop and ask.",
+    "a subagent can still run: wait for it",
+    "After an implementation or a fix, or when you cannot tell how the subagent ended, stop and ask.",
     "do the state check, and only when it passes do the work again",
     "When the state from before the call is lost too, stop and ask."
   ]) {
@@ -246,9 +246,11 @@ test("the state check of a subagent shows each kind of change", { skip: noShell 
   git(repo, "restore", "b.txt");
   assert.deepEqual(state(), before);
   if (process.platform !== "win32") {
-    fs.chmodSync(path.join(repo, "a.txt"), 0o755);
-    assert.notDeepEqual(state(), before, "a file mode");
-    fs.chmodSync(path.join(repo, "a.txt"), 0o644);
+    for (const name of ["a.txt", "b.txt", "new file.txt"]) {
+      fs.chmodSync(path.join(repo, name), 0o755);
+      assert.notDeepEqual(state(), before, `the mode of ${name}`);
+      fs.chmodSync(path.join(repo, name), 0o644);
+    }
   }
 
   git(repo, "add", "a.txt");

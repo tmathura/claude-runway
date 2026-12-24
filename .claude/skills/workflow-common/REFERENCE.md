@@ -198,8 +198,7 @@ it. An error in the output is a failed check:
 
 ```bash
 git rev-parse HEAD; git branch --show-current; git write-tree   # the commit, the branch, the staged files
-git -c core.quotePath=false ls-files -mo --exclude-standard | while IFS= read -r f; do echo "$([ -e "$f" ] && git hash-object -- "$f" || echo gone) $f"; done   # each other changed file
-git diff --summary   # file modes
+git -c core.quotePath=false ls-files -mo --exclude-standard | while IFS= read -r f; do echo "$([ -e "$f" ] && git hash-object -- "$f" || echo gone)$([ -x "$f" ] && echo ' x') $f"; done   # each other changed file, with an x when it can run
 ```
 
 - The first three lines must be the same. The other lines must be the same too after the commands, a check of
@@ -219,13 +218,15 @@ holds the answer. An answer that stops the work starts no call.
 **A late report.** The call runs in the background. Start a background timer with it: `exec sleep 7200` for an
 implementation or a fix, `exec sleep 1800` for all other work. Stop the timer when the call ends. When the
 timer ends first, stop the subagent with `TaskStop` and its task id. A process that it started can still run.
-So start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.
+So only a check of findings or `/speckit-analyze` starts once more, after the state check passes. For any
+other work, stop and ask.
 
-**A lost report** (after a summary, for example) does not count. Send the subagent no message, because that
-starts it again. While it still runs, wait for it: its timer runs too. When it was stopped, or you cannot tell
-how it ended, it is a late report. When it ended by itself after an implementation or a fix, stop and ask. For
-all other work, do the state check, and only when it passes do the work again, a page from step 1 of "To build
-the page". When the state from before the call is lost too, stop and ask.
+**A lost report.** After a summary, a subagent can still run: wait for it, because its timer runs too, and
+check its report as any other. When it ended and its report is gone, the work does not count. Send it no
+message, because that starts it again. After an implementation or a fix, or when you cannot tell how the
+subagent ended, stop and ask. For all other work, do the state check, and only when it passes do the work
+again, a page from step 1 of "To build the page". When the state from before the call is lost too, stop and
+ask.
 
 ## Spec Kit
 
