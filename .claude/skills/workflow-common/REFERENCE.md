@@ -22,6 +22,14 @@ it, in `.claude/skills/workflow-common/`:
 | `EXPORT-RECOVERY.md` | "Resume after a summary", "A failed export", "The rare cases of the record" | Only when an export record is open after a summary or has `merged find:`, an export failed, or `$WT_ROOT/history-hold.md` exists |
 | `SENSITIVE-TEXT.md` | "Sensitive text" | `workflow-commit` and `workflow-pr`, before each commit and each PR body; `EXPORT.md` step 3 |
 
+Two more files hold steps of `workflow-manual`. They are next to its `SKILL.md`, in
+`.claude/skills/workflow-manual/`:
+
+- `resume.md` holds "Resume". Read it for a ticket that has a branch, before you enter its worktree.
+- `pr-and-merge.md` holds "Step 8. Push and PR", "Step 8b. PR review loop" and "Step 9. Merge". Read
+  it before the first of these steps that the run does; at `EXPORT.md` step 11; and in
+  `workflow-auto` for a merged ticket whose Step 9 is not finished.
+
 - **Read a file once, at its step.** Read it again only after a summary of the conversation, a pull
   or a merge of `origin/main`, or a change of checkout (entering or leaving a worktree), and only
   when the next step needs it. Take it from the checkout you now work in. This holds for this file
