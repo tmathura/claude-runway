@@ -257,11 +257,12 @@ step 6 of the PR review loop. A commit or a review round alone does not build th
 `<folder>` is the ticket's own planning folder, the one in the issue's `Spec:` or `Bug notes:` line (a
 spec folder `.specify/specs/NNN-<name>` or a bug folder `.specify/bugs/NNN-<slug>`), without the `/` at
 its end. Do nothing when the issue has no such line, on an export branch, and for the folder of a merged
-ticket, which is history. Otherwise, first put every other change in the folder in a commit, so that the
-page's snapshot is that commit, not `-wip`. Then take the first case that fits:
+ticket, which is history. Otherwise, first put every change of the folder's Markdown in a commit, so that
+the page's snapshot is that commit, not `-wip`. Then take the first case that fits:
 
-- **A `review.html` without the skill's marker** (Step 1 of `spec-review-page`) was written by hand:
-  leave it alone.
+- **A page that was written by hand:** leave it alone. Look at each copy that exists: the file, its
+  staged copy (`git show ':<folder>/review.html'`) and its copy in `HEAD`. The page was written by hand
+  when one of them has no marker of the skill (Step 1 of `spec-review-page`).
 - **No `review.html`,** or one with a change that is not committed (a page step that was cut off):
   build it.
 - **A current page:** do nothing. The page is current when this command ends with exit 0. It compares
