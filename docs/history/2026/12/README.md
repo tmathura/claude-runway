@@ -16,5 +16,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-24: [#96 Build the spec review page once, just before each push](ticket-096.md). Commit `926d48d`, PR #104, merged, not a release.
 - 2026-12-24: [#64 Add the after-compaction hook and the 400k compaction window to shared settings](ticket-064.md). Commit `a41f29b`, PR #106, merged, not a release.
 - 2026-12-24: [#65 Split the workflow reference into files read at the step that needs them](ticket-065.md). Commit `d2d33bc`, PR #108, merged, not a release.
+- 2026-12-24: [#66 Split workflow-manual into step files read at the step that needs them](ticket-066.md). Commit `eb39f66`, PR #110, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
