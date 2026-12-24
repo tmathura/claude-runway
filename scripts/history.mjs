@@ -103,21 +103,23 @@ export const PATTERNS = [
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[]|\[(?!removed:)){6,}[^\s"'`<>${}[\]()|,;])/gi
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,}[^\s"'`<>${}[\]()|,;])/gi
   },
   // Only with the header name: in prose and in code, `bearer` is a plain word.
   {
     kind: "bearer token",
     group: "secret",
-    re: /(?<![A-Za-z0-9])authorization["']?\]?[ \t]*[:=][ \t]*["']?bearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi
+    re: /(?<![A-Za-z0-9])authorization[ \t"'`*\\[\]]{0,20}[:=,][ \t"'`*\\[\]]{0,20}bearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi
   },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
     kind: "home folder path",
     group: "private",
-    // A separator is doubled in JSON text, and doubled again in JSON inside JSON.
-    re: /(?<![\w.])(?:[A-Za-z]:[\\/]{1,4}|[\\/]{1,4}[a-z][\\/]{1,4}|[\\/]{1,4})(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
+    // A separator is doubled in JSON text, and doubled again in JSON inside JSON. So a path does
+    // not start at the second of two backslashes: that is the middle of a path, as in
+    // "src\\home\\Button.tsx".
+    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:[\\/]{1,4}[a-z])?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
   }
 ];
 
@@ -141,10 +143,15 @@ const TEMPLATE = new RegExp(
     /^(?:\$\{[\w.:]+\}|\$\([^()]*\)|\$?\{\{[^{}]*\}\}|\{[\w.]+\}|\$(?:env:)?[a-z_]\w*)[.,:!?)\]}*]*/.source,
   "i"
 );
+// `{...}` and `$name` can also hold a key: a long word with a small letter, a capital and a digit.
+const KEY_AS_TEMPLATE = /^[{$](?=\w{12})(?=\w*[a-z])(?=\w*[A-Z])\w*\d/;
 // True when nothing but `end` follows the template. A value with more text is still a find.
-const isTemplate = (text, end = /^$/) => {
+// `parts` is the text around the markers of this script. The `x` that stands for a marker must
+// not count as the small letter of a key.
+const isTemplate = (parts, end = /^$/) => {
+  const text = parts.join("x");
   const rest = text.replace(TEMPLATE, "");
-  return rest !== text && end.test(rest);
+  return rest !== text && end.test(rest) && !KEY_AS_TEMPLATE.test(parts.join(""));
 };
 
 // `from` is the text from the start of the value on.
@@ -155,8 +162,7 @@ function allowed(kind, value, from) {
     const start = value.indexOf("=") + 1;
     return (
       /^[${[]/.test(value.slice(start)) &&
-      (isTemplate(value.slice(start)) ||
-        isTemplate(from.slice(start).split("\n", 1)[0].split(OWN_MARKER).join("x"), /^(?:$|[;\s"'`<>])/))
+      isTemplate(from.slice(start).split("\n", 1)[0].split(OWN_MARKER), /^(?:$|[;\s"'`<>])/)
     );
   }
   if (kind === "cookie") {
@@ -196,11 +202,18 @@ function allowed(kind, value, from) {
     const match = /(\s*)([=:])\s*(["']?)/.exec(value);
     // The parts around the markers of this script: a check of text that it cleaned must pass.
     const parts = value.slice(match.index + match[0].length).replace(/["']$/, "").split(OWN_MARKER);
-    if (parts.join("").length < 8 || isTemplate(parts.join("x"))) {
+    if (parts.join("").length < 8 || isTemplate(parts)) {
       return true;
     }
-    const keyLike = parts.some((part) => part.split(/\s+/).some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word)));
-    const config = match[2] === "=" && (match[3] !== "" || match[1] === "");
+    // A sentence can hold a date or a file name, so its words have a stricter rule. The `~` keeps
+    // the rest of a word that was replaced in part from passing as a whole word.
+    const spaced = /\s/.test(parts.join(""));
+    const words = spaced ? parts.join("~").split(/\s+/) : parts;
+    const long = spaced ? /^[\w+/=-]{12,}[.,:;!?)]*$/ : /^.{12,}$/;
+    const keyLike = words.some((word) => long.test(word) && /\d/.test(word) && /[A-Za-z]/.test(word));
+    // Other `_token` names are common in code: `next_token=page.next_token`.
+    const generic = /^(?!(?:access|auth|bearer)_)[a-z0-9]+_token/i.test(value);
+    const config = !generic && match[2] === "=" && (match[3] !== "" || match[1] === "");
     return !config && !keyLike;
   }
   return false;
@@ -218,11 +231,14 @@ export function findSensitive(text, terms = []) {
     let match;
     while ((match = search.exec(text)) !== null) {
       const value = trim ? trim(match[0]) : match[0];
-      if (!allowed(kind, value, text.slice(match.index))) {
+      const pass = allowed(kind, value, text.slice(match.index));
+      if (!pass) {
         finds.push({ kind, group, index: match.index, value });
       }
-      // A quoted value can hold another key, also one that goes on after its closing quote.
-      if (kind === "password or key value") {
+      // A quoted value can hold another key, also one that goes on after its closing quote. So can
+      // a value that passed. Any other value is replaced whole: a second look at each key name in
+      // it would take very long on a long line.
+      if (kind === "password or key value" && (pass || /^[^=:]*[=:]\s*["']/.test(value))) {
         search.lastIndex = match.index + 1;
       }
     }

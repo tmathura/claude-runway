@@ -2201,16 +2201,30 @@ test("a key name with a part before it, a quoted value with spaces and other wid
     ["connection string", `${PWD}ab$cd{ef}gh`],
     ["connection string", `${PWD}$ab-cd-ef-gh`],
     ["connection string", `${PWD}\${NAME}-and-more`],
+    ["connection string", `${PWD}{${VALUE}}`],
+    ["connection string", `${PWD}$ecretPass123`],
+    [KEY_KIND, `${PASS}="$ecretPass123"`],
+    [KEY_KIND, `${PASS}="{${VALUE}}"`],
+    [KEY_KIND, `${SECRET}: "it is ${VALUE}, for now"`],
     ["bearer token", `${AUTH}: ${BEARER}${VALUE}`],
     ["bearer token", `${AUTH.toUpperCase()}: ${BEARER.toUpperCase()}${VALUE}==`],
     ["bearer token", `${AUTH}": "${BEARER}${VALUE}`, '"'],
     ["bearer token", `${AUTH.toLowerCase()} = '${BEARER.toLowerCase()}${VALUE}`],
+    ["bearer token", `${AUTH}\\": \\"${BEARER}${VALUE}`, '\\"'], // JSON inside JSON
+    ["bearer token", `${AUTH}", "${BEARER}${VALUE}`, 'h.set("'],
+    ["bearer token", `${AUTH}":["${BEARER}${VALUE}`, '{"'],
+    ["bearer token", `${AUTH}:** ${BEARER}${VALUE}`, "**"],
+    ["bearer token", `${AUTH}\`: \`${BEARER}${VALUE}`, "`"],
     ["bearer token", `${AUTH}: ${BEARER}${"ABCD".repeat(5)}`],
     ["bearer token", `${AUTH}: ${BEARER}${"ABCD_".repeat(5)}`],
     ["home folder path", home("\\\\")],
     ["home folder path", home("\\\\\\\\")],
     ["home folder path", home("//")],
     ["home folder path", ["", "home", "janedoe"].join("//")],
+    ["home folder path", ["", "home", "janedoe"].join("\\\\")],
+    ["home folder path", ["//", "home", "janedoe"].join("/"), "file:"],
+    ["home folder path", ["", "home", "janedoe"].join("/"), "foo/"],
+    ["home folder path", ["", "home", "janedoe"].join("/"), "x\\"],
     ["email address", ["jane.doe", "github.com"].join("@")]
   ];
   for (const [kind, text, prefix = ""] of cases) {
@@ -2238,6 +2252,15 @@ test("templates, placeholders, prose and GitHub's own addresses are no find", ()
     `${PASS} = "short"`,
     `the ${SECRET}: "removing the text" does not make it safe`,
     `const next_token = parser.read(input, 0);`,
+    "list(next_token=resp.next_token)",
+    "pad_token=tokenizer.eos_token",
+    "csrf_token=get_csrf_token()",
+    `the ${SECRET}: "was rotated on 2026-11-15T10:00:00Z by the owner"`,
+    `"${SECRET}": "see tests/history-2026.test.mjs for it"`,
+    `${PWD}\${databasePassword1};`,
+    `${PWD}$env:databasePassword1;`,
+    `${AUTH}:\n${BEARER}${VALUE}`,
+    ["src", "home", "Button.tsx"].join("\\\\"),
     `${AUTH}: ${BEARER}YOUR_ACCESS_TOKEN`,
     `${AUTH}: ${BEARER}PUT_YOUR_KEY_HERE`,
     `${AUTH}: ${BEARER}\${ACCESS_TOKEN_OF_IT}`,
@@ -2250,6 +2273,15 @@ test("templates, placeholders, prose and GitHub's own addresses are no find", ()
   }
   // Only the exact names are GitHub's own.
   assert.deepEqual(kindsOf(["my-noreply", "github.com"].join("@")), ["email address"]);
+});
+
+test("an unquoted key value ends at a semicolon, and a template with text after its marker is a find", () => {
+  const server = `Server=example.org;${PASS}=`;
+  assert.equal(redacted(`${server}abcdefgh;Database=app`), "Server=example.org;[removed: connection string];Database=app");
+  assert.equal(redacted(`${API_KEY}=abcdefgh;Database=app`), `[removed: ${KEY_KIND}];Database=app`);
+  const template = `${PWD}\${CONFIG_NAME}[removed: private term]`;
+  assert.deepEqual(kindsOf(`${template}literal987654`), ["connection string"]);
+  assert.deepEqual(kindsOf(`${PWD}\${CONFIG_[removed: private term]};Port=1`), []);
 });
 
 test("a value does not hide another key in it", () => {
@@ -2279,7 +2311,7 @@ test("the markers of the script are no find, for a listed word or as a value", (
   assert.deepEqual(kindsOf(`${PASS} = "[removed: not a kind]"`), [KEY_KIND]);
   assert.equal(redacted(`${API_KEY}=${VALUE}[removed: private term]`), `[removed: ${KEY_KIND}][removed: private term]`);
   // A listed word in a template or a placeholder: the cleaned text is still one.
-  for (const text of [`${PASS} = "\${DB_ACME_NAME}"`, `${PASS} = "[your acme value]"`, `${PWD}\${PROD_DB_ACME};`, `${PWD}{the_acme_value}`, `${PWD}$PROD_ACME_DB`]) {
+  for (const text of [`${PASS} = "\${DB_ACME_NAME}"`, `${PASS} = "[your acme value]"`, `${PWD}\${PROD_DB_ACME};`, `${PWD}{the_acme_value}`, `${PWD}$PROD_ACME_DB`, `${PWD}{ACME_DATABASE_123}`, `${SECRET}: "see www.acme.com/page-2026-11-15 for it"`]) {
     const cleaned = redacted(text, ["acme"]);
     assert.ok(cleaned.includes("[removed: private term]"), cleaned);
     assert.deepEqual(findSensitive(cleaned, ["acme"]), [], cleaned);
@@ -2290,9 +2322,14 @@ test("a long line is checked in little time", () => {
   const long = (part) => part.repeat(Math.ceil(50_000 / part.length));
   const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
   lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
-  const start = performance.now();
-  lines.forEach((line) => findSensitive(line, ["home"]));
-  assert.ok(performance.now() - start < 5000);
+  lines.push(`${PASS}=`.repeat(29_000));
+  const dir = makeTempDir();
+  const file = path.join(dir, "file.txt");
+  const terms = path.join(makeTempDir(), "terms.txt");
+  fs.writeFileSync(file, lines.join("\n"));
+  fs.writeFileSync(terms, "home\n");
+  // A scan that is stopped at the time limit has no exit code.
+  assert.equal(run(process.execPath, [SCRIPT, "scan", "--terms", terms, file], { cwd: dir, timeout: 5000 }).status, 1);
 });
 
 // Bytes that are no UTF-8 and no UTF-16 with its mark.
