@@ -49,7 +49,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #91: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-091.md), open
 - [Issue #92: Post each plan review round as a comment on the issue](issue-092.md), open
 - [Issue #93: Pause the macOS job in CI](issue-093.md), closed
-- [Issue #96: Build the spec review page once, just before each push](issue-096.md), open
+- [Issue #96: Build the spec review page once, just before each push](issue-096.md), closed
 - [Issue #101: Skip a rate-limited CodeRabbit in the review poll](issue-101.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
@@ -65,3 +65,4 @@ Built by `npm run history`. Do not edit.
 - [PR #97: [#61] End a review loop when no finding changes a requirement or a contract](pull-097.md), merged
 - [PR #99: [#62] Print short test output in the ticket workflow](pull-099.md), merged
 - [PR #102: [#63] Keep the spec review page out of the local reviews](pull-102.md), merged
+- [PR #104: [#96] Build the spec review page once, just before each push](pull-104.md), merged
