@@ -436,9 +436,10 @@ after an answer of the owner:
   only when its `reviewed head:` is the parent of that commit. Then skip the rounds of
   `workflow-manual` Step 7, build or refresh the spec review page if that is still to do, and go on
   with the first step after Step 7 that is not done. A new loop starts all the same when a merge
-  commit or a new Step 4 change came after that commit, also a change that is not committed. With an
-  open PR, changes that are not committed belong to the PR review loop and start no new loop. An
-  empty commit with one parent, a commit of the spec review page and the commits of the PR review
+  commit or a new Step 4 change came after that commit, also a change that is not committed. Only
+  fixes of the PR review loop that are not committed start none: go on in that loop. When it is not
+  clear what a change is for, or a merge is in progress, it is a new Step 4 change. An empty commit
+  with one parent, a commit of the spec review page and the commits of the PR review
   loop start no new loop;
 - PR review loop, the first case that fits:
   1. The PR body has a `head moved:` or `not applied:` line, or there are changes that are not
