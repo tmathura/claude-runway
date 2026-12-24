@@ -141,8 +141,11 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   the plan review has ended: do not run it again. With no such line and no commit on the branch, run
   it until it ends.
 - Before you write code, say in a few lines which files you will change and why.
+- The code and its tests are written in an `opus` subagent ("Subagents" in REFERENCE.md), with the plan in
+  its prompt. The main session writes the spec, doc and rule text, decides the scope and checks the diff.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
-- With bug triage, run `/speckit-bug-fix slug=NNN-<slug>`, then handle its result (`BUG-TRIAGE.md`).
+- With bug triage, run `/speckit-bug-fix slug=NNN-<slug>` in an `opus` subagent, then handle its result
+  (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it again, but follow "A later fix" there.
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do the sweep in
   the repo's `docs/development.md` ("Keeping the spec current") before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
@@ -160,13 +163,14 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 
 ## Step 5. Test
 
-Run the commands from "Commands" in REFERENCE.md. If none are set, say "No build, format or test
-commands are configured" and go on.
+Run the commands from "Commands" in REFERENCE.md in one `sonnet` subagent ("Subagents" there). If none are
+set, say "No build, format or test commands are configured" and go on.
 
-With bug triage, then run `/speckit-bug-test slug=NNN-<slug>` and handle its result
-(`BUG-TRIAGE.md`).
+With bug triage, then run `/speckit-bug-test slug=NNN-<slug>` in a `sonnet` subagent and handle its
+result (`BUG-TRIAGE.md`).
 
-If something fails, decide which kind of failure it is **before you touch a test**:
+If something fails, the subagent returns it and changes nothing but the report of its bug skill. The main
+session decides which kind of failure it is **before anyone touches a test**:
 
 - **The code is wrong:** fix it, go back to Step 4, and test again. Ask after 3 failed attempts.
 - **The test is wrong:** stop and ask before you change it, unless the issue names that test as
@@ -177,8 +181,8 @@ Never hide a timing problem with a sleep or a retry in a test.
 
 ## Step 6. Commit
 
-Invoke `workflow-commit` with a one-line description of the diff and the list of files this
-ticket changed. With bug triage, the list includes the Markdown files of `.specify/bugs/NNN-<slug>/`,
+The main session commits, never a subagent ("Subagents" in REFERENCE.md). Invoke `workflow-commit` with
+a one-line description of the diff and the list of files this ticket changed. With bug triage, the list includes the Markdown files of `.specify/bugs/NNN-<slug>/`,
 the path in the issue's `Bug notes:` line. List a planning folder's files by name, not the folder,
 so a `review.html` or a leftover build file is not swept in; the page gets its own commit in Step 8.
 
@@ -195,8 +199,8 @@ requirement or contract change" in `REVIEW-LOOP.md`).
    page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`).
 2. Report the checks that ran and the findings, with `path:lines` and their source, or "No
    deviations found".
-3. Check the findings of all of them together (REFERENCE.md "Checking review findings"). Fix the
-   confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a round that
+3. Check the findings of all of them together (REFERENCE.md "Checking review findings" says which part a
+   `sonnet` subagent does). Fix the confirmed ones by the rules of Step 4, code in an `opus` subagent, and run Step 5 again. With bug triage, a round that
    changed the fix also updates `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions
    (`REVIEW-LOOP.md` "Local review loop"), because the result goes in the record. Commit
    with `workflow-commit`, the description

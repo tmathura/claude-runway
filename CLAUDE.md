@@ -76,3 +76,5 @@ docs/decisions/                   decision records, one file each
 | Validate the mod | `claude plugin validate plugins/runway` |
 | Test the hooks | `claude plugin test plugins/runway` |
 | Try the mod | `claude --plugin-dir plugins/runway` |
+
+A check that a subagent ran counts only by the exit code and the output in its report.

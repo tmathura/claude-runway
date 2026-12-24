@@ -4,6 +4,8 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { git, initGitRepo, makeTempDir, run } from "./helpers.mjs";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = path.join(ROOT, ".claude", "skills");
 const COMMON = path.join(SKILLS, "workflow-common");
@@ -145,5 +147,127 @@ test("each pointer in and to a step file of workflow-manual finds its target", (
   assert.match(
     flat(read(path.join(MANUAL, "resume.md"))),
     /Step 8, 8b or 9, first read .* `pr-and-merge\.md` of the ticket's worktree or, when that worktree is from before the split, in its own `SKILL\.md`/
+  );
+});
+
+const subagents = read(path.join(COMMON, "REFERENCE.md")).split("\n## Subagents\n")[1].split("\n## ")[0];
+
+test("the subagent table gives each kind of work its model", () => {
+  const models = subagents.split("\n").filter((line) => /^\| .* `\w+` \|$/.test(line)).map((line) => line.split("|").slice(1, 3).map((cell) => cell.trim()));
+  assert.deepEqual(models, [
+    ["Implementation with its tests, `/speckit-bug-fix`, a round's fix to code", "`opus`"],
+    ["`/speckit-analyze`", "`opus`"],
+    ['The rows of "Commands" in one call, and `/speckit-bug-test`', "`sonnet`"],
+    ["The first check of a round's findings, in one call", "`sonnet`"],
+    ["The spec review page", "`sonnet`"]
+  ]);
+});
+
+test("each place in the workflow skills that starts a subagent names its model", () => {
+  const starts = {};
+  for (const folder of ["auto", "branch", "commit", "common", "manual", "pr", "ticket"].map((name) => path.join(SKILLS, `workflow-${name}`))) {
+    for (const name of fs.readdirSync(folder, { recursive: true }).filter((file) => file.endsWith(".md"))) {
+      const text = flat(read(path.join(folder, name)));
+      assert.equal(text.includes("haiku"), name === "REFERENCE.md", name);
+      for (const [start, words] of text.matchAll(/\bin (?:an?|one) ([^.;:]*?)\bsubagents?\b/g)) {
+        assert.match(words, /^`(?:opus|sonnet)` $/, `${name}: ${start}`);
+        (starts[name] ??= []).push(words.trim());
+      }
+    }
+  }
+  assert.deepEqual(starts["BUG-TRIAGE.md"], ["`opus`", "`sonnet`", "`opus`"]);
+  assert.deepEqual(starts["PR-REVIEW-LOOP.md"], ["`opus`", "`sonnet`"]);
+  assert.deepEqual(starts["EXPORT.md"], ["`sonnet`"]);
+  assert.deepEqual(starts["pr-and-merge.md"], ["`sonnet`"]);
+  assert.deepEqual(starts["SKILL.md"], ["`opus`", "`opus`", "`sonnet`", "`sonnet`", "`opus`"]);
+  assert.deepEqual(starts["REFERENCE.md"], ["`sonnet`", "`opus`", "`sonnet`", "`sonnet`"]);
+});
+
+test("Steps 4 to 8b of workflow-manual use the subagent rules", () => {
+  const steps = [...read(path.join(MANUAL, "SKILL.md")).split("\n## "), ...read(path.join(MANUAL, "pr-and-merge.md")).split("\n## ")];
+  for (const step of ["Step 4.", "Step 5.", "Step 6.", "Step 7.", "Step 8.", "Step 8b."]) {
+    assert.match(steps.find((text) => text.startsWith(step) && !text.startsWith("Steps")), /subagent/i, step);
+  }
+});
+
+test("the subagent rules cover a question, a failure, and a wrong, late or lost report", () => {
+  const text = flat(subagents);
+  for (const part of [
+    "Do not commit, stage, push, write to GitHub, ask the owner, decide a gate or the scope, or start a subagent.",
+    "a command or a test fails, stop, change nothing more, and return the question or the failure",
+    "A report that fails this check does not count: stop and ask.",
+    "The call runs in the background. Start a background timer with it: `exec sleep 7200` for an implementation or a fix, `exec sleep 1800` for all other work.",
+    "stop the subagent with `TaskStop` and its task id",
+    "An error in the output is a failed check",
+    "An answer that stops the work starts no call.",
+    "After `/speckit-bug-test`, only the line of `test.md` may differ.",
+    "only a check of findings or `/speckit-analyze` starts once more, after the state check passes. For any other work, stop and ask.",
+    "a subagent can still run: wait for it",
+    "A stopped subagent is a late one, as above.",
+    "After an implementation or a fix, or when you cannot tell how the subagent ended, stop and ask.",
+    "do the state check, and only when it passes do the work again",
+    "When the state from before the call is lost too, stop and ask."
+  ]) {
+    assert.ok(text.includes(part), `missing: ${part}`);
+  }
+});
+
+// Git Bash on Windows has sh too. A machine without it still runs the other tests; CI must run this one.
+const noShell = run("sh", ["-c", "exit 0"]).error?.code === "ENOENT" && !process.env.CI;
+
+test("the state check of a subagent shows each kind of change", { skip: noShell && "no sh" }, () => {
+  const command = subagents.split("```bash\n")[1].split("\n```")[0];
+  const repo = makeTempDir();
+  initGitRepo(repo);
+  git(repo, "config", "core.autocrlf", "false");
+  const write = (name, text) => fs.writeFileSync(path.join(repo, name), text);
+  const state = () => {
+    const result = run("sh", ["-c", command], { cwd: repo });
+    assert.equal(result.stderr, "");
+    return result.stdout.trimEnd().split("\n");
+  };
+  write("a.txt", "a\n");
+  write("b.txt", "b\n");
+  git(repo, "add", "a.txt", "b.txt");
+  git(repo, "commit", "-m", "start");
+  write("a.txt", "edited\n");
+  write("new file.txt", "new\n");
+  const before = state();
+  assert.deepEqual(before.slice(3).map((line) => line.replace(/^\w+ /, "")).toSorted(), ["a.txt", "new file.txt"]);
+  assert.deepEqual(state(), before);
+
+  write("a.txt", "a\n");
+  assert.deepEqual(state().slice(3).map((line) => line.replace(/^\w+ /, "")), ["new file.txt"], "a reverted edit");
+  write("a.txt", "edited\n");
+  fs.renameSync(path.join(repo, "new file.txt"), path.join(repo, "other.txt"));
+  assert.notDeepEqual(state(), before, "a renamed file");
+  fs.renameSync(path.join(repo, "other.txt"), path.join(repo, "new file.txt"));
+  fs.rmSync(path.join(repo, "b.txt"));
+  assert.ok(state().includes("gone b.txt"), "a deleted file");
+  git(repo, "restore", "b.txt");
+  assert.deepEqual(state(), before);
+  if (process.platform !== "win32") {
+    for (const name of ["a.txt", "b.txt", "new file.txt"]) {
+      fs.chmodSync(path.join(repo, name), 0o755);
+      assert.notDeepEqual(state(), before, `the mode of ${name}`);
+      fs.chmodSync(path.join(repo, name), 0o644);
+    }
+  }
+
+  git(repo, "add", "a.txt");
+  assert.notEqual(state()[2], before[2], "a staged file");
+  git(repo, "commit", "-m", "more");
+  assert.notEqual(state()[0], before[0], "a commit");
+  fs.rmSync(repo, { recursive: true, force: true });
+});
+
+test("an export marks a running test in its record, and the recovery reads the mark", () => {
+  const steps = flat(read(path.join(COMMON, "EXPORT.md")));
+  assert.match(steps, /5\. \*\*Test\.\*\* Write `testing: yes` in the record\. .* take the line out when its report passes\. When one of these two writes fails, the export failed\./);
+  assert.match(steps, /9\. \*\*Run the PR review loop\*\* .* Where the loop runs the commands, do step 5 above/);
+  assert.match(steps, /11\. \*\*Merge\*\* .* Then do step 5, commit with/);
+  assert.match(
+    flat(read(path.join(COMMON, "EXPORT-RECOVERY.md"))),
+    /has `testing: yes` and no `failed:`, handle the report .* write `failed:` with that reason\. When one of these writes fails, stop the resume/
   );
 });

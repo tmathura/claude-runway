@@ -58,7 +58,7 @@ test("the after-compaction hook has its five points", () => {
     ],
     ["<scratchpad>/workflow-auto-report.md", "<scratchpad>/export-<n>.md", "An open record goes on by", "Step 9 point 8 of workflow-manual, in the file that point 2 gives for Step 9"],
     ["spec.md and tasks.md, or assessment.md and fix.md", '"Spec:" or "Bug notes:"'],
-    ["\"Wait and recover\" in the file of a local reviewer: read its job, do not start the review again", "only when it ran after this compaction, or when the summary quotes its output", "the release run record is the proof"]
+    ["\"Wait and recover\" in the file of a local reviewer: read its job, do not start the review again", "only when it ran after this compaction, or when the summary quotes its output", "counts only by the exit code and the output in its report", "the release run record is the proof"]
   ].entries()) {
     for (const part of parts) {
       assert.ok(points[index].includes(part), `point ${index + 1}: missing: ${part}`);
@@ -112,6 +112,10 @@ test("the after-compaction hook prints its text from the root and from a subfold
 test("workflow-auto overwrites test.md in a run that the hook asks for", () => {
   const row = read(".claude/skills/workflow-auto/SKILL.md").split("\n").find((line) => line.startsWith("| Bug triage asks to overwrite"));
   assert.match(row, /the after-compaction hook asks for .*\| Yes \|$/);
+});
+
+test("CLAUDE.md says when a check of a subagent counts", () => {
+  assert.ok(flat(read("CLAUDE.md")).includes("A check that a subagent ran counts only by the exit code and the output in its report."));
 });
 
 test("CLAUDE.md tells a session on a ticket branch to read the planning folder", () => {
