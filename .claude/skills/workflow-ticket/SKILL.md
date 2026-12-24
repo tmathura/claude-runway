@@ -70,8 +70,8 @@ create the issue.
        "$MAIN/.specify/specs/NNN-<name>"` (for a bug: `'\.specify/bugs/<slug>([^A-Za-z0-9-]|$)'` in
        `"$MAIN/.specify/bugs/NNN-<slug>"`).
      - The new names are set. For a bug: the line `- **Slug**: NNN-<slug>` in `assessment.md`. For a spec:
-       the `**Feature Branch**` and `**Branch**` lines that held the bare name, and
-       `$MAIN/.specify/feature.json`.
+       the `**Feature Branch**` and `**Branch**` lines that held the bare name hold `NNN-<name>`, and
+       `feature_directory` in `$MAIN/.specify/feature.json` is `.specify/specs/NNN-<name>`.
    - Set the folder line in the issue. Read the current body
      (`gh issue view <n> -R tmathura/claude-runway --json body --jq .body`) into
      `<scratchpad>/issue-body.md`. If the command fails or the body is empty, stop and report: never

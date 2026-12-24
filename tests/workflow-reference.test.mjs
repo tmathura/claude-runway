@@ -333,8 +333,14 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "`code-review: skipped, every commit exempt`",
       "`docs check: skipped, every commit exempt`"
     ]],
+    ["workflow-common/REVIEW-LOOP.md", "## Local review loop", [
+      'The rules of "Background calls" (below) for a call that failed or was stopped hold for these calls too.'
+    ]],
     ["workflow-auto/SKILL.md", "\n| The plan's Constitution Check", ['marks a principle "not met" (it needs the owner\'s approval) | Not done |']],
-    ["workflow-ticket/SKILL.md", "\n3. ", ["say that `#<n>` exists, so this skill must not be run again to create it."]]
+    ["workflow-ticket/SKILL.md", "\n3. ", ["say that `#<n>` exists, so this skill must not be run again to create it."]],
+    ["workflow-ticket/SKILL.md", "- The new names are set.", [
+      "the `**Feature Branch**` and `**Branch**` lines that held the bare name hold `NNN-<name>`, and `feature_directory` in `$MAIN/.specify/feature.json` is `.specify/specs/NNN-<name>`."
+    ]]
   ]) {
     // The passage ends at the next heading, bold paragraph or list item, numbered step or table row.
     const passage = flat((read(path.join(SKILLS, file)).split(start)[1] ?? "").split(/\n(?:#+ |(?:- )?\*\*|\d+\. |\| )/)[0]);

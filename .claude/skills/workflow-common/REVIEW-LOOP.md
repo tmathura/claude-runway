@@ -9,7 +9,8 @@ told the fix that its file gives.
 - Each round, run each ready local reviewer at the same time: foreground Bash calls in one message, each
   with the longest Bash timeout (600000 ms). Give each one the same scope and focus text. (The code
   review round runs them in the background, below.) A call that reaches that limit is recovered ("Wait and
-  recover", below); the review is not started again.
+  recover", below); the review is not started again. The rules of "Background calls" (below) for a call
+  that failed or was stopped hold for these calls too.
 - If only some of them are ready, run the loop with those. If none is, skip the loop.
 - **Calls.** `<script>` is the script in the reviewer's file, as a literal path, because the worktree guard
   refuses `node "$VAR"` in a ticket worktree. Start a foreground call with `exec` too, because it can become
