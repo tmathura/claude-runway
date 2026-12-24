@@ -2167,6 +2167,256 @@ test("the build and check commands work from the command line, and an option fil
   assert.equal(cli("build", "extra").status, 2);
 });
 
+// The names and values of the samples are joined at run time, so a scan of this file finds nothing.
+const PASS = ["pass", "word"].join("");
+const API_KEY = ["api", "key"].join("_");
+const SECRET = ["sec", "ret"].join("");
+const PWD = ["Pw", "d="].join("");
+const BEARER = ["Bear", "er "].join("");
+const AUTH = ["Author", "ization"].join("");
+const VALUE = ["Zx81kq00", "aa11Bv72"].join("");
+const KEY_KIND = "password or key value";
+const kindsOf = (text, terms) => findSensitive(text, terms).map((find) => find.kind);
+const redacted = (text, terms) => redact(text, findSensitive(text, terms));
+const utf16 = (text) => Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]);
+const utf16be = (text) => utf16(text).swap16();
+
+test("a key name with a part before it, a quoted value with spaces and other wide forms are replaced whole", () => {
+  const home = (separator) => ["C:", "Users", "janedoe"].join(separator);
+  const cases = [
+    [KEY_KIND, `${API_KEY.toUpperCase()}=${VALUE}`, "MY_PROVIDER_"],
+    [KEY_KIND, `${PASS.toUpperCase()}=${VALUE}`, "DB_"],
+    [KEY_KIND, `NPM_${["TOK", "EN"].join("")}=${VALUE}`],
+    [KEY_KIND, `${["bearer", "token"].join("_")}=${VALUE}`],
+    [KEY_KIND, `${SECRET}_key = "${VALUE}"`],
+    [KEY_KIND, `${SECRET}_access_key = ${VALUE}/${VALUE}`, "aws_"],
+    [KEY_KIND, `${PASS} = "correct horse battery"`],
+    [KEY_KIND, `${PASS} = 'correct horse battery'`],
+    [KEY_KIND, `${PASS}": "my ${VALUE} here"`, '"'],
+    [KEY_KIND, `${PASS}="correct \\"horse\\" battery"`],
+    [KEY_KIND, `${PASS}="correct horse\\\\"`], // two backslashes: the quote closes the value
+    [KEY_KIND, `${API_KEY}=ab$cd,ef{gh}(i)j`],
+    [KEY_KIND, `${PASS}="\${NAME}-and-more-text"`],
+    [KEY_KIND, `${PASS}="\${NAME:-correct-horse}"`], // the default of a template can be a real value
+    ["connection string", `${PWD}ab$cd{ef}gh`],
+    ["connection string", `${PWD}$ab-cd-ef-gh`],
+    ["connection string", `${PWD}\${NAME}-and-more`],
+    ["bearer token", `${AUTH}: ${BEARER}${VALUE}`],
+    ["bearer token", `${AUTH.toUpperCase()}: ${BEARER.toUpperCase()}${VALUE}==`],
+    ["bearer token", `${AUTH}": "${BEARER}${VALUE}`, '"'],
+    ["bearer token", `${AUTH.toLowerCase()} = '${BEARER.toLowerCase()}${VALUE}`],
+    ["bearer token", `${AUTH}: ${BEARER}${"ABCD".repeat(5)}`],
+    ["bearer token", `${AUTH}: ${BEARER}${"ABCD_".repeat(5)}`],
+    ["home folder path", home("\\\\")],
+    ["home folder path", home("\\\\\\\\")],
+    ["home folder path", home("//")],
+    ["home folder path", ["", "home", "janedoe"].join("//")],
+    ["email address", ["jane.doe", "github.com"].join("@")]
+  ];
+  for (const [kind, text, prefix = ""] of cases) {
+    const cleaned = redacted(`before ${prefix}${text} after`);
+    assert.equal(cleaned, `before ${prefix}[removed: ${kind}] after`, text);
+    assert.deepEqual(findSensitive(cleaned), [], text);
+  }
+});
+
+test("a quoted value with no closing quote is read as an unquoted one", () => {
+  for (const quote of ['"', "'"]) {
+    const cut = `${PASS} = ${quote}${VALUE} and\nmore`;
+    assert.equal(redacted(cut), `[removed: ${KEY_KIND}] and\nmore`);
+    // An odd number of backslashes: the last quote is part of the value and closes nothing.
+    assert.equal(redacted(`${PASS} = ${quote}${VALUE}\\${quote}`), `[removed: ${KEY_KIND}]${quote}`);
+  }
+});
+
+test("templates, placeholders, prose and GitHub's own addresses are no find", () => {
+  const templates = ["${NAME_OF_IT}", "$NAME_OF_IT", "$(get-the-value)", "{{ the_value }}", "${{ the.value }}", "[your-value-here]"];
+  for (const text of [
+    ...[...templates, "<your value here>", "[your value here]"].map((value) => `${PASS} = "${value}"`),
+    ...[...templates, "{the_value}", "$env:NAME_OF_IT", "$(get the value)"].map((value) => `Server=x;${PWD}${value};Port=1`),
+    ...["${NAME_OF_IT}", "$NAME_OF_IT", "{the_value}"].flatMap((value) => [`Use ${PWD}${value}.`, `(${PWD}${value}), then`]),
+    `${PASS} = "short"`,
+    `the ${SECRET}: "removing the text" does not make it safe`,
+    `const next_token = parser.read(input, 0);`,
+    `${AUTH}: ${BEARER}YOUR_ACCESS_TOKEN`,
+    `${AUTH}: ${BEARER}PUT_YOUR_KEY_HERE`,
+    `${AUTH}: ${BEARER}\${ACCESS_TOKEN_OF_IT}`,
+    `the ${BEARER}${VALUE} of the message`,
+    ...["noreply", "git", "action", "actions"].map((name) => `${name}@github.com`),
+    "1+someone@users.noreply.github.com",
+    "C:\\\\Users\\\\runner\\\\work"
+  ]) {
+    assert.deepEqual(findSensitive(text), [], text);
+  }
+  // Only the exact names are GitHub's own.
+  assert.deepEqual(kindsOf(["my-noreply", "github.com"].join("@")), ["email address"]);
+});
+
+test("a value does not hide another key in it", () => {
+  const cases = [
+    // The outer value is let pass, and the inner one is a find.
+    [`${SECRET}: "use ${API_KEY}=abcdefghijkl for tests"`, `${SECRET}: "use [removed: ${KEY_KIND}] for tests"`],
+    // The outer value ends at the opening quote of the inner one.
+    [`${SECRET}="see ${API_KEY}="${VALUE}`, `[removed: ${KEY_KIND}]`],
+    [`${SECRET}: "see ${API_KEY}="${VALUE}`, `${SECRET}: "see [removed: ${KEY_KIND}]`],
+    // A second assignment after an escaped quote.
+    [`${SECRET}: "a \\" ${API_KEY}="${VALUE}" end`, `${SECRET}: "a \\" [removed: ${KEY_KIND}] end`]
+  ];
+  for (const [text, cleaned] of cases) {
+    assert.equal(redacted(text), cleaned);
+    assert.deepEqual(findSensitive(cleaned), [], cleaned);
+  }
+});
+
+test("the markers of the script are no find, for a listed word or as a value", () => {
+  const marked = "[removed: home folder path] and [left out: 1200 characters of encoded text]";
+  assert.deepEqual(findSensitive(marked, ["home", "encoded", "1200"]), []);
+  assert.equal(redacted(`home ${marked} home`, ["home"]), `[removed: private term] ${marked} [removed: private term]`);
+  assert.deepEqual(kindsOf("[removed: home town]", ["home"]), ["private term"]); // not a kind of the script
+  assert.deepEqual(kindsOf(marked, ["path] and"]), ["private term"]); // only partly in the marker
+
+  assert.deepEqual(findSensitive(`${PASS} = "a [removed: private term] b"`), []);
+  assert.deepEqual(kindsOf(`${PASS} = "[removed: not a kind]"`), [KEY_KIND]);
+  assert.equal(redacted(`${API_KEY}=${VALUE}[removed: private term]`), `[removed: ${KEY_KIND}][removed: private term]`);
+  // A listed word in a template or a placeholder: the cleaned text is still one.
+  for (const text of [`${PASS} = "\${DB_ACME_NAME}"`, `${PASS} = "[your acme value]"`, `${PWD}\${PROD_DB_ACME};`, `${PWD}{the_acme_value}`, `${PWD}$PROD_ACME_DB`]) {
+    const cleaned = redacted(text, ["acme"]);
+    assert.ok(cleaned.includes("[removed: private term]"), cleaned);
+    assert.deepEqual(findSensitive(cleaned, ["acme"]), [], cleaned);
+  }
+});
+
+test("a long line is checked in little time", () => {
+  const long = (part) => part.repeat(Math.ceil(50_000 / part.length));
+  const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
+  lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
+  const start = performance.now();
+  lines.forEach((line) => findSensitive(line, ["home"]));
+  assert.ok(performance.now() - start < 5000);
+});
+
+// Bytes that are no UTF-8 and no UTF-16 with its mark.
+const NOT_TEXT = {
+  "UTF-16 with no mark": Buffer.from("some text\n", "utf16le"),
+  "an odd byte count": Buffer.concat([utf16("some text\n"), Buffer.from([0x41])]),
+  "half a surrogate pair": utf16("some text \ud83d"),
+  "UTF-32": Buffer.from([0xff, 0xfe, 0, 0, 0x74, 0, 0, 0]),
+  "broken UTF-8": Buffer.from("caf\xe9 text\n", "latin1"),
+  "a NUL": Buffer.from("some\0text\n")
+};
+const NO_TEXT = "it is not UTF-8 or UTF-16 text; check it by hand";
+
+test("scan and its word list read UTF-16 with its mark, and other bytes give exit 2", () => {
+  const dir = makeTempDir();
+  const file = path.join(dir, "file.txt");
+  const terms = path.join(makeTempDir(), "terms.txt");
+  const scan = (...args) => run(process.execPath, [SCRIPT, "scan", ...args], { cwd: dir, timeout: 30_000 });
+  for (const encode of [utf16, utf16be]) {
+    fs.writeFileSync(file, encode(`one\ntoken ${TOKEN}\n`));
+    const found = scan(file);
+    assert.deepEqual([found.status, found.stdout.trim()], [1, `${file}:2: GitHub token`]);
+    fs.writeFileSync(file, "Only Acme.\n");
+    fs.writeFileSync(terms, encode("acme\n"));
+    assert.equal(scan("--terms", terms, file).stdout.trim(), `${file}:1: private term`);
+  }
+  for (const [name, bytes] of Object.entries(NOT_TEXT)) {
+    fs.writeFileSync(file, bytes);
+    const result = scan(file);
+    assert.equal(result.status, 2, name);
+    assert.ok(result.stderr.includes(NO_TEXT), name);
+  }
+  fs.writeFileSync(terms, NOT_TEXT["broken UTF-8"]);
+  assert.equal(scan("--terms", terms, SCRIPT).status, 2);
+});
+
+test("check reads UTF-16 with its mark, and names each file that is no text", () => {
+  const root = makeRoot();
+  assert.equal(runExport(root, ONE()).code, 0);
+  fs.mkdirSync(path.join(root, "docs/decisions"), { recursive: true });
+  const record = "docs/decisions/0001-a.md";
+  const text = `# 0001. A\n\n- Status: accepted\n- Date: 2026-11-15\n\nMail ${EMAIL}.\n`;
+  const raw = read(root, RAW_ISSUE);
+  const line = raw.split("\n").length;
+  for (const encode of [utf16, utf16be]) {
+    fs.writeFileSync(path.join(root, record), encode(text));
+    fs.writeFileSync(path.join(root, RAW_ISSUE), encode(`${raw}Mail ${EMAIL}.\n`));
+    const problems = check(root);
+    assert.ok(problems.includes(`${record}:6: email address`), problems.join("\n"));
+    assert.ok(problems.includes(`${RAW_ISSUE}:${line}: email address`), problems.join("\n"));
+  }
+  fs.writeFileSync(path.join(root, RAW_ISSUE), raw);
+  for (const [name, bytes] of Object.entries(NOT_TEXT)) {
+    fs.writeFileSync(path.join(root, record), bytes);
+    assert.ok(check(root).includes(`${record}: ${NO_TEXT}`), name);
+  }
+
+  // A broken raw copy and a broken generated page do not hide a find in a later file.
+  const bad = Buffer.from([0xe9, 0x0a]);
+  const page = "docs/history/open.md";
+  fs.writeFileSync(path.join(root, record), text);
+  fs.appendFileSync(path.join(root, RAW_ISSUE), bad);
+  fs.appendFileSync(path.join(root, page), bad);
+  const problems = check(root);
+  for (const problem of [`${RAW_ISSUE}: ${NO_TEXT}`, `${page}: ${NO_TEXT}`, `${record}:6: email address`]) {
+    assert.ok(problems.includes(problem), problems.join("\n"));
+  }
+});
+
+test("an export reads an acknowledged list in UTF-16, and one that is no text gives exit 2", () => {
+  const out = makeTempDir();
+  const acknowledged = path.join(out, "acknowledged.json");
+  const state = ONE();
+  state.pulls[0].body = `${FULL_BODY}\n\nThe token was ${TOKEN}.`;
+  const list = JSON.stringify([{ kind: "GitHub token", place: `${URL}/pull/2`, sha256: sha256(TOKEN) }]);
+  for (const encode of [utf16, utf16be]) {
+    fs.writeFileSync(acknowledged, encode(list));
+    assert.equal(runExport(makeRoot(), state, { acknowledged }).code, 0);
+  }
+  fs.writeFileSync(acknowledged, Buffer.from(list, "utf16le"));
+  const refused = runExport(makeRoot(), state, { acknowledged });
+  assert.equal(refused.code, 2);
+  assert.ok(refused.log.includes(NO_TEXT), refused.log);
+});
+
+test("a kept copy that is no text stops the export, and a secret in it or in a later copy still gives exit 4", () => {
+  const root = makeRoot();
+  const state = { issues: [issue(1), issue(5), issue(6)], pulls: [pull(2)] };
+  assert.equal(runExport(root, state).code, 0);
+  const later = "docs/history/github/2026/11/issue-006.md";
+  const laterText = read(root, later);
+  const finds = path.join(makeTempDir(), "finds.json");
+  // Issue 1 is still on GitHub. Issues 5 and 6 are gone from it.
+  const next = { ...state, issues: [issue(1)] };
+  for (const file of [RAW_ISSUE, "docs/history/github/2026/11/issue-005.md"]) {
+    const good = fs.readFileSync(path.join(root, file));
+    const text = good.toString("utf8");
+    const forms = [
+      (more) => Buffer.from(`${text}caf\xe9${more}\n`, "latin1"),
+      (more) => Buffer.concat([utf16(`${text}${more}\n`), Buffer.from([0x41])]),
+      (more) => Buffer.from(`${text}${more}\n`, "utf16le")
+    ];
+    const attempt = (bytes) => {
+      fs.writeFileSync(path.join(root, file), bytes);
+      const before = snapshot(root);
+      const result = runExport(root, next, { finds });
+      assert.deepEqual(snapshot(root), before);
+      assert.ok(!result.log.includes(TOKEN) && (!fs.existsSync(finds) || !fs.readFileSync(finds, "utf8").includes(TOKEN)));
+      return result;
+    };
+    for (const form of forms) {
+      const clean = attempt(form(""));
+      assert.equal(clean.code, 2, clean.log);
+      assert.ok(clean.log.includes(`${file}: ${NO_TEXT}`), clean.log);
+      assert.equal(attempt(form(` token ${TOKEN}`)).code, 4);
+      fs.writeFileSync(path.join(root, later), `${laterText}token ${TOKEN}\n`);
+      assert.equal(attempt(form("")).code, 4);
+      fs.writeFileSync(path.join(root, later), laterText);
+    }
+    fs.writeFileSync(path.join(root, file), good);
+  }
+  assert.equal(runExport(root, next).code, 0);
+});
+
 // ---------------------------------------------------------------------------------------------
 // The record of this repo
 
