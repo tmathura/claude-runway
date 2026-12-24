@@ -155,11 +155,81 @@ none of the other commands, and handle it as any failed command (`workflow-manua
 
 When the repo gets tooling, add the commands here. Do not guess them in the step skills.
 
+A step that runs these commands runs them in one `sonnet` subagent ("Subagents", below). The install of
+`workflow-branch` is one command and needs none.
+
+## Subagents
+
+The main session keeps the verdicts, the gates, the scope decisions, the commits and the round record.
+Subagents do the work in this table, so that the text it reads stays out of the main session:
+
+| Work | Model |
+| --- | --- |
+| Implementation with its tests, `/speckit-bug-fix`, a round's fix to code | `opus` |
+| `/speckit-analyze` | `opus` |
+| The rows of "Commands" in one call, and `/speckit-bug-test` | `sonnet` |
+| The first check of a round's findings, in one call | `sonnet` |
+| The spec review page | `sonnet` |
+
+Each Agent call sets `subagent_type: "general-purpose"` and the `model` of its row. Never use `haiku`, and
+never a fork, because a fork ignores `model`.
+
+**These stay in the main session:** changes to spec, doc and rule text (a ticket that changes only such
+text has no implementation call); `code-review` and the docs check; the calls of the reviewers; the
+history commands; the band reading; a finding that one search or one file read can check.
+
+**The prompt** gives the path of the checkout, the task, the files to read, the answers that are known
+already (such as the overwrite of `test.md` after an earlier test run), the form of the report, and these
+rules:
+
+- Do not commit, stage, push, write to GitHub, ask the owner, decide a gate or the scope, or start a
+  subagent.
+- When you need one of these, or a command or a test fails, stop, change nothing more, and return the
+  question or the failure with the output of the failed command.
+- `/speckit-bug-fix` and `/speckit-bug-test` still write their report file (`fix.md`, `test.md`) after a
+  failure, because the workflow reads their result there. They change nothing else after it.
+- Give the exit code and the last line of each command, and all output of the hooks test.
+
+**One at a time.** Start no subagent while another one or a local reviewer runs. The main session changes
+nothing in the checkout while a subagent runs.
+
+**Check each report before you use it.** Run this from the root of the checkout before the call and after
+it:
+
+```bash
+git rev-parse HEAD; git branch --show-current; git write-tree   # the commit, the branch, the staged files
+{ git diff; git -c core.quotePath=false ls-files -o --exclude-standard | git hash-object --stdin-paths; } | git hash-object --stdin   # the other changes
+```
+
+- The first three lines must be the same. The last line must be the same too after the commands, a check of
+  findings and `/speckit-analyze`. After any other work, read the whole diff and each new file, and check
+  that only files of the task changed.
+- Each command must have its exit code and last line.
+- Compare each text that the report cites with the file.
+
+A report that fails this check does not count: stop and ask.
+
+**A returned question or failure** is handled by the rules of the step that made the call, as if the main
+session met it there. For example, a failed test follows `workflow-manual` Step 5 with its 3 tries, in the
+PR review loop too, and in an export it is a failed export. When the output does not show the cause of a
+failed test, run `npm test` in a new call. The work goes on in a new call that holds the answer.
+
+**A late report.** Start a background `exec sleep 1800` with each call, and stop the timer when the call
+ends. When the timer ends first, stop the subagent with `TaskStop`. A process that it started can still run.
+So start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.
+
+**A lost report** (after a summary, for example). First make sure that the subagent has ended. A result
+without its report does not count, so run the check again: the commands, `/speckit-bug-test`, the findings,
+`/speckit-analyze`, or the page from step 1 of "To build the page". An implementation goes on from its diff
+in a new call. When `fix.md` exists, never run `/speckit-bug-fix` again: read `fix.md` and the diff, then
+let the commands and `/speckit-bug-test` prove the fix.
+
 ## Spec Kit
 
 - Use Spec Kit only if `$MAIN/.specify/` exists and `command -v specify` finds the CLI.
 - The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
-  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze`.
+  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze`. `/speckit-analyze` runs in an `opus`
+  subagent ("Subagents").
 - Specs go in `.specify/specs/NNN-<name>/` (see "Naming"). `.specify/feature.json` points to the current spec. It is per
   checkout and gitignored.
 - Spec Kit does not create branches. `workflow-branch` does.
@@ -279,6 +349,10 @@ they stay as they are.
 
 A finding from a reviewer is a claim, not a fact. Check each one against the code.
 
+The first check runs in one `sonnet` subagent for all findings of the round ("Subagents"), without the ones
+that one search or one file read can check. For each finding it returns the evidence, as `path:line` with
+the quoted text, and a suggestion. The main session compares the quotes and gives the mark.
+
 Also check it against the behaviour before the ticket, that is, what `main` does without this
 branch. Reject a finding that would change that behaviour, unless the issue asks for the change. If
 that behaviour is a real problem, say so in the reason, so that it can get its own ticket. A finding
@@ -352,11 +426,16 @@ To build the page:
 
    If the fetch, the restore or the delete fails, stop and report. Do not use
    `git show origin/<branch>:<path>` here: Git Bash on Windows rewrites that argument.
-2. Run `spec-review-page` on the folder (pass it). The build must print `missing anchors: 0`. A
-   build that fails is a step skill that fails ("Questions to the user"), but ask only **Retry
+2. Delete an old content file: `rm -f -- "<scratchpad>/content.html"`. Then note the state ("Check each
+   report before you use it" in "Subagents") and `git hash-object -- '<folder>/review.html'`, when the file
+   exists. Run `spec-review-page` on the folder in a `sonnet` subagent: pass the folder and the full path
+   of the content file, and ask for the exit code of the build and its `missing anchors:` line. The build
+   passes only when the exit code is 0, the line is `missing anchors: 0`, `review.html` is new or its hash
+   changed, no other file changed, and `git diff --staged --quiet` ends with exit 0. For a new try, start
+   again at step 1. A build that fails is a step skill that fails ("Questions to the user"), but ask only **Retry
    (Recommended)** / **Abort**: a skipped build would push a stale page, and the constitution
    asks for a page that matches the Markdown at each push.
-3. Commit the page on its own: `workflow-commit` with the description `Refresh the spec review page`
+3. The main session commits the page on its own: `workflow-commit` with the description `Refresh the spec review page`
    and the file list `<folder>/review.html`. This rule is the request to commit that
    `spec-review-page` Step 5 waits for.
 

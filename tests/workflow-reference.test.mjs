@@ -147,3 +147,56 @@ test("each pointer in and to a step file of workflow-manual finds its target", (
     /Step 8, 8b or 9, first read .* `pr-and-merge\.md` of the ticket's worktree or, when that worktree is from before the split, in its own `SKILL\.md`/
   );
 });
+
+const subagents = read(path.join(COMMON, "REFERENCE.md")).split("\n## Subagents\n")[1].split("\n## ")[0];
+
+test("the subagent table gives each kind of work its model", () => {
+  const models = subagents.split("\n").filter((line) => /^\| .* `\w+` \|$/.test(line)).map((line) => line.split("|").slice(1, 3).map((cell) => cell.trim()));
+  assert.deepEqual(models, [
+    ["Implementation with its tests, `/speckit-bug-fix`, a round's fix to code", "`opus`"],
+    ["`/speckit-analyze`", "`opus`"],
+    ['The rows of "Commands" in one call, and `/speckit-bug-test`', "`sonnet`"],
+    ["The first check of a round's findings, in one call", "`sonnet`"],
+    ["The spec review page", "`sonnet`"]
+  ]);
+});
+
+test("each place in the workflow skills that starts a subagent names its model", () => {
+  const starts = {};
+  for (const folder of ["auto", "branch", "commit", "common", "manual", "pr", "ticket"].map((name) => path.join(SKILLS, `workflow-${name}`))) {
+    for (const name of fs.readdirSync(folder, { recursive: true }).filter((file) => file.endsWith(".md"))) {
+      const text = flat(read(path.join(folder, name)));
+      assert.equal(text.includes("haiku"), name === "REFERENCE.md", name);
+      for (const [start, words] of text.matchAll(/\bin (?:an?|one) ([^.;:]*?)\bsubagents?\b/g)) {
+        assert.match(words, /^`(?:opus|sonnet)` $/, `${name}: ${start}`);
+        (starts[name] ??= []).push(words.trim());
+      }
+    }
+  }
+  assert.deepEqual(starts["BUG-TRIAGE.md"], ["`opus`", "`sonnet`"]);
+  assert.deepEqual(starts["PR-REVIEW-LOOP.md"], ["`opus`"]);
+  assert.deepEqual(starts["pr-and-merge.md"], ["`sonnet`"]);
+  assert.deepEqual(starts["SKILL.md"], ["`opus`", "`opus`", "`sonnet`", "`sonnet`", "`opus`"]);
+  assert.deepEqual(starts["REFERENCE.md"], ["`sonnet`", "`opus`", "`sonnet`", "`sonnet`"]);
+});
+
+test("Steps 4 to 8b of workflow-manual use the subagent rules", () => {
+  const steps = [...read(path.join(MANUAL, "SKILL.md")).split("\n## "), ...read(path.join(MANUAL, "pr-and-merge.md")).split("\n## ")];
+  for (const step of ["Step 4.", "Step 5.", "Step 6.", "Step 7.", "Step 8.", "Step 8b."]) {
+    assert.match(steps.find((text) => text.startsWith(step) && !text.startsWith("Steps")), /subagent/i, step);
+  }
+});
+
+test("the subagent rules cover a question, a failure, and a wrong, late or lost report", () => {
+  const text = flat(subagents);
+  for (const part of [
+    "Do not commit, stage, push, write to GitHub, ask the owner, decide a gate or the scope, or start a subagent.",
+    "a command or a test fails, stop, change nothing more, and return the question or the failure",
+    "A report that fails this check does not count: stop and ask.",
+    "**A late report.**",
+    "**A lost report**",
+    "A result without its report does not count"
+  ]) {
+    assert.ok(text.includes(part), `missing: ${part}`);
+  }
+});

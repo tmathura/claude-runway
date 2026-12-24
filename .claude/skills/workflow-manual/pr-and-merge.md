@@ -4,8 +4,8 @@ Steps 1 to 7 are in `SKILL.md`, next to this file.
 
 ## Step 8. Push and PR
 
-First do the page step ("Spec review page" in REFERENCE.md "Checking review findings"). Then invoke
-`workflow-pr`.
+First do the page step ("Spec review page" in REFERENCE.md "Checking review findings"); its build runs in a
+`sonnet` subagent ("Subagents" in REFERENCE.md). Then invoke `workflow-pr`.
 
 The PR body is the record of the ticket that `main` keeps, so it follows "PR body" in
 REFERENCE.md: **Testing** says what was checked and what was not, **Plan comparison** comes from the
@@ -29,7 +29,7 @@ draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments fro
 ## Step 8b. PR review loop
 
 Run the PR review loop (`PR-REVIEW-LOOP.md`) until it ends. Before each round, read REFERENCE.md
-"Checking review findings" and `PR-REVIEW-LOOP.md`, and the file of each online reviewer ("Reviewers"
+"Checking review findings" and "Subagents", and `PR-REVIEW-LOOP.md`, and the file of each online reviewer ("Reviewers"
 in REFERENCE.md).
 
 ## Step 9. Merge (always ask, unless `workflow-auto` answers)

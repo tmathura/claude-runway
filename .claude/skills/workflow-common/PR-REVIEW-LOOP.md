@@ -45,8 +45,9 @@ Each round:
    A finding that lives only in a review body gets one PR comment (`gh pr comment <pr> --body-file
    "<file>"`) that says what happened to it.
 
-4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones by
-   hand. Run the commands from "Commands" in `REFERENCE.md`. If nothing was changed (every finding
+4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, code
+   in an `opus` subagent and text by hand ("Subagents" in `REFERENCE.md`, also for the fixes of steps 5
+   and 6). Run the commands from "Commands" in `REFERENCE.md`. If nothing was changed (every finding
    was rejected, or there were none) and the PR body has no `not applied:` or `head moved:` line,
    skip steps 5 to 7: reply and resolve (step 8), update the PR body with
    `gh pr edit <n> --body-file "<file>"` (nothing to push; the body keeps every rejected finding and
