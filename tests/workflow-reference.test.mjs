@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SKILLS = path.join(ROOT, ".claude", "skills");
+const COMMON = path.join(SKILLS, "workflow-common");
+const read = (file) => fs.readFileSync(file, "utf8");
+const flat = (text) => text.replace(/^\/\/ ?/gm, "").replace(/\s+/g, " ");
+
+const shared = fs.readdirSync(COMMON).filter((name) => name.endsWith(".md"));
+const section = read(path.join(COMMON, "REFERENCE.md")).split("\n## Reading these files\n")[1].split("\n## ")[0];
+const rows = section.split("\n").filter((line) => line.startsWith("| `")).map((line) => line.split("|").map((cell) => cell.trim()));
+const row = (name) => rows.find((cells) => cells[1] === `\`${name}\``);
+
+// A section is a heading, bold text that starts a paragraph or a list item, or the name of a table row.
+function sections(name) {
+  const text = read(path.join(COMMON, name));
+  return new Set([
+    ...[...text.matchAll(/^#+ (.+)$/gm)].map((match) => match[1]),
+    ...[...text.matchAll(/^\| ([^|]+?) \|/gm)].map((match) => match[1]),
+    ...[...text.matchAll(/^\s*(?:- |\d+\. )?\*\*([^*]+?)[.:,]?\*\*/gm)].map((match) => flat(match[1]))
+  ]);
+}
+
+// The two forms of a pointer: "Section" in `FILE.md`, and `FILE.md` "Section".
+function pointers(text) {
+  const file = "`?(?:\\.claude/skills/workflow-common/)?([A-Z]+(?:-[A-Z]+)*\\.md)`?";
+  return [
+    ...[...text.matchAll(new RegExp(`"([^"]+)" (?:in |\\()${file}`, "g"))].map((match) => [match[2], match[1]]),
+    ...[...text.matchAll(new RegExp(`${file} "([^"]+)"`, "g"))].map((match) => [match[1], match[2]])
+  ].filter(([name]) => name !== "CHANGELOG.md" && name !== "SKILL.md");
+}
+
+function broken(text) {
+  return pointers(flat(text)).filter(([name, label]) => !shared.includes(name) || !sections(name).has(label));
+}
+
+test("the index of the workflow reference names each split file, and only those", () => {
+  const names = rows.map((cells) => cells[1].replaceAll("`", ""));
+  assert.deepEqual(names.toSorted(), shared.filter((name) => name !== "REFERENCE.md").toSorted());
+  for (const cells of rows) {
+    assert.ok(cells[3], `${cells[1]}: no step reads it`);
+    const known = sections(cells[1].replaceAll("`", ""));
+    for (const [, label] of cells[2].matchAll(/"([^"]+)"/g)) {
+      assert.ok(known.has(label), `${cells[1]}: missing: ${label}`);
+    }
+  }
+});
+
+test("the start of workflow-auto reads the release record, not the release steps or the export recovery", () => {
+  assert.match(row("RELEASE-RECORD.md")[3], /start of `workflow-auto`/);
+  for (const name of ["RELEASE.md", "EXPORT-RECOVERY.md"]) {
+    assert.doesNotMatch(row(name)[3], /start of `workflow-auto`/);
+  }
+});
+
+test("each pointer to a workflow file finds its section there", () => {
+  const files = [
+    ...shared.map((name) => path.join(COMMON, name)),
+    ...fs.readdirSync(COMMON).filter((name) => name.endsWith(".mjs")).map((name) => path.join(COMMON, name)),
+    ...["auto", "branch", "commit", "manual", "pr", "ticket"].map((name) => path.join(SKILLS, `workflow-${name}`, "SKILL.md")),
+    path.join(ROOT, "docs", "development.md")
+  ];
+  const texts = files.map((file) => [path.relative(ROOT, file), read(file)]);
+  texts.push(["the hook", JSON.parse(read(path.join(ROOT, ".claude", "settings.json"))).hooks.SessionStart[0].hooks[0].command]);
+  for (const [name, text] of texts) {
+    assert.deepEqual(broken(text), [], name);
+  }
+});
+
+test("the pointer check sees a section that moved and a file that is gone", () => {
+  assert.deepEqual(broken('("Background calls" in REFERENCE.md)'), [["REFERENCE.md", "Background calls"]]);
+  assert.deepEqual(broken('`GONE.md` "Record"'), [["GONE.md", "Record"]]);
+  assert.deepEqual(broken('"Record" in `RELEASE-RECORD.md`'), []);
+});

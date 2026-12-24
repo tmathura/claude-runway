@@ -28,7 +28,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    the assessment has none. Run the plan's Constitution Check. Have Codex and Copilot review the
    plan (for the spec flow: `spec.md`, `plan.md` and `tasks.md`), and apply their confirmed findings.
    Stop by the end conditions of "Codex and Copilot review loop" in
-   `.claude/skills/workflow-common/REFERENCE.md`, and write how the review ended in the last line
+   `.claude/skills/workflow-common/REVIEW-LOOP.md`, and write how the review ended in the last line
    of `## Plan comparison`.
 2. Open a GitHub issue from the plan, as "Tickets" (below) says, or use the one that already exists.
    If you planned with Spec Kit, add the issue number to the planning folder ("Folder names",
@@ -56,12 +56,12 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    `--scope branch --base origin/main`, and a code review of the diff with its check against
    `CLAUDE.md` and the docs it links to. Tell all three to skip the page that `spec-review-page`
    built in the ticket's planning folder, here and in step 9 ("The spec review page is not reviewed"
-   in `.claude/skills/workflow-common/REFERENCE.md`). A round that reviews only the commits since
+   in `.claude/skills/workflow-common/REVIEW-LOOP.md`). A round that reviews only the commits since
    the last round skips the code review and its check when each of these commits changes nothing but
    that page ("A range with nothing to review" there). Fix the confirmed findings, record rejected
-   ones with the reason, and test. Then see if the loop ends by the end conditions of "Codex and Copilot review
-   loop" in `.claude/skills/workflow-common/REFERENCE.md`, and commit. If Codex or Copilot is not
-   set up, run this step and step 9 without it, and say so in the PR.
+   ones with the reason, and test. Then see if the loop ends by the end conditions of "Codex and
+   Copilot review loop" in `.claude/skills/workflow-common/REVIEW-LOOP.md`, and commit. If Codex or
+   Copilot is not set up, run this step and step 9 without it, and say so in the PR.
 8. Open a PR into `main`. Just before each push, here and in step 9, do the page step, which
    builds the spec review page of the planning folder when it is missing or out of date ("Spec review
    page" under "Checking review findings" in `.claude/skills/workflow-common/REFERENCE.md`). The bot
@@ -96,7 +96,8 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 The `workflow-*` Claude Code skills in `.claude/skills/` run these steps. Start with
 `/workflow-manual`. `/workflow-auto` runs the open tickets, or one, from plan to merge without asking,
 and reports what is not done; which tickets it takes and its options (`--ask-band`,
-`--ask-merge`) are in its skill. The skills' shared rules are in `.claude/skills/workflow-common/REFERENCE.md`.
+`--ask-merge`) are in its skill. The skills' shared rules are in
+`.claude/skills/workflow-common/REFERENCE.md` and in the files that its "Reading these files" lists.
 The skills load only when this repo is open as the project in Claude Code. You can also follow the
 steps by hand.
 
@@ -292,7 +293,7 @@ Things to know:
 
 Run the export again, outside a ticket, in two cases: before a move away from GitHub, and after
 an edit of an old issue, PR or release. Make the change through the export PR steps ("History
-export" in `.claude/skills/workflow-common/REFERENCE.md`), with the number of an open ticket for
+export" in `.claude/skills/workflow-common/EXPORT.md`), with the number of an open ticket for
 this work.
 
 ### Decision records
@@ -342,7 +343,7 @@ with `[removed: <kind>]` and check again. Never print a found value; say its kin
 The owner is told about every find. A secret that is already public stops the work until the
 owner answers, because it must be revoked first. The steps, and the two local files that hold
 the private words and the finds that the owner was told about, are in "Sensitive text" in
-`.claude/skills/workflow-common/REFERENCE.md`.
+`.claude/skills/workflow-common/SENSITIVE-TEXT.md`.
 
 GitHub secret scanning and push protection are on for this repo. They find only the token forms
 of known providers, so they do not replace these checks. If GitHub blocks a push, stop and
@@ -547,9 +548,10 @@ After the merge, do the release run that the constitution asks for (Principle V)
 system, on a detached checkout of the merge commit. Claude runs the validation and the hooks tests.
 The owner loads the mod with `claude --plugin-dir` in a real session and reads the band against
 `/usage`, `/context` and `/cost`, because Claude cannot see the band. The run can open that session
-for the owner. The steps are in "Release run" in `.claude/skills/workflow-common/REFERENCE.md`. Its table (each step, pass, fail or unsure,
-and a note) is a comment on the merged PR. The history export copies that comment to the release
-run entry `docs/history/YYYY/MM/release-run-vX.Y.Z.md` ("History", above).
+for the owner. The steps are in "Release run" in `.claude/skills/workflow-common/RELEASE.md`. Its
+table (each step, pass, fail or unsure, and a note) is a comment on the merged PR. The history
+export copies that comment to the release run entry `docs/history/YYYY/MM/release-run-vX.Y.Z.md`
+("History", above).
 
 The CI run on the merge commit on `main` must pass too. It is the last step of the release run, so
 its result is in the same table.
@@ -565,17 +567,17 @@ When the run passes, publish a GitHub release on that same merge commit:
 - notes that are the `CHANGELOG.md` entry, followed by GitHub's generated notes.
 
 Before the command, do the release list check and then the tag check, as "Publishing" in
-`.claude/skills/workflow-common/REFERENCE.md` says (from the main checkout, with `MAIN` set as
-"Shell and paths" there says). The release list adds `--latest=false` when a higher version has
-a release, and stops the publish when it fails twice. Run the command only when both checks allow
-it.
+`.claude/skills/workflow-common/RELEASE.md` says (from the main checkout, with `MAIN` set as
+"Shell and paths" in `REFERENCE.md` says). The release list adds `--latest=false` when a
+higher version has a release, and stops the publish when it fails twice. Run the command only when
+both checks allow it.
 
 ```bash
 gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file <entry> --generate-notes
 ```
 
 After the command, whether it worked or failed, do the checks in "After publishing" in
-"Publishing" (`.claude/skills/workflow-common/REFERENCE.md`).
+"Publishing" (`.claude/skills/workflow-common/RELEASE.md`).
 
 The full PR list of a release comes from git, because every squash merge puts the PR title in the
 commit subject: `git log --oneline v<previous>..v<version>`.

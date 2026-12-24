@@ -45,6 +45,7 @@ test("the after-compaction hook has its five points", () => {
     ["no workflow-* skill, do nothing"],
     [
       "workflow-common/REFERENCE.md",
+      'each file that its "Reading these files" gives for the step you are on',
       "the skill whose step you are on",
       "each workflow skill that called it",
       "Under workflow-auto, always read .claude/skills/workflow-auto/SKILL.md and .claude/skills/workflow-manual/SKILL.md."
@@ -69,16 +70,14 @@ test("each file and section that the after-compaction hook names exists", () => 
   for (const [file, labels] of [
     [
       ".claude/skills/workflow-common/REFERENCE.md",
-      [
-        "**Resume after a summary.**",
-        "### Planning mode",
-        "### Background calls",
-        "### No requirement or contract change",
-        "**Resume.**",
-        "### Release run",
-        "**Record.**"
-      ]
+      ["## Reading these files", "### Planning mode"]
     ],
+    [
+      ".claude/skills/workflow-common/REVIEW-LOOP.md",
+      ["### Background calls", "### No requirement or contract change", "**Resume.**"]
+    ],
+    [".claude/skills/workflow-common/EXPORT-RECOVERY.md", ["**Resume after a summary.**"]],
+    [".claude/skills/workflow-common/RELEASE-RECORD.md", ["**Record.**"]],
     [".claude/skills/workflow-auto/SKILL.md", ["**After a summary, the history export.**"]],
     [".claude/skills/workflow-manual/SKILL.md", ["## Step 9.", "8. Do the history export"]]
   ]) {
@@ -87,6 +86,7 @@ test("each file and section that the after-compaction hook names exists", () => 
       const name = label.match(/^(?:#+ |\*\*)(.*?)\.?(?:\*\*)?$/)?.[1];
       assert.ok(!name || text.includes(name), `the hook does not name: ${name}`);
     }
+    assert.ok(text.includes(path.basename(file)), `the hook does not name: ${file}`);
   }
 });
 
