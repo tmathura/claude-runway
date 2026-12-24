@@ -11,5 +11,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-22: [#50 Resume a history export after a summary of the conversation](ticket-050.md). Commit `d39d8e6`, PR #56, merged, not a release.
 - 2026-12-23: [#93 Pause the macOS job in CI](ticket-093.md). Commit `dde6363`, PR #94, merged, not a release.
 - 2026-12-24: [#61 End a review loop when no finding changes a requirement or a contract](ticket-061.md). Commit `73df30a`, PR #97, merged, not a release.
+- 2026-12-24: [#62 Print short test output in the ticket workflow](ticket-062.md). Commit `aa3f702`, PR #99, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
