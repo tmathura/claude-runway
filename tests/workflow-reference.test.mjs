@@ -121,5 +121,8 @@ test("each pointer in and to a step file of workflow-manual finds its target", (
   assert.ok(sections("../workflow-manual/pr-and-merge.md").has("Bring the branch up to date"));
   assert.ok(flat(read(path.join(SKILLS, "workflow-auto", "SKILL.md"))).includes('"Bring the branch up to date" in `pr-and-merge.md`'));
   assert.match(flat(read(path.join(COMMON, "EXPORT.md"))), /11\. \*\*Merge\*\* by [^.]*\(`pr-and-merge\.md`\)/);
-  assert.match(flat(read(path.join(MANUAL, "resume.md"))), /Step 8, 8b or 9, first read `pr-and-merge\.md`/);
+  assert.match(
+    flat(read(path.join(MANUAL, "resume.md"))),
+    /Step 8, 8b or 9, first read .* `pr-and-merge\.md` of the ticket's worktree or, when that worktree is from before the split, in its own `SKILL\.md`/
+  );
 });

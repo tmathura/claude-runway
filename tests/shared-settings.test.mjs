@@ -51,7 +51,7 @@ test("the after-compaction hook has its five points", () => {
       "Under workflow-auto, always read .claude/skills/workflow-auto/SKILL.md and .claude/skills/workflow-manual/SKILL.md.",
       "with no REVIEW-LOOP.md next to REFERENCE.md, that REFERENCE.md still holds every section",
       "resume.md for Resume, and pr-and-merge.md for Steps 8, 8b and 9",
-      "also while a review loop, a release run or an export runs inside one of them",
+      'also while a review loop, a release run, an export or a return to an earlier step (such as "Bring the branch up to date") runs inside one of them',
       "In an older worktree with no such file, its SKILL.md still holds that section"
     ],
     ["<scratchpad>/workflow-auto-report.md", "<scratchpad>/export-<n>.md", "An open record goes on by", "Step 9 point 8 of workflow-manual, in the file that point 2 gives for Step 9"],
@@ -84,7 +84,7 @@ test("each file and section that the after-compaction hook names exists", () => 
     [".claude/skills/workflow-common/RELEASE-RECORD.md", ["**Record.**"]],
     [".claude/skills/workflow-auto/SKILL.md", ["**After a summary, the history export.**"]],
     [".claude/skills/workflow-manual/resume.md", ["## Resume"]],
-    [".claude/skills/workflow-manual/pr-and-merge.md", ["## Step 9.", "8. Do the history export"]]
+    [".claude/skills/workflow-manual/pr-and-merge.md", ["## Step 9.", "**Bring the branch up to date.**", "8. Do the history export"]]
   ]) {
     for (const label of labels) {
       assert.ok(read(file).includes(`\n${label}`), `${file}: missing: ${label}`);

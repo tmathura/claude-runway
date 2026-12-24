@@ -27,8 +27,9 @@ Two more files hold steps of `workflow-manual`. They are next to its `SKILL.md`,
 
 - `resume.md` holds "Resume". Read it for a ticket that has a branch, before you enter its worktree.
 - `pr-and-merge.md` holds "Step 8. Push and PR", "Step 8b. PR review loop" and "Step 9. Merge". Read
-  it before the first of these steps that the run does; at `EXPORT.md` step 11; and in
-  `workflow-auto` for a merged ticket whose Step 9 is not finished.
+  it before the first of these steps that the run does; when Step 9 sends the run back to an earlier
+  step ("Bring the branch up to date") and it was not read since the summary; at `EXPORT.md` step 11;
+  and in `workflow-auto` for a merged ticket whose Step 9 is not finished.
 
 - **Read a file once, at its step.** Read it again only after a summary of the conversation, a pull
   or a merge of `origin/main`, or a change of checkout (entering or leaving a worktree), and only
