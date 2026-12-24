@@ -48,7 +48,8 @@ test("the after-compaction hook has its five points", () => {
       'each file that its "Reading these files" gives for the step you are on',
       "the skill whose step you are on",
       "each workflow skill that called it",
-      "Under workflow-auto, always read .claude/skills/workflow-auto/SKILL.md and .claude/skills/workflow-manual/SKILL.md."
+      "Under workflow-auto, always read .claude/skills/workflow-auto/SKILL.md and .claude/skills/workflow-manual/SKILL.md.",
+      "with no REVIEW-LOOP.md next to REFERENCE.md, that REFERENCE.md still holds every section"
     ],
     ["<scratchpad>/workflow-auto-report.md", "<scratchpad>/export-<n>.md", "An open record goes on by"],
     ["spec.md and tasks.md, or assessment.md and fix.md", '"Spec:" or "Bug notes:"'],
