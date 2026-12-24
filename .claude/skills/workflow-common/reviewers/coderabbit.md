@@ -31,11 +31,14 @@ The shared poll (step 2 of the PR review loop) waits for it, unless it is rate-l
 - **Limited, and Copilot (GitHub) is not marked as not available for this head:** skip CodeRabbit for this
   head. Do not wait for it and do not ask it again. Write its skip record right away. Each poll for this head
   gets `--no-coderabbit`, also the one after a first exit 4. A new head starts with CodeRabbit again.
-- **Limited, and Copilot (GitHub) is marked as not available for this head:** no online reviewer has read the
-  head, so CodeRabbit is not skipped. Take its skip record out. Wait the time that its summary comment gives
-  (1 hour when it gives none) with a background `exec sleep`. Then post `@coderabbitai review` and poll with
-  `--no-copilot` alone. Do this wait once for each head. When that poll times out, it is a timeout, also when
-  the check run is still limited or limited again.
+- **Copilot (GitHub) is marked as not available for this head:** no online reviewer has read the head, so
+  CodeRabbit is not skipped. A skip from before ends at once: take its skip record out, and poll with
+  `--no-copilot` alone from now on. Then read the check run again. When it is limited, wait the time that its
+  summary comment gives (1 hour when it gives none) with a background `exec sleep`. After the wait, or with
+  no wait when it is not limited or the command fails twice, post `@coderabbitai review` and poll. A
+  CodeRabbit that was not skipped and is not limited needs no comment, because it works already. Do this
+  wait once for each head. When that poll times out, it is a timeout, also when the check run is still limited
+  or limited again.
 - **A limit that shows only later:** when a poll before that wait times out with CodeRabbit pending, read
   the check run again before you do anything else. When it is limited now, it did not time out: do the point
   above that fits. If only CodeRabbit was pending and it is skipped, go on at step 3 of the loop. If Copilot was pending
