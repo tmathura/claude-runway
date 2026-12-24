@@ -1,13 +1,12 @@
 ---
 name: spec-review-page
-description: Build review.html, a one-page reading companion for a Spec Kit spec folder (.specify/specs/NNN-<name>/) or a bug triage folder (.specify/bugs/NNN-<slug>/), so a reviewer can judge it without reading every Markdown file. Use when asked to make a spec easier to review, to build or refresh the review page, or after a spec changed.
+description: Build review.html, a one-page reading companion for a Spec Kit spec folder (.specify/specs/NNN-<name>/) or a bug triage folder (.specify/bugs/NNN-<slug>/). Use when asked to make a spec easier to review, to build or refresh the review page, or after a spec changed.
 allowed-tools: Read, Glob, Grep, Bash, Write
 ---
 
 # Spec review page
 
-One HTML page that lets a reviewer decide on a spec in about ten minutes. It condenses, it does not
-duplicate.
+One HTML page that lets a reviewer decide on a spec in about ten minutes.
 
 It works for a spec folder `.specify/specs/NNN-<name>/` and for a bug folder `.specify/bugs/NNN-<slug>/`
 (with `assessment.md`, `fix.md` and `test.md`). "Spec folder" below means either. The page is a plain file,
@@ -17,9 +16,7 @@ A case not covered here: stop and ask.
 
 ## What the page must be
 
-The page answers, in order: what is this, what changed since I last looked, how does it work, what does
-it look like in practice, who does it break, what should I check. Everything else is collapsed until
-needed. Do not relax these rules:
+Do not relax these rules:
 
 - **No review controls.** No dropdowns, checkboxes, note boxes, verdicts, progress counters or
   exports. The one input is the template's search box.
@@ -75,7 +72,6 @@ When the delta rule of step 1 holds, run
 `git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.html'` with the `-wip` suffix dropped, and
 read the commit messages since. For a `-wip` build, also list new Markdown files with
 `git status --porcelain -- ':(icase)<spec dir>/*.md'`, because `git diff` does not show untracked files.
-That is the raw material for section 2.
 
 ## Step 3: Write the content fragment
 

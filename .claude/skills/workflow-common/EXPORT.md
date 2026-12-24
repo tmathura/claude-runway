@@ -2,7 +2,7 @@
 
 ## History export
 
-What each file of the history is, and who writes it, is in "History" in the repo's `docs/development.md`.
+What each file of the history is, and who writes it, is in "History" in `docs/development.md`.
 This file is the last step of a ticket: the export PR.
 
 **When.** After the ticket's PR is merged and its cleanup is done (`workflow-manual` Step 9,

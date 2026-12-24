@@ -6,7 +6,7 @@ argument-hint: "[issue number to resume or start from | new]"
 
 # workflow: manual
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says. It
+First read `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says. It
 and the files it lists hold the repo facts, the names, the commands and the loop rules.
 
 A case not covered here: stop and ask.
@@ -50,7 +50,7 @@ band reading (5) is still asked. Step 9's readiness checks and `--match-head-com
 - **A ticket id with a branch:** resume it (`resume.md`).
 - **A ticket id with no branch:** read the issue with `gh issue view <n>`, assign it with
   `gh issue edit <n> -R tmathura/claude-runway --add-assignee @me`. Classify it with
-  REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in the repo's
+  REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in
   `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title, the
   sections (keep the author's text), and exactly one type label (remove any other type label).
   Then start at Step 2. At the
@@ -98,8 +98,7 @@ Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each r
 REFERENCE.md "Checking review findings". Apply confirmed findings to the plan. Correct Spec Kit files
 by hand. When the loop ends, add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
 
-Draft the ticket from the plan: its title, body and one type label, as "Tickets" in the repo's
-`docs/development.md` says, with the `## Plan comparison` section.
+Draft the ticket from the plan: its title, body and one type label, as "Tickets" in `docs/development.md` says, with the `## Plan comparison` section.
 
 With Spec Kit, also pass the planning folder (`.specify/specs/<name>/` or `.specify/bugs/<slug>/`, still
 without the issue number). `workflow-ticket` adds the number and the folder line.
@@ -130,11 +129,11 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
 - With bug triage, run `/speckit-bug-fix slug=NNN-<slug>` in an `opus` subagent, then handle its result
   (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it again, but follow "A later fix" there.
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do the sweep in
-  the repo's `docs/development.md` ("Keeping the spec current") before you commit.
+  `docs/development.md` ("Keeping the spec current") before you commit.
 - When the scope of the ticket changes, add the dated scope line to the issue ("Tickets").
 - When the session makes a decision that no ticket records, or drops an idea with no ticket,
-  write a decision record in `docs/decisions/` and commit it with this ticket ("History" in the
-  repo's `docs/development.md`).
+  write a decision record in `docs/decisions/` and commit it with this ticket ("History" in
+  `docs/development.md`).
 - Make one change per ticket. Do not change things nobody asked for.
 - If more than 3 hand-written files must change, stop and suggest separate tickets. Generated files,
   lockfiles, spec files and decision records do not count.

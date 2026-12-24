@@ -56,7 +56,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    local reviewer, with the branch call of its file, and a code review of the diff with its check against
    `CLAUDE.md` and the docs it links to. Tell all of them to skip the page that `spec-review-page`
    built in the ticket's planning folder, here and in step 9 ("The spec review page is not reviewed"
-   in `.claude/skills/workflow-common/REVIEW-LOOP.md`). Fix the confirmed findings, record rejected
+   in `.claude/skills/workflow-common/REVIEW-LOOP.md`). A round that reviews only the commits since
+   the last round skips the code review and its check when each of these commits changes nothing but
+   that page ("A range with nothing to review" there). Fix the confirmed findings, record rejected
    ones with the reason, and test. Then see if the loop ends by the end conditions of "Local
    review loop" in `.claude/skills/workflow-common/REVIEW-LOOP.md`, and commit. If a local
    reviewer is not set up, run this step and step 9 without it, and say so in the PR.

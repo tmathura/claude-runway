@@ -1,13 +1,10 @@
 # workflow: shared reference
 
-The `workflow-*` skills read this file first. It holds the repo facts and the rules they share. The
-step skills link to it and do not repeat it.
-
-This is a solo project: no Slack, no QA handoff, no colleague review, no Flow labels.
+The `workflow-*` skills read this file first. It holds the repo facts and the rules they share.
 
 ## Reading these files
 
-This file holds what every step needs. The loops and the long procedures are in the files next to
+The loops and the long procedures are in the files next to
 it, in `.claude/skills/workflow-common/`:
 
 | File | Holds | Read at |
@@ -100,7 +97,7 @@ WT_ROOT="$MAIN/.claude/worktrees"                                               
 | Branch | `<type>/<n>-<slug>`, lowercase. The type is `bugfix` if the issue has the `bug` label, otherwise `feature`. |
 | Slug | 3 to 5 words from the issue title, kebab-case, ASCII only |
 | Worktree folder | `$WT_ROOT/<type>-<n>-<slug>` |
-| Planning folder | `.specify/specs/NNN-<name>/` or `.specify/bugs/NNN-<slug>/`. `NNN` is the issue number padded to 3 digits ("Folder names" in the repo's `docs/development.md`). |
+| Planning folder | `.specify/specs/NNN-<name>/` or `.specify/bugs/NNN-<slug>/`. `NNN` is the issue number padded to 3 digits ("Folder names" in `docs/development.md`). |
 | Commit subject | `[#<n>] Imperative description`, 72 characters at most, no full stop at the end |
 | Commit trailer | a blank line, then the `Co-Authored-By:` line that Claude Code gives for this session. Leave it out if there is none. |
 | PR title | the commit subject format |
@@ -127,7 +124,7 @@ WT_ROOT="$MAIN/.claude/worktrees"                                               
 | Build | `npm run build` (the `tsc` type check) |
 | Test | `npm run test:short` and `npm run check-version`. The short run has the same tests as `npm test`. When it does not show the cause of a failure, run `npm test`, which also shows the skipped tests. With no `test:short` in `package.json`, run `npm test` |
 | Validate | `claude plugin validate plugins/runway` (skip with a note if `claude` is not on the PATH) |
-| Test the hooks | `claude plugin test plugins/runway` (skip with the same note). Keep all of its output: a passing run prints about 40 lines (3 KB) |
+| Test the hooks | `claude plugin test plugins/runway` (skip with the same note). Keep all of its output |
 
 Run them in this order, each time. The install runs each time when `package-lock.json` exists, also when
 there is a `node_modules/` already. If it fails, run none of the other commands, and handle it as any
@@ -209,7 +206,6 @@ report" in `RECOVERY.md` says.
   subagent ("Subagents").
 - `.specify/feature.json` points to the current spec. It is per checkout and gitignored.
 - `/speckit-specify`, `/speckit-plan` and `/speckit-tasks` rewrite their files. Make corrections by hand, then run `/speckit-analyze` again.
-- Setup and upgrade steps are in `docs/development.md`.
 
 ### Planning mode
 
@@ -275,10 +271,9 @@ reviewer". `code-review` and the docs check are steps of the code review round (
 | Reviewer | Record name | File | When it is missing, `workflow-auto` |
 | --- | --- | --- | --- |
 | Codex | `Codex` | `reviewers/codex.md` | Not ready at the start: stops before any branch is made. Later: the ticket is Not done |
-| Copilot CLI | `Copilot CLI` | `reviewers/copilot-cli.md` | Not ready at the start: stops before any branch is made. Later: the ticket is Not done |
+| Copilot CLI | `Copilot CLI` | `reviewers/copilot-cli.md` | The same |
 
-**Online reviewers** review the PR on GitHub ("PR review loop" in `PR-REVIEW-LOOP.md`). The
-constitution calls them bot reviewers.
+**Online reviewers** review the PR on GitHub ("PR review loop" in `PR-REVIEW-LOOP.md`).
 
 | Reviewer | Record name | File | When it is missing, `workflow-auto` |
 | --- | --- | --- | --- |
@@ -443,7 +438,7 @@ Decide in Step 4, from the files the ticket changes:
 
 | The PR changes | Release? |
 | --- | --- |
-| Anything under `plugins/runway/`, or `.claude-plugin/marketplace.json` | Yes. Claude Code updates an installed mod by its version. |
+| Anything under `plugins/runway/`, or `.claude-plugin/marketplace.json` | Yes. |
 | Only files outside those: `docs/`, `tests/`, `.github/`, `.specify/`, `.claude/`, `scripts/`, `package.json`, `package-lock.json`, `tsconfig.json`, `README.md`, `CLAUDE.md`, `NOTICE`, `.gitignore`, `.gitattributes` | No |
 
 For a release, pick the level by what users see (SemVer, as the constitution says):

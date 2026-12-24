@@ -6,7 +6,7 @@ argument-hint: "<drafted ticket, or nothing to use the draft in the conversation
 
 # workflow: ticket
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
+First read `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
 Act at once: the user already approved the draft in `workflow-manual`.
 
 A case not covered here: stop and ask.
@@ -14,7 +14,7 @@ A case not covered here: stop and ask.
 ## Input
 
 The draft comes from `$ARGUMENTS`, or from the last approved draft in the conversation. It follows
-"Tickets" in the repo's `docs/development.md`: a title, a body, and its one type label, which is
+"Tickets" in `docs/development.md`: a title, a body, and its one type label, which is
 passed apart from the body. Unless you finish step 4 (below), stop and say so when there is no
 approved draft, or when the draft has no type label, more than one, or one that is not `documentation`,
 `bug` or `enhancement`.
@@ -48,8 +48,8 @@ create the issue.
    label, the one that was passed in, and you as the assignee. If not, fix it once with
    `gh issue edit <n> -R tmathura/claude-runway --add-label <type> --remove-label <other type>`
    (or `--add-assignee @me`), and check again. If it still does not match, stop and report the mismatch,
-   and say that `#<n>` exists.
-4. **If a planning folder was named,** add the issue number to it, as "Folder names" in the repo's
+   and say that `#<n>` exists, so this skill must not be run again to create it.
+4. **If a planning folder was named,** add the issue number to it, as "Folder names" in
    `docs/development.md` says. `NNN` is `<n>` padded to 3 digits (`printf '%03d' <n>`). Start each
    Bash call with the `MAIN=` line from REFERENCE.md, and give every path from `$MAIN`. If this step stops,
    fix the cause, then run this skill again with `#<n>` and the folder ("Input"). Each part is safe to run

@@ -6,7 +6,7 @@ argument-hint: "[draft]"
 
 # workflow: pr
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
+First read `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
 Follow its "Commit and push rules".
 
 A case not covered here: stop and ask.

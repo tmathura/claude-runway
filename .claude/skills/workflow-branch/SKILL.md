@@ -6,7 +6,7 @@ argument-hint: "<issue number> <feature|bugfix> <slug>"
 
 # workflow: branch
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
+First read `.claude/skills/workflow-common/REFERENCE.md`, as its "Reading these files" says.
 Act at once; do not ask to proceed.
 
 A case not covered here: stop and ask.
