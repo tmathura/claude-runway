@@ -277,8 +277,10 @@ the page's snapshot is that commit, not `-wip`. Then take the first case that fi
 
 To build the page:
 
-1. Put the last pushed page in the folder. The skill takes it as the previous page, so "What moved"
-   shows what changed since the page that a reader of the PR saw. Run `git fetch origin`, then
+1. Run the link check of `spec-review-page` Step 1 on the folder first. If it prints anything, stop and
+   report, because a restore or a delete could change a file outside the checkout. Then put
+   the last pushed page in the folder. The skill takes it as the previous page, so "What moved" shows
+   what changed since the page that a reader of the PR saw. Run `git fetch origin`, then
    `git ls-tree --name-only "origin/<branch>" -- '<folder>/review.html'`:
    - It prints the page: `git restore --source="origin/<branch>" --worktree -- '<folder>/review.html'`.
    - It prints nothing, or `origin/<branch>` does not exist yet: `rm -f -- '<folder>/review.html'`. The
