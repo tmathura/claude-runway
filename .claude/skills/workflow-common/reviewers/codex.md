@@ -54,9 +54,10 @@ When that output is lost, for example after a summary, read the job. Run these f
 
 1. `node "$CODEX" status --json` lists the jobs of this session. The job of the call has its `kind`
    (`task` or `adversarial-review`) and a `startedAt` just after the call began. An earlier round, or
-   the other scope of this round, can have a job of the same kind. The scope is in the `Target:` line of its
-   result. A job that still runs, or that failed with no such line, has it in the `summary`. When no
-   single job fits, handle the call as one that was stopped: it does not run again.
+   the other scope of this round, can have a job of the same kind. The scope is `storedJob.result.target` in
+   `node "$CODEX" result <id> --json`. A job that still runs, or that failed with no stored result, has it
+   in the `summary`. When no single job fits, handle the call as one that was stopped: it does not run
+   again.
 2. `node "$CODEX" status <id> --wait` waits 4 minutes at most. Repeat it while the job is `queued` or
    `running`, until 30 minutes after its `startedAt`. A job that is still active then is a call that was
    stopped: "Background calls" in `REVIEW-LOOP.md` says what follows.
