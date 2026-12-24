@@ -18,7 +18,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
-- [#61 End a review loop when no finding changes a requirement or a contract](github/2026/12/issue-061.md) (`enhancement`)
 - [#62 Print short test output in the ticket workflow](github/2026/12/issue-062.md) (`enhancement`)
 - [#63 Keep the spec review page out of what the local reviewers read](github/2026/12/issue-063.md) (`enhancement`)
 - [#64 Add the after-compaction hook and the 400k compaction window to shared settings](github/2026/12/issue-064.md) (`enhancement`)
@@ -50,6 +49,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#90 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-090.md) (`enhancement`)
 - [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-091.md) (`enhancement`)
 - [#92 Post each plan review round as a comment on the issue](github/2026/12/issue-092.md) (`enhancement`)
+- [#96 Build the spec review page once, just before each push](github/2026/12/issue-096.md) (`enhancement`)
 
 ## PRs
 
