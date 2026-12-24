@@ -99,9 +99,9 @@ WT_ROOT="$MAIN/.claude/worktrees"                                               
 | Install | `npm ci --include=dev` (the dev dependencies that the build needs, such as `tsc`; `--include=dev` keeps them when `NODE_ENV=production` is set; CI runs `npm ci` too) |
 | Build | `npm run build` (the `tsc` type check; CI runs it too) |
 | Format | none configured yet |
-| Test | `npm test` and `npm run check-version` |
+| Test | `npm run test:short` and `npm run check-version`. The short run has the same tests as `npm test`, but prints only one mark for each test and the details of each failed test. When it does not show the cause of a failure (for a test file that cannot load, it prints only `'test failed'`), run `npm test`. CI runs `npm test` |
 | Validate | `claude plugin validate plugins/runway` (skip with a note if `claude` is not on the PATH) |
-| Test the hooks | `claude plugin test plugins/runway` (skip with the same note) |
+| Test the hooks | `claude plugin test plugins/runway` (skip with the same note). Keep all of its output: a passing run prints about 40 lines (3 KB) |
 
 Run them in this order, so the install comes first, each time, when `package-lock.json` exists. It
 runs with no check for an existing `node_modules/`, because such a check can be wrong (a partial
