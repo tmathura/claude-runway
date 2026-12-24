@@ -17,7 +17,8 @@ The shared poll (step 2 of the PR review loop) waits for it. One exit code and o
   `copilot_work_started` event since the request (the poll prints the request time). Trigger it again
   and poll again. A second exit 4 for the same head: Copilot is not available for this head. Write its
   skip record right away (`workflow-pr`), then poll again with `--no-copilot` until the other online
-  reviewers are done. A new head starts with Copilot again. Exit 4 is not a timeout, and never asks.
+  reviewers are done. For a CodeRabbit that is rate-limited, first do "Wait and retry" in
+  `reviewers/coderabbit.md`. A new head starts with Copilot again. Exit 4 is not a timeout, and never asks.
 - **`--no-copilot`:** the poll waits for the other online reviewers only.
 
 ## Skip records

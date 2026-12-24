@@ -24,6 +24,9 @@ for (const [name, args] of [
   ["a negative interval", [SHA, "56", "60", "-1"]],
   ["--no-copilot before the sha", ["--no-copilot", SHA, "56"]],
   ["--no-copilot before the pr", [SHA, "--no-copilot", "56"]],
+  ["--no-coderabbit before the sha", ["--no-coderabbit", SHA, "56"]],
+  ["--no-coderabbit before the pr", [SHA, "--no-coderabbit", "56"]],
+  ["--no-copilot with --no-coderabbit", [SHA, "56", "--no-copilot", "--no-coderabbit"]],
   ["an unknown flag", [SHA, "56", "60", "30", "--wait"]],
   ["an extra argument", [SHA, "56", "60", "30", "9"]]
 ]) {
@@ -40,6 +43,13 @@ test("poll-reviews takes --no-copilot after the pr, also between tries and inter
   assert.deepEqual(parseArgs([SHA, "56", "3", "--no-copilot", "5"]), expected);
   assert.deepEqual(parseArgs([SHA, "56", "--no-copilot", "3", "--no-copilot", "5"]), expected);
   assert.deepEqual(parseArgs([SHA, "56"]), { sha: SHA, pr: "56", tries: 60, intervalMs: 30_000, skipCopilot: false });
+});
+
+test("poll-reviews takes --no-coderabbit after the pr, also between tries and interval, and twice", () => {
+  const expected = { sha: SHA, pr: "56", tries: 3, intervalMs: 5000, skipCopilot: false, skipCodeRabbit: true };
+  assert.deepEqual(parseArgs([SHA, "56", "--no-coderabbit", "3", "5"]), expected);
+  assert.deepEqual(parseArgs([SHA, "56", "3", "--no-coderabbit", "5"]), expected);
+  assert.deepEqual(parseArgs([SHA, "56", "--no-coderabbit", "3", "--no-coderabbit", "5"]), expected);
 });
 
 // GitHub times of one push; the local clock starts the poll a minute later.
@@ -91,7 +101,10 @@ function fakeGh(data, clock) {
   return { ghPages, calls };
 }
 
-async function run(data, { start = START, tries = 60, intervalMs = 30_000, skipCopilot = false, ghPages } = {}) {
+async function run(
+  data,
+  { start = START, tries = 60, intervalMs = 30_000, skipCopilot = false, skipCodeRabbit = false, ghPages } = {}
+) {
   const clock = { now: start };
   const fake = fakeGh(data, clock);
   const result = await pollReviews({
@@ -100,6 +113,7 @@ async function run(data, { start = START, tries = 60, intervalMs = 30_000, skipC
     tries,
     intervalMs,
     skipCopilot,
+    skipCodeRabbit,
     ghPages: ghPages ?? fake.ghPages,
     now: () => clock.now,
     sleep: async (ms) => {
@@ -534,6 +548,42 @@ test("--no-copilot waits for CodeRabbit only and reads no timeline", async () =>
   assert.ok(!pending.calls.some((call) => /timeline|check-suites/.test(call)));
   const done = await run({ statuses: RABBIT_DONE }, { skipCopilot: true });
   assert.equal(done.code, 0);
+});
+
+test("--no-coderabbit waits for Copilot only and does not read what only CodeRabbit's rule uses", async () => {
+  const limited = await run(
+    { reviews: [copilotReview()], statuses: [rabbitStatus("Review rate limited")] },
+    { skipCodeRabbit: true }
+  );
+  assert.equal(limited.code, 0, limited.message);
+  const notRead = new Error("not read");
+  const failing = await run(
+    { reviews: [copilotReview()], comments: notRead, statuses: notRead, "check-runs": notRead },
+    { skipCodeRabbit: true }
+  );
+  assert.equal(failing.code, 0, failing.message);
+  assert.ok(!failing.calls.some((call) => /comments|statuses|check-runs/.test(call)), failing.calls.join(" "));
+});
+
+test("--no-coderabbit still reports a dropped Copilot request", async () => {
+  const result = await run(
+    { timeline: [request(PUSH + 5000)], "check-suites": [suite(PUSH)] },
+    { skipCodeRabbit: true }
+  );
+  assert.equal(result.code, 4, result.message);
+});
+
+test("--no-coderabbit does not take a Copilot review of an older head", async () => {
+  const result = await run(
+    {
+      reviews: [copilotReview("b".repeat(40))],
+      timeline: [request(PUSH + 5000), started(PUSH + 35_000)],
+      "check-suites": [suite(PUSH)]
+    },
+    { skipCodeRabbit: true, tries: 10 }
+  );
+  assert.equal(result.code, 1);
+  assert.equal(result.message, "timed out; still pending: copilot");
 });
 
 for (const description of ["Review rate limited", "Review paused", "Rate limit exceeded", "Review limit reached"]) {
