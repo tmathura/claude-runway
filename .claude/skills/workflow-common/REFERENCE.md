@@ -436,12 +436,11 @@ after an answer of the owner:
   only when its `reviewed head:` is the parent of that commit. Then skip the rounds of
   `workflow-manual` Step 7, build or refresh the spec review page if that is still to do, and go on
   with the first step after Step 7 that is not done. A new loop starts all the same when a merge
-  commit or a new Step 4 change came after that commit, also a change that is not committed. Only
-  fixes of the PR review loop that are not committed start none: go on in that loop. When it is not
-  clear what a change is for, or a merge is in progress, it is a new Step 4 change. An empty commit
-  with one parent, a commit of the spec review page and the commits of the PR review
-  loop start no new loop;
-- PR review loop, the first case that fits:
+  commit or a new Step 4 change came after that commit. When such a change of this ticket is not
+  committed yet, first finish it with Steps 5 and 6 (a merge in progress: with point 4 of "Bring the
+  branch up to date" in Step 9), so that the reviewers see it. An empty commit with one parent, the
+  spec review page and the fixes of the PR review loop, committed or not, start no new loop;
+- PR review loop, when no new loop of Step 7 starts, the first case that fits:
   1. The PR body has a `head moved:` or `not applied:` line, or there are changes that are not
      committed, or a commit is not pushed that is not empty and comes neither from step 5 there nor
      from the spec review page: go on at step 2 there. Do not skip step 4. With a `head moved:` line
@@ -610,8 +609,8 @@ Each round:
    "<file>"`) that says what happened to it.
 
 3. **Check the findings** (see above). Fix the confirmed ones by hand. Run the commands from
-   "Commands". If nothing was changed (every finding was rejected, or there were none), skip steps
-   4 to 6: reply and resolve (step 7), update the PR body with `gh pr edit <n> --body-file "<file>"`
+   "Commands". If nothing was changed (every finding was rejected, or there were none) and the PR
+   body has no `not applied:` or `head moved:` line, skip steps 4 to 6: reply and resolve (step 7), update the PR body with `gh pr edit <n> --body-file "<file>"`
    (nothing to push; the body keeps every rejected finding and is checked for sensitive text
    first, as "PR body" says), and check the loop's end rule below.
 4. **Run Codex and Copilot rounds on the fixes** with `--scope working-tree` and the findings as the focus.
