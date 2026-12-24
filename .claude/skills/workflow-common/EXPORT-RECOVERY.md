@@ -1,5 +1,8 @@
 # workflow: export recovery
 
+A "step" here is a step of the export in `EXPORT.md`: read that file too. The points and
+the cases are in this file.
+
 **Resume after a summary.** After a summary of the conversation, read this session's export
 records. A record with `state: open` is this session's own export: finish it before anything
 else (`workflow-auto`: in the order of the lines in its report). First leave the export worktree with `ExitWorktree` (`keep`) when the session is in it: no
@@ -80,7 +83,7 @@ network error cannot block the local cleanup.
       GitHub, and that the stopped export wrote no file; do not say that `main` is free of it,
       because a copy that was kept before can hold it. `workflow-auto` stops the run early after
       step 12. Then remove this run's local pieces with `--force` (a summary can fall in the
-      middle of a step, so they are not trusted), and go on at step 12.
+      middle of a step, so they are not trusted), and go on at step 12 in `EXPORT.md`.
    2. The record says `no export needed`: remove this run's local pieces and close the record;
       do not start again.
    3. The record has `failed:`, or `$WT_ROOT/history-hold.md` exists (then write

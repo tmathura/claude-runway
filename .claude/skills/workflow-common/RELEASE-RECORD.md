@@ -1,5 +1,8 @@
 # workflow: release run record
 
+Steps 1 to 3 of the release run, and Setup steps 2 and 3, are in `RELEASE.md`. Read that file
+to do or go on with a release run, or when a case below sends you there.
+
 **Tag check.** Every check of where the tag `vX.Y.Z` points is this one check:
 
 1. Run `git -C "$MAIN" ls-remote origin "refs/tags/vX.Y.Z" "refs/tags/vX.Y.Z^{}"`. If the command
@@ -14,10 +17,10 @@
 4. Compare that SHA with the full merge commit, in lower case. The tag is on the merge commit, or
    it is not (it points to another commit, or to an object that is not a commit).
 
-**Record.** Keep a record in `$WT_ROOT/release-run-X.Y.Z.md`. The record and the path below are
-under `$WT_ROOT`, not in a session's scratchpad, so a new session can find them. The record is the
-version's claim and its history, so it is never deleted. Each check here and in `RELEASE.md` that
-compares two SHAs compares them in lower case. It holds:
+**Record.** Keep a record in `$WT_ROOT/release-run-X.Y.Z.md`. The record and the path of the
+release worktree are under `$WT_ROOT`, not in a session's scratchpad, so a new session can find
+them. The record is the version's claim and its history, so it is never deleted. Each check
+here and in `RELEASE.md` that compares two SHAs compares them in lower case. It holds:
 
 - the PR and its ticket, the version and the merge commit;
 - the path, marked `created` once this run made it, or `existed before` when Setup found it there;
@@ -41,7 +44,7 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
 
 - its result is `published`;
 - its result is `failed` and it names a fix ticket. When the failed version was itself a release
-  fix ("Result" in `RELEASE.md`), it also needs the line `checked by owner`;
+  fix (its ticket has a `Release fix:` line), it also needs the line `checked by owner`;
 - it has the line `checked by owner`. The owner adds it when nothing more is to be done, for
   example for a version the owner decides not to publish;
 - it has no path and the result `waits`, none of the cases above applies, and the run table on
@@ -78,8 +81,8 @@ Before a run, read every record:
 
 - This session's own record (after a summary, the summary or the `workflow-auto` report names the
   version) whose result is not set and whose cleanup state is not `manual`: wait until its
-  background calls have ended, then go on with the run from the record, without running Setup
-  again.
+  background calls have ended, then go on with the run ("Release run" in `RELEASE.md`) from the
+  record, without running Setup again.
 - This session's own record whose result is `ready`, when it is not finished (the rules above
   come first: a record with `checked by owner` is finished, and nothing resumes it), has no
   `hold:` line and no `checked by owner`, its cleanup state is `closed` and its table is posted:

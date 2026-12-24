@@ -115,8 +115,8 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
     A failed export also goes under "For you", with its reason and what was removed or left;
   - no record (or one that cannot be read), or a record that says `restarted`: step 1 wrote no
-    new record. Start the export at step 1, unless finishing the open record (the first point
-    of this list) already started it again for this ticket. When the export ends, handle its
+    new record. Start the export at step 1 ("History export" in `EXPORT.md`), unless
+    finishing the open record (the first point of this list) already started it again for this ticket. When the export ends, handle its
     new record by the point that fits it (closed or open). A step 1 that ends with no record
     (a hold, another run's branch, a fetch or a first record write that failed) is handled as
     a closed record with a failed export;

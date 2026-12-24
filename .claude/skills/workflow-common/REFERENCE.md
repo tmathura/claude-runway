@@ -17,8 +17,8 @@ it, in `.claude/skills/workflow-common/`:
 | `REVIEW-LOOP.md` | "Codex and Copilot review loop", "Background calls", "Code review round" | The blind plan and the plan review; `workflow-manual` Resume and Step 7; `PR-REVIEW-LOOP.md` steps 4 and 5; the start of `workflow-auto` (the check of both reviewers) |
 | `PR-REVIEW-LOOP.md` | "PR review loop" | `workflow-manual` Step 8b; `EXPORT.md` step 9 |
 | `RELEASE-RECORD.md` | "Tag check", "Record", "Setup step 1", "Step 4, the CI run" | The start of `workflow-auto`, before each of its tickets and after each merge; `workflow-manual` Step 9 points 7 and 9; `EXPORT.md` step 12 |
-| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry) and Step 9 point 7; a case in `RELEASE-RECORD.md` that names it |
-| `EXPORT.md` | "History export" | `workflow-manual` Step 9 point 8; `workflow-commit` and `workflow-pr` on an export branch |
+| `RELEASE.md` | "Release run", "Publishing" | `workflow-manual` Step 4 of a release ticket (the `CHANGELOG.md` entry) and Step 9 point 7; a release run that goes on from its record; a case in `RELEASE-RECORD.md` that sends you there |
+| `EXPORT.md` | "History export" | `workflow-manual` Step 9 point 8; an export that starts again or goes on after a summary; `workflow-commit` and `workflow-pr` on an export branch |
 | `EXPORT-RECOVERY.md` | "Resume after a summary", "A failed export", "The rare cases of the record" | Only when an export record is open after a summary or has `merged find:`, an export failed, or `$WT_ROOT/history-hold.md` exists |
 | `SENSITIVE-TEXT.md` | "Sensitive text" | `workflow-commit` and `workflow-pr`, before each commit and each PR body; `EXPORT.md` step 3 |
 
@@ -28,7 +28,7 @@ it, in `.claude/skills/workflow-common/`:
   and the `SKILL.md` files too.
 - **Pointers.** When the step you do points to a section in another file, read that file first.
   Follow a pointer inside a case (a release, a bug triage ticket, a failed export) only when the
-  case applies.
+  case applies. A pointer that only says where something comes from is no reason to read.
 - **Each round.** A sentence that says to read a section before each round, or before a step of a
   loop, holds each time.
 - **Fresh readers.** A reviewer or a subagent reads the files it needs fresh.

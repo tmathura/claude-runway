@@ -57,6 +57,20 @@ test("the start of workflow-auto reads the release record, not the release steps
   }
 });
 
+test("workflow-auto names RELEASE.md only in its ticket table", () => {
+  const start = read(path.join(SKILLS, "workflow-auto", "SKILL.md")).split("\n## Order\n")[0];
+  assert.ok(start.includes("`RELEASE-RECORD.md`"));
+  assert.ok(!start.includes("`RELEASE.md`"));
+});
+
+test("a file whose text counts the steps of another file names that file at its top", () => {
+  for (const [name, steps] of [["EXPORT-RECOVERY.md", "EXPORT.md"], ["RELEASE-RECORD.md", "RELEASE.md"]]) {
+    const intro = read(path.join(COMMON, name)).split("\n\n")[1];
+    assert.match(intro, /\b[Ss]teps?\b/, name);
+    assert.ok(intro.includes(`\`${steps}\``), `${name}: its top does not name ${steps}`);
+  }
+});
+
 test("each pointer to a workflow file finds its section there", () => {
   const files = [
     ...shared.map((name) => path.join(COMMON, name)),
