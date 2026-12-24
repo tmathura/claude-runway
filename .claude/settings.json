@@ -1,0 +1,19 @@
+{
+  "env": {
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400000"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat <<'EOF'\nAfter-compaction rules of the claude-runway ticket workflow.\n\n1. If this session runs no workflow-* skill, do nothing: skip points 2 to 5. If it runs one, the summary can have dropped rules, so do points 2 to 5 before you go on with the current step.\n2. Read again, in full, .claude/skills/workflow-common/REFERENCE.md, the SKILL.md of the skill whose step you are on, and the SKILL.md of each workflow skill that called it (.claude/skills/<skill>/SKILL.md). Under workflow-auto, always read .claude/skills/workflow-auto/SKILL.md and .claude/skills/workflow-manual/SKILL.md.\n3. Read again the scratchpad files that the current step names. Under workflow-auto, always read <scratchpad>/workflow-auto-report.md. The running skill says which export records (<scratchpad>/export-<n>.md) to read, and in which order: \"After a summary, the history export\" in workflow-auto, Step 9 point 8 in workflow-manual. An open record goes on by \"Resume after a summary\" in REFERENCE.md.\n4. On a ticket branch (feature/<n>-<slug> or bugfix/<n>-<slug>), read the planning folder of the ticket in its worktree: spec.md and tasks.md, or assessment.md and fix.md. The last line of the issue names the folder (\"Spec:\" or \"Bug notes:\"). With no such line, look for .specify/specs/NNN-* and .specify/bugs/NNN-*, where NNN is the issue number padded to 3 digits. A ticket planned in Claude plan mode has no folder. \"Planning mode\" in REFERENCE.md says when a missing folder is a reason to stop.\n5. A check counts only when it ran after this compaction, or when the summary quotes its output (for a command that prints nothing, its exit code). A result that the summary only restates, such as \"clean\", is not its output. First see what the rules of the step say about a call that can still run (\"Background calls\" in REFERENCE.md) and about a review loop that ended (\"Resume\" under \"No requirement or contract change\" there). Then run each check that the step still needs again, by those rules. For a release step, the release run record is the proof, not the summary: go on from it as \"Record\" under \"Release run\" in REFERENCE.md says.\nEOF",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

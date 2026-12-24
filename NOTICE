@@ -36,6 +36,7 @@ ports from an upstream repo were left out:
 - .claude/skills/workflow-* and .claude/skills/spec-review-page
 - tests/collect-rejected.test.mjs, tests/poll-reviews.test.mjs and
   tests/spec-review-page.test.mjs
+- .claude/settings.json and tests/shared-settings.test.mjs
 - .github/workflows/pull-request-ci.yml, .github/dependabot.yml and
   .github/ISSUE_TEMPLATE/bug_report.yml
 - docs/development.md and docs/conventions.md
