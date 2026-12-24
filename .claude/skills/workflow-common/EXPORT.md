@@ -42,6 +42,8 @@ holds:
 - `commits:` the full SHA of each commit this run made on `export/<n>-history` (steps 6, 10
   and 11), written right after the commit. If it cannot be written, do not push: the export
   failed;
+- `testing: yes` while the test subagent of step 5 has no accepted report, so that a summary cannot
+  lose a test;
 - `pr: <number>` once step 8 opened the PR, and `merge commit: <full SHA>` once step 11 saw
   `MERGED`;
 - `failed: <reason>` once the export failed, before its cleanup starts. On exit 4 it is
@@ -154,8 +156,10 @@ fails, the record stays open.
    export. Write `no export needed` in the record, remove the worktree and the branch
    ("Removing this run's pieces"), and report "no export needed". When a path outside
    `docs/history/` and `docs/decisions/README.md` changed, the export failed.
-5. **Test.** Run the commands from "Commands" in `REFERENCE.md` in one `sonnet` subagent. A failure
-   is a failed export; it is not fixed here. So is a report for which "Subagents" says stop and ask.
+5. **Test.** Write `testing: yes` in the record. Run the commands from "Commands" in `REFERENCE.md` in
+   one `sonnet` subagent, and take the line out when its report passes. When one of these two writes
+   fails, the export failed. A failure of a command is a failed export too; it is not fixed here. So is a
+   report for which "Subagents" says stop and ask.
 6. **Commit** with `workflow-commit`, the description `Export the history of #<n>` and the file
    list `docs/history` and `docs/decisions/README.md`. Write its SHA to `commits:` in the
    record before the push, as for each later commit of steps 10 and 11.
@@ -214,7 +218,7 @@ fails, the record stays open.
     (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run
     the export again (step 3), and stage its result with
     `git add -- docs/history docs/decisions/README.md`, which also stages the files that the
-    export deleted and marks each conflict as resolved. Then run the commands, commit with
+    export deleted and marks each conflict as resolved. Then do step 5, commit with
     `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` writes
     it), push, and do steps 9 and 10 again on the new head.
 12. **Clean up:** write `merge commit:` in the record if it is not there (the full SHA from

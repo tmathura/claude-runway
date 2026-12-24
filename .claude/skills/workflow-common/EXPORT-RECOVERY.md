@@ -5,11 +5,8 @@ the cases are in this file.
 
 **Resume after a summary.** After a summary of the conversation, read this session's export
 records. A record with `state: open` is this session's own export: finish it before anything
-else (`workflow-auto`: in the order of the lines in its report). When the record has no `commits:`
-and no `failed:`, and a subagent was started for the test of step 5, handle its report first. Wait for
-it while it runs. When the report is lost, shows a failure or does not pass its check, write `failed:`
-with that reason to the record. Then leave the export worktree with `ExitWorktree` (`keep`) when the
-session is in it: no case goes on in the old worktree. When the record's `failed:` names a secret or a private
+else (`workflow-auto`: in the order of the lines in its report). First leave the export worktree
+with `ExitWorktree` (`keep`) when the session is in it: no case goes on in the old worktree. When the record's `failed:` names a secret or a private
 detail, or `$WT_ROOT/history-hold.md` exists, tell the owner first from the local files (the
 record, the `--finds` file, the hold file), as the third case below says, so that a query that
 fails later cannot hold the notice back. Add the PR link and the review comment when point 1
@@ -17,6 +14,12 @@ finds them. When the record has `merged find:`, give the notice of the first cas
 point instead, with the PR and the merge commit from the record, for the same reason. In the
 fourth and fifth cases below, a record write that fails stops the resume: report it. In the
 other cases, it is reported and the case goes on.
+
+Then, when the record has `testing: yes` and no `failed:`, handle the report of the test subagent. When
+`$WT_ROOT/history-hold.md` exists, only stop the subagent if it still runs. Otherwise wait for it while
+it runs, do the state check in the export worktree, and take the line out when the report passes. When
+the report is lost, shows a failure or does not pass its check, write `failed:` with that reason. When
+one of these writes fails, stop the resume and report it.
 
 When the record has neither `commits:` nor `pr:`, and it has `no export needed` or `failed:` or
 `$WT_ROOT/history-hold.md` exists, nothing of this run was pushed: skip points 1 and 2, find

@@ -260,3 +260,13 @@ test("the state check of a subagent shows each kind of change", { skip: noShell 
   assert.notEqual(state()[0], before[0], "a commit");
   fs.rmSync(repo, { recursive: true, force: true });
 });
+
+test("an export marks a running test in its record, and the recovery reads the mark", () => {
+  const steps = flat(read(path.join(COMMON, "EXPORT.md")));
+  assert.match(steps, /5\. \*\*Test\.\*\* Write `testing: yes` in the record\. .* take the line out when its report passes\. When one of these two writes fails, the export failed\./);
+  assert.match(steps, /11\. \*\*Merge\*\* .* Then do step 5, commit with/);
+  assert.match(
+    flat(read(path.join(COMMON, "EXPORT-RECOVERY.md"))),
+    /has `testing: yes` and no `failed:`, handle the report .* write `failed:` with that reason\. When one of these writes fails, stop the resume/
+  );
+});
