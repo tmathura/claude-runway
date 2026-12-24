@@ -26,8 +26,9 @@ fix and test only for a ticket that used bug triage.
   - fix status `partial` or `not-applied`, or `fix.md` recommends a new assessment: stop and ask, and
     do not run test. One exception: when the status is `partial` only because a test fails, first do the
     3 tries of `workflow-manual` Step 5. Each try is a new call in an `opus` subagent, with the failure and
-    `fix.md` in its prompt, never `/speckit-bug-fix` again. The main session then updates `fix.md` ("Edits",
-    below). Stop and ask when the tries do not help;
+    `fix.md` in its prompt, never `/speckit-bug-fix` again. When a try passes, the main session sets the
+    status in `fix.md` to `applied`, adds the entry that "Edits" (below) asks for, and goes on to test. Stop
+    and ask when the tries do not help;
   - test result `failed`, or `partial` with any failed check: a Step 5 failure;
   - test result `partial` only because a check was skipped or not run: say why in the PR body.
 - **Constitution Check:** write it by hand as its own section at the end of `assessment.md`, before

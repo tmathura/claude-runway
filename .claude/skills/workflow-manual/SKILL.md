@@ -163,13 +163,14 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 
 ## Step 5. Test
 
-Run the commands from "Commands" in REFERENCE.md in one `sonnet` subagent ("Subagents" there). If none are set, say "No build, format or test
-commands are configured" and go on.
+Run the commands from "Commands" in REFERENCE.md in one `sonnet` subagent ("Subagents" there). If none are
+set, say "No build, format or test commands are configured" and go on.
 
 With bug triage, then run `/speckit-bug-test slug=NNN-<slug>` in a `sonnet` subagent and handle its
 result (`BUG-TRIAGE.md`).
 
-If something fails, the subagent returns it and changes nothing. The main session decides which kind of failure it is **before you touch a test**:
+If something fails, the subagent returns it and changes nothing but the report of its bug skill. The main
+session decides which kind of failure it is **before anyone touches a test**:
 
 - **The code is wrong:** fix it, go back to Step 4, and test again. Ask after 3 failed attempts.
 - **The test is wrong:** stop and ask before you change it, unless the issue names that test as
@@ -181,8 +182,7 @@ Never hide a timing problem with a sleep or a retry in a test.
 ## Step 6. Commit
 
 The main session commits, never a subagent ("Subagents" in REFERENCE.md). Invoke `workflow-commit` with
-a one-line description of the diff and the list of files this
-ticket changed. With bug triage, the list includes the Markdown files of `.specify/bugs/NNN-<slug>/`,
+a one-line description of the diff and the list of files this ticket changed. With bug triage, the list includes the Markdown files of `.specify/bugs/NNN-<slug>/`,
 the path in the issue's `Bug notes:` line. List a planning folder's files by name, not the folder,
 so a `review.html` or a leftover build file is not swept in; the page gets its own commit in Step 8.
 

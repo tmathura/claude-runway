@@ -194,12 +194,15 @@ test("the subagent rules cover a question, a failure, and a wrong, late or lost 
     "a command or a test fails, stop, change nothing more, and return the question or the failure",
     "A report that fails this check does not count: stop and ask.",
     "The call runs in the background. Keep its task id",
-    "When it changed, the work goes on: start the timer again.",
+    "When the timer of an implementation or a fix ends first, start it again, 3 times at most.",
     "stop the subagent with `TaskStop` and its task id",
     "start only a check of findings or `/speckit-analyze` once more. For any other work, stop and ask.",
-    "While it runs, wait for it",
+    "An error in the output is a failed check",
+    "An answer that stops the work starts no call.",
+    "While the subagent runs, wait for it",
+    "Do the state check with the file from before the call. When it fails, or the file is gone, stop and ask.",
     "When it was stopped, or you cannot tell, it is a late report",
-    "its result does not count without its report",
+    "The result does not count without its report",
     "read `fix.md` and the diff, and handle the status by \"Bug triage\""
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);
