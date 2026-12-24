@@ -1,10 +1,11 @@
 // Wait until every online reviewer has finished with one PR head.
-// Usage: node poll-reviews.mjs <head sha> <pr> [tries=60] [intervalSec=30] [--no-copilot]
+// Usage: node poll-reviews.mjs <head sha> <pr> [tries=60] [intervalSec=30] [--no-copilot | --no-coderabbit]
 // Exit 0: all reviewers done. Exit 1: timed out (prints who is still pending).
 // Exit 2: bad arguments (prints the usage line) or gh failed (prints "gh failed").
 // Exit 4: Copilot dropped its request (prints the request time): 2 minutes after this poll started,
 //   the PR timeline has no copilot_work_started event since the request. Ends the poll at once.
 // --no-copilot: wait for CodeRabbit only (after Copilot dropped a second request for this head).
+// --no-coderabbit: wait for Copilot only (when CodeRabbit is rate-limited for this head).
 //
 // Reviewers (keep in step with the online table of "Reviewers" in REFERENCE.md):
 // - copilot: done when it has a review on the head SHA. Its request time is the later of its newest
@@ -29,7 +30,8 @@ import { fileURLToPath } from "node:url";
 
 const repo = "repos/tmathura/claude-runway";
 const DROP_GRACE_MS = 120_000;
-const USAGE = "usage: node poll-reviews.mjs <40-character head sha> <pr number> [tries] [intervalSec] [--no-copilot]";
+const USAGE =
+  "usage: node poll-reviews.mjs <40-character head sha> <pr number> [tries] [intervalSec] [--no-copilot | --no-coderabbit]";
 
 // Exact bot logins, so a look-alike account cannot end the wait. The REST API may add "[bot]".
 const isCopilot = (login) => /^copilot-pull-request-reviewer(\[bot\])?$/.test(login);
@@ -45,14 +47,17 @@ function items(pages) {
 }
 
 export function parseArgs(argv) {
-  const flag = argv.indexOf("--no-copilot");
+  const noCopilot = argv.indexOf("--no-copilot");
+  const noCodeRabbit = argv.indexOf("--no-coderabbit");
   const [rawSha = "", pr = "", tries = "60", intervalSec = "30", ...extra] = argv.filter(
-    (arg) => arg !== "--no-copilot"
+    (arg) => arg !== "--no-copilot" && arg !== "--no-coderabbit"
   );
   const positive = /^[1-9]\d*$/;
   // A short SHA never matches a review's commit_id, so the poll would wait until it timed out.
   if (
-    (flag !== -1 && flag < 2) ||
+    [noCopilot, noCodeRabbit].some((flag) => flag !== -1 && flag < 2) ||
+    // Both together would wait for nobody.
+    (noCopilot !== -1 && noCodeRabbit !== -1) ||
     extra.length > 0 ||
     !/^[0-9a-f]{40}$/i.test(rawSha) ||
     ![pr, tries, intervalSec].every((value) => positive.test(value))
@@ -64,7 +69,8 @@ export function parseArgs(argv) {
     pr,
     tries: Number(tries),
     intervalMs: Number(intervalSec) * 1000,
-    skipCopilot: flag !== -1
+    skipCopilot: noCopilot !== -1,
+    ...(noCodeRabbit !== -1 && { skipCodeRabbit: true })
   };
 }
 
@@ -74,6 +80,7 @@ export async function pollReviews({
   tries,
   intervalMs,
   skipCopilot = false,
+  skipCodeRabbit = false,
   ghPages,
   now = Date.now,
   sleep,
@@ -117,18 +124,24 @@ export async function pollReviews({
   if (skipCopilot) {
     delete reviewers.copilot;
   }
+  if (skipCodeRabbit) {
+    delete reviewers.coderabbit;
+  }
 
   let pending = Object.keys(reviewers);
   for (let attempt = 1; attempt <= tries; attempt += 1) {
     let reviews;
-    let comments;
-    let statuses;
-    let runs;
+    let comments = [];
+    let statuses = [];
+    let runs = [];
     try {
       reviews = read(`pulls/${pr}/reviews`);
-      comments = read(`issues/${pr}/comments`);
-      statuses = read(`commits/${sha}/statuses`);
-      runs = read(`commits/${sha}/check-runs`);
+      // Only CodeRabbit's rule uses these.
+      if (!skipCodeRabbit) {
+        comments = read(`issues/${pr}/comments`);
+        statuses = read(`commits/${sha}/statuses`);
+        runs = read(`commits/${sha}/check-runs`);
+      }
     } catch (error) {
       return { code: 2, message: `gh failed: ${error.message}` };
     }

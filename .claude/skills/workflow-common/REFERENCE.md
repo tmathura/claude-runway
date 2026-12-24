@@ -278,7 +278,7 @@ reviewer". `code-review` and the docs check are steps of the code review round (
 | Reviewer | Record name | File | When it is missing, `workflow-auto` |
 | --- | --- | --- | --- |
 | Copilot on GitHub | `Copilot (GitHub)` | `reviewers/copilot-github.md` | Goes on when the request was dropped twice, and the PR says so. 3 timeouts in a row: Not done, and the run stops early |
-| CodeRabbit | `CodeRabbit` | `reviewers/coderabbit.md` | Waits for a rate limit, as the file says. 3 timeouts in a row: Not done, and the run stops early |
+| CodeRabbit | `CodeRabbit` | `reviewers/coderabbit.md` | Goes on without a rate-limited one, and the PR says so, as long as Copilot (GitHub) reviews the head. Otherwise waits for the limit, as the file says. 3 timeouts in a row: Not done, and the run stops early |
 
 Each record uses the record name: a `rejected:` or `not applied:` entry, the plan comparison and the PR
 body. Older records say only `Copilot`; they stay as they are.

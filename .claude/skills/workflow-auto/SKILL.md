@@ -204,8 +204,9 @@ Both loops run in full, with these additions:
 - If a CI job fails in a test that the PR did not touch, rerun only that job once with
   `gh run rerun --job <job id>` (the `databaseId` from `gh run view <run id> --json jobs`). If it fails
   again, it is a real failure.
-- A rate-limited online reviewer is handled as "Wait and retry" in its file says. That wait does
-  not count toward the poll timeouts.
+- A rate-limited online reviewer is skipped for the head or waited for, only as "Wait and retry" in its
+  file says. The PR body names a skipped one as not available. Neither the skip nor the wait counts
+  toward the poll timeouts. The other online reviewers and CI are still waited for.
 
 ## After each merge
 

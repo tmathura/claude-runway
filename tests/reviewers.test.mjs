@@ -80,6 +80,26 @@ test("the Copilot file on GitHub says what a finding in a review body is", () =>
 
 const prLoop = read(COMMON, "PR-REVIEW-LOOP.md");
 
+test("the rule texts agree on a rate-limited CodeRabbit", () => {
+  const wait = (file) => flat(Object.fromEntries(parts(file))["Wait and retry"]);
+  const step2 = flat(prLoop.split("\n2. ")[1].split("\n3. ")[0]);
+  for (const [text, part] of [
+    [wait("reviewers/coderabbit.md"), "`--no-coderabbit`"],
+    [wait("reviewers/coderabbit.md"), "skip CodeRabbit for this head"],
+    [wait("reviewers/coderabbit.md"), ".output.summary"],
+    [wait("reviewers/coderabbit.md"), "the title or the first line of the summary"],
+    [wait("reviewers/coderabbit.md"), "Do this wait once for each head. When that poll times out, it is a timeout"],
+    [flat(prLoop), 'Each time a reviewer becomes not available, read "Wait and retry" of each reviewer that was skipped for this head again'],
+    [ONLINE.find((row) => row.record === "CodeRabbit").missing, "Goes on without a rate-limited one"],
+    [ONLINE.find((row) => row.record === "CodeRabbit").missing, "as long as Copilot (GitHub) reviews the head"],
+    [flat(read(SKILLS, "workflow-auto", "SKILL.md")), 'A rate-limited online reviewer is skipped for the head or waited for, only as "Wait and retry" in its file says'],
+    [step2, 'Read "Wait and retry" in the file of each one first'],
+    [wait("reviewers/copilot-github.md"), '"Wait and retry" in `reviewers/coderabbit.md`']
+  ]) {
+    assert.ok(text.includes(part), `missing: ${part}`);
+  }
+});
+
 test("the PR review loop starts with request, wait and read, and its thread query still pages", () => {
   const steps = [...prLoop.matchAll(/^(\d)\. (?:\*\*)?(\w+)/gm)].map((match) => `${match[1]} ${match[2]}`);
   assert.deepEqual(steps, ["1 Request", "2 Wait", "3 Read", "4 Check", "5 Run", "6 Review", "7 Push", "8 Reply", "9 If"]);

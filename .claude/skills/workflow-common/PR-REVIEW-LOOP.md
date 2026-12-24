@@ -9,14 +9,15 @@ Each round:
 
 1. **Request.** Get the head SHA (`git rev-parse HEAD`) and the PR number. For each online reviewer, read
    its file, and do what "Request" there says for this head.
-2. **Wait for every online reviewer on the current head.** One poll waits for all of them, in the
-   background (`run_in_background: true`). You are called again when it ends:
+2. **Wait for every online reviewer on the current head.** Read "Wait and retry" in the file of each one
+   first: it can skip that reviewer for this head and give a flag for the poll. One poll waits for all the
+   others, in the background (`run_in_background: true`). You are called again when it ends:
 
    ```bash
    node .claude/skills/workflow-common/poll-reviews.mjs <head sha> <pr number> [<a flag from a reviewer's file>]   # 60 tries, 30 s apart
    ```
 
-   Exit 0: every reviewer is done. Exit 1: timed out; it prints which reviewer is still pending ("If
+   Exit 0: every reviewer that it waited for is done. Exit 1: timed out; it prints which reviewer is still pending ("If
    the poll times out", below). Exit 2: bad arguments (the SHA must be the full 40 characters) or `gh`
    failed. Any other exit code belongs to one reviewer: "Wait and retry" in its file says what to do.
 
@@ -74,15 +75,18 @@ Each round:
 
 9. If you pushed, the push starts new reviews: go back to step 1.
 
-If the poll times out (exit 1), trigger each pending reviewer again once ("Request" in its file) and
+If the poll times out (exit 1), first read "Wait and retry" in the file of each pending reviewer. Then
+trigger each one that is still pending again once ("Request" in its file) and
 poll again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (`workflow-pr`); the constitution
-allows the merge only when the PR says so.
+allows the merge only when the PR says so. Each time a reviewer becomes not available, read "Wait and retry"
+of each reviewer that was skipped for this head again, because the skip can depend on the other one.
+A reviewer that the user marked unavailable stays so.
 
-The loop ends only when every reviewer is done with the current head (the poll exits 0, or the reviewer
-was marked not available for that head, by the user or by "Wait and retry" in its file), all its reviews
-have been read, and one of these is true:
+The loop ends only when each reviewer is done with the current head (a poll that waited for it exits 0, or
+exits 1 and does not name it as pending) or is marked not available for that head (by the user or by "Wait
+and retry" in its file), all its reviews have been read, and one of these is true:
 
 - No reviewer reported a new finding for that head, and no thread is open. "Nothing left" in each
   reviewer's file says what its clean review looks like.
