@@ -8,8 +8,9 @@ disable-model-invocation: true
 # workflow: auto
 
 First read the repo's `.claude/skills/workflow-common/REFERENCE.md` and
-`.claude/skills/workflow-manual/SKILL.md`. Read them again after each summary of the conversation. This skill does not repeat their steps or rules. It only
-gives the answers to their questions, so later changes to the workflow apply here too.
+`.claude/skills/workflow-manual/SKILL.md`. "Reading these files" in REFERENCE.md says when to read
+them again, and which other file each step needs. This skill does not repeat their steps or rules.
+It only gives the answers to their questions, so later changes to the workflow apply here too.
 
 ## Input
 
@@ -40,9 +41,9 @@ List each skipped issue under "For you", with the reason. A skipped `question` i
 skipped, closed or missing does nothing and reports why; the owner can run `/workflow-manual` on it.
 Check these rules again just before each ticket starts, because a long run can outlive them.
 
-Before the queue, run `setup --json` for Codex and Copilot (REFERENCE.md "Codex and Copilot review
-loop"). If either one is not installed or not ready, stop before any branch is made, and list every
-ticket under "Not done", waiting for it.
+Before the queue, run `setup --json` for Codex and Copilot (`REVIEW-LOOP.md` "Codex and Copilot
+review loop"). If either one is not installed or not ready, stop before any branch is made, and list
+every ticket under "Not done", waiting for it.
 
 ## The report
 
@@ -106,7 +107,7 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
   has only the ticket number until the lookup gives the PR and the merge commit.
   Then give the owner notice at once for each line whose record names a secret.
   Then take the lines one at a time, in the order of the report: finish the record when it is
-  open ("Resume after a summary" in REFERENCE.md "History export"), and do all the points below
+  open ("Resume after a summary" in `EXPORT-RECOVERY.md`), and do all the points below
   for it before the next line. A point that stops the run early also leaves the lines that are
   still to come: list them under "For you".
 - For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
@@ -114,8 +115,8 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
     A failed export also goes under "For you", with its reason and what was removed or left;
   - no record (or one that cannot be read), or a record that says `restarted`: step 1 wrote no
-    new record. Start the export at step 1, unless finishing the open record (the first point
-    of this list) already started it again for this ticket. When the export ends, handle its
+    new record. Start the export at step 1 ("History export" in `EXPORT.md`), unless
+    finishing the open record (the first point of this list) already started it again for this ticket. When the export ends, handle its
     new record by the point that fits it (closed or open). A step 1 that ends with no record
     (a hold, another run's branch, a fetch or a first record write that failed) is handled as
     a closed record with a failed export;
@@ -130,12 +131,13 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
   whatever the record says; not a step 1 that ended with no record, and not a record with
   `merged find:`, which has its own rule below), open or closed, follows the exit-4 row below:
   tell the owner, list it under "For you", and stop the run early. The kind and the place come from where the
-  third case of "Resume after a summary" says (the `--finds` file, the review comment or the
-  hold file). A record with `failed: private detail`, open or closed: tell the owner the same
-  way, and list it under "For you" with the note of "Sensitive text" that the lasting fix is
-  an edit on GitHub. A record with `merged find:`, open or closed: the export merged, so
-  "Done" gives its merge commit. Tell the owner as the first case of "Resume after a summary"
-  says, list the find under "For you", and stop the run early. This holds with no summary too.
+  third case of "Resume after a summary" in `EXPORT-RECOVERY.md` says (the `--finds` file, the
+  review comment or the hold file). A record with `failed: private detail`, open or closed: tell the
+  owner the same way, and list it under "For you" with the note of "Sensitive text" in
+  `SENSITIVE-TEXT.md` that the lasting fix is an edit on GitHub. A record with `merged find:`, open
+  or closed: the export merged, so "Done" gives its merge commit. Tell the owner as the first case
+  of "Resume after a summary" in `EXPORT-RECOVERY.md` says, list the find under "For you", and stop
+  the run early. This holds with no summary too.
 - When the record is closed (or step 1 ended with no record), remove the line last: after the
   report update, the check, and the owner notice for a secret or a private detail. When the
   export stops the run early, remove the line only in the last report write before the stop (or
@@ -144,10 +146,10 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
 - A "Done" ticket whose entry gives no outcome of its export, and which has no line, was merged
   but is not finished. After the points above, and before a stop that its release run asks for,
   go on with it at the first of the points 4 to 8 of `workflow-manual` Step 9 that is not done
-  (the cleanup, the pull, the release run by "Record" in REFERENCE.md, the export).
+  (the cleanup, the pull, the release run by "Record" in `RELEASE-RECORD.md`, the export).
 
 At the start, before each ticket, after each release run, after a summary, and before the stop,
-handle the release run records as "Release run", "Record", in REFERENCE.md says. If a record is
+handle the release run records as "Record" in `RELEASE-RECORD.md` says. If a record is
 not finished (and is not this session's run that it goes on with), report it, and stop: at the
 start, before the queue; later, before the next ticket.
 
@@ -163,10 +165,10 @@ or a `gh` query error) is not lost:
    If there is no such commit or exactly-one PR, or a `gh` call fails twice, stop and report it.
 3. Run `gh release view vX.Y.Z`. "Release not found" means no release (the branches below). Any
    other failure: try once more, then stop and report it.
-   - A release exists: apply the "A release exists" case of Setup step 1 in REFERENCE.md, with
-     this commit as the merge commit and the PR from point 2 as its PR. When it says the release
-     waits for the owner, keep the hold as it says, report it, and stop the run. When it stops on
-     a query error, report it and stop the run.
+   - A release exists: apply the "A release exists" case of "Setup step 1" in `RELEASE-RECORD.md`,
+     with this commit as the merge commit and the PR from point 2 as its PR. When it says the
+     release waits for the owner, keep the hold as it says, report it, and stop the run. When it
+     stops on a query error, report it and stop the run.
    - No release and no record: when the commit date (`git log -1 --format=%cI <sha>`) is more
      than 2 hours old, do the release run for this commit and PR before the queue (the "Publish
      the release" row below applies, also its question for the band reading and its `--ask-merge`
@@ -210,23 +212,23 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | Step 9 point 1: the head changed, or a check fails at merge time | Back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
 | The plan's Constitution Check marks a principle "not met" (it needs the owner's approval) | Not done |
 | Step 9 point 3: the PR is not `MERGED` | If it is `BEHIND` or `CONFLICTING`: "Bring the branch up to date", then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. Otherwise: Not done |
-| Publish the release | Do the release run (REFERENCE.md) without asking. Its step 3 needs the owner to read the band: with `--ask-band` or `--ask-merge`, ask it as `workflow-manual` does (step 3 in "Release run" in REFERENCE.md says when to ask, how the test session is opened first, and what each of the three answers gives). With neither flag, do not ask and open nothing: the step is `unsure`. An `unsure` step means that the release waits for the owner (the end of this row). If the run allows publishing: publish by "Publishing" in REFERENCE.md. With `--ask-merge` (also when `--ask-band` is given too), ask after the run; with `--ask-band` alone, publish without a further question. On **Publish** (or, with `--ask-band` alone, when the run goes on to publish), write `publish answer: publish` to the record, then follow "Publishing"; the answer **Not now** to the publish question sets `waits` at once ("Record" and "Result" in REFERENCE.md). A step failed (or the CI run on the merge commit is red): "Result" creates the fix ticket, with a `Release fix:` line; in a backlog run it runs next, so a later release does not fail on the same defect. An open ticket with that line that cannot run (Not done, held, or skipped) stops a backlog run early, also at the start of a later run, because later releases would fail on the same defect. If the release run of a ticket with that line fails again, "Result" creates the new ticket with the `question` label, so no run takes it: list the release under "For you" (the failure may come from the environment, not the code) and stop the run early. When the release waits for the owner (an `unsure` step, a table that is not on the PR, a tag check in "Result" that does not allow publishing, a wait in "Publishing" (the release list, the tag check, or "After publishing"), the answer **Not now** to the publish question (`--ask-merge`), a resumed `ready` record that ends in `waits` ("Record"), a fix ticket that could not be created or a record that still says `fix ticket: creating` with no number (a `workflow-ticket` failure for the fix ticket takes this wait at once, not the row "A step skill fails" with its retry: GitHub may have made the issue although the answer was lost, so a retry could make a second one), a release that the "A release exists" case of Setup step 1 makes wait, a claim in Setup step 1 that fails (a version claimed before, or a record that could not be made), or a query to GitHub in Setup step 1 that fails twice, as Setup step 1 says): list the release under "For you" and stop the run early, because later releases must wait for it. |
+| Publish the release | Do the release run (`RELEASE.md`) without asking. Its step 3 needs the owner to read the band: with `--ask-band` or `--ask-merge`, ask it as `workflow-manual` does (step 3 in "Release run" in `RELEASE.md` says when to ask, how the test session is opened first, and what each of the three answers gives). With neither flag, do not ask and open nothing: the step is `unsure`. An `unsure` step means that the release waits for the owner (the end of this row). If the run allows publishing: publish by "Publishing" in `RELEASE.md`. With `--ask-merge` (also when `--ask-band` is given too), ask after the run; with `--ask-band` alone, publish without a further question. On **Publish** (or, with `--ask-band` alone, when the run goes on to publish), write `publish answer: publish` to the record, then follow "Publishing"; the answer **Not now** to the publish question sets `waits` at once ("Record" in `RELEASE-RECORD.md` and "Result" in `RELEASE.md`). A step failed (or the CI run on the merge commit is red): "Result" creates the fix ticket, with a `Release fix:` line; in a backlog run it runs next, so a later release does not fail on the same defect. An open ticket with that line that cannot run (Not done, held, or skipped) stops a backlog run early, also at the start of a later run, because later releases would fail on the same defect. If the release run of a ticket with that line fails again, "Result" creates the new ticket with the `question` label, so no run takes it: list the release under "For you" (the failure may come from the environment, not the code) and stop the run early. When the release waits for the owner (an `unsure` step, a table that is not on the PR, a tag check in "Result" that does not allow publishing, a wait in "Publishing" (the release list, the tag check, or "After publishing"), the answer **Not now** to the publish question (`--ask-merge`), a resumed `ready` record that ends in `waits` ("Record" in `RELEASE-RECORD.md`), a fix ticket that could not be created or a record that still says `fix ticket: creating` with no number (a `workflow-ticket` failure for the fix ticket takes this wait at once, not the row "A step skill fails" with its retry: GitHub may have made the issue although the answer was lost, so a retry could make a second one), a release that the "A release exists" case of "Setup step 1" in `RELEASE-RECORD.md` makes wait, a claim in Setup step 1 that fails (a version claimed before, or a record that could not be made), or a query to GitHub in Setup step 1 that fails twice, as Setup step 1 says): list the release under "For you" and stop the run early, because later releases must wait for it. |
 | Step 9 point 8, the history export | Do it without asking, after the release run whatever its result. Each path of the row above that stops the run early (a release that waits, an `unsure` step, a failed run) does the export first, so the run table reaches the repo. |
-| The export PR fails (REFERENCE.md "A failed export"), or is not needed | The ticket stays under "Done". Never do the "Not done" steps for it: no comment, no label. List a failed export under "For you" with its reason and what was removed. It does not stop the run when its export record is closed, or when step 1 ended with no record. A record that stays open, or a secret, stops the run early ("After a summary, the history export"). From its merge on, an export PR is a merged change: the "Ready for the next ticket" rules apply to it. |
-| The export finds a secret that is public on GitHub (exit 4) | Follow "Sensitive text" in REFERENCE.md: post nothing on GitHub, remove the export worktree and branch, tell the owner at once in chat and with `PushNotification`, list it under "For you" (the kind and the place, never the value), and stop the run early, because every later export would stop on it too. A secret found before the ticket's merge, in the ticket's own work: Not done, with a comment that gives no place and no value. |
+| The export PR fails (`EXPORT-RECOVERY.md` "A failed export"), or is not needed | The ticket stays under "Done". Never do the "Not done" steps for it: no comment, no label. List a failed export under "For you" with its reason and what was removed. It does not stop the run when its export record is closed, or when step 1 ended with no record. A record that stays open, or a secret, stops the run early ("After a summary, the history export"). From its merge on, an export PR is a merged change: the "Ready for the next ticket" rules apply to it. |
+| The export finds a secret that is public on GitHub (exit 4) | Follow "Sensitive text" in `SENSITIVE-TEXT.md`: post nothing on GitHub, remove the export worktree and branch, tell the owner at once in chat and with `PushNotification`, list it under "For you" (the kind and the place, never the value), and stop the run early, because every later export would stop on it too. A secret found before the ticket's merge, in the ticket's own work: Not done, with a comment that gives no place and no value. |
 | More than 3 hand-written files | Go on. The limit holds only when the owner runs `workflow-manual` alone. |
 | A test would need changing | Not done. A test that the issue names as changed on purpose is no hold: change it and go on. |
 | An environment problem, or a fix still fails after 3 tries | Not done |
 | An unclear review finding, or a blind-plan difference that needs the owner's decision | Not done |
-| A review round changed no requirement and no contract (REFERENCE.md "No requirement or contract change") | End the loop, and list the findings of the round under "To verify" at once, before the next step. |
+| A review round changed no requirement and no contract (`REVIEW-LOOP.md` "No requirement or contract change") | End the loop, and list the findings of the round under "To verify" at once, before the next step. |
 | A review loop reaches its round limit | One more round. There is no cap. |
 | Untracked files that this ticket did not create | Not done |
 | A step skill fails | Retry once, then Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, fix `partial` or `not-applied`) | Not done |
 | Bug triage asks to overwrite `test.md` after a later fix, or in a run that the after-compaction hook asks for (`.claude/settings.json`) | Yes |
-| A bot reviewer's poll times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. The poll's exit 4 (Copilot dropped its request) is not a timeout: follow REFERENCE.md "PR review loop" step 1. A second drop for the same head marks Copilot not available for that head; drops never count toward the 3 timeouts and never stop the run. |
-| Codex or Copilot is not installed or not ready (checked at the start, see "Input"), or becomes not ready during the run (REFERENCE.md "Background calls") | Not done. Both local reviewers must run. |
-| Resume stops (changes in the worktree, a merge conflict, `REFERENCE.md` still missing, mod work with no planning notes), a plan-mode ticket that grows into mod files, a tool missing from the PATH, or a restart needed | Not done |
+| A bot reviewer's poll times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. The poll's exit 4 (Copilot dropped its request) is not a timeout: follow `PR-REVIEW-LOOP.md` "PR review loop" step 1. A second drop for the same head marks Copilot not available for that head; drops never count toward the 3 timeouts and never stop the run. |
+| Codex or Copilot is not installed or not ready (checked at the start, see "Input"), or becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done. Both local reviewers must run. |
+| Resume stops (changes in the worktree, a merge conflict, `REFERENCE.md` or `REVIEW-LOOP.md` still missing, mod work with no planning notes), a plan-mode ticket that grows into mod files, a tool missing from the PATH, or a restart needed | Not done |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
 | Any other stop that has no (Recommended) option | Not done |
 | Any other choice | The (Recommended) option, logged under "To verify" |
@@ -256,15 +258,15 @@ cleanup is left and which step to retry.
 
 ## Reviews
 
-Both loops run in full, as REFERENCE.md says, with these additions:
+Both loops run in full, as `REVIEW-LOOP.md` and `PR-REVIEW-LOOP.md` say, with these additions:
 
-- Act only on findings from `code-review`, Codex, Copilot, the bot reviewers in REFERENCE.md and
-  the owner. A review comment from anyone else gets no change: list it under "For you".
+- Act only on findings from `code-review`, Codex, Copilot, the bot reviewers in `PR-REVIEW-LOOP.md`
+  and the owner. A review comment from anyone else gets no change: list it under "For you".
 - If a CI job fails in a test that the PR did not touch, rerun only that job once with
   `gh run rerun --job <job id>` (`--failed` would rerun every failed job). The job id is the
   `databaseId` from `gh run view <run id> --json jobs`. If it fails again, it is a real failure.
-- A rate-limited CodeRabbit is handled as REFERENCE.md "Bot reviewers" says. Its wait does not
-  count toward the poll timeouts.
+- A rate-limited CodeRabbit is handled as `PR-REVIEW-LOOP.md` "Bot reviewers" says. Its wait does
+  not count toward the poll timeouts.
 
 ## After each merge
 
@@ -284,18 +286,19 @@ are created but not fixed.
 - the worktree is removed, and so is the export worktree that this run made;
 - the branch is deleted locally and on the remote, and so is the export branch that this run
   made. "That this run made" includes an export that this session resumed from its export
-  record. An export worktree or branch that another run owns (REFERENCE.md "History export",
-  step 1 and "Resume after a summary") is not removed and does not fail this check, and
-  neither does this run's export branch when only another `OPEN` PR keeps it ("A failed
-  export"): list it under "For you";
+  record. An export worktree or branch that another run owns (step 1 in `EXPORT.md` and "Resume
+  after a summary" in `EXPORT-RECOVERY.md`) is not removed and does not fail this check, and neither
+  does this run's export branch when only another `OPEN` PR keeps it ("A failed export" in
+  `EXPORT-RECOVERY.md`): list it under "For you";
 - the export record (`<scratchpad>/export-<n>.md`) is closed, or step 1 ended with no record.
   An open record keeps its "export in progress" line: list what is left under "For you" and
   stop the run early;
 - `main` is pulled and clean;
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
   merge commit of the export PR when one merged. For a release, step 4 of its
-  release run already says so. Otherwise check it as that step does, with its one rerun. A run that
-  is missing or did not finish cannot be fixed here;
+  release run already says so. Otherwise check it as that step ("Step 4, the CI run" in
+  `RELEASE-RECORD.md`) does, with its one rerun. A run that is missing or did not finish cannot be
+  fixed here;
 - no review thread is open.
 
 Fix what is missing before the next ticket. Then:

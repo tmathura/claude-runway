@@ -6,8 +6,9 @@ argument-hint: "<drafted ticket, or nothing to use the draft in the conversation
 
 # workflow: ticket
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Read it again after each summary of the conversation. Act at once: the user already
-approved the draft in `workflow-manual`.
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Its "Reading these files" says
+when to read it again, and which other file each step needs. Act at once: the user already approved
+the draft in `workflow-manual`.
 
 ## Input
 

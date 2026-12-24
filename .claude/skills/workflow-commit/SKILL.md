@@ -6,7 +6,8 @@ argument-hint: "[imperative description] [-- commit body]"
 
 # workflow: commit
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Read it again after each summary of the conversation. Follow its "Commit and push rules".
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Its "Reading these files" says
+when to read it again, and which other file each step needs. Follow its "Commit and push rules".
 
 ## Input
 
@@ -14,14 +15,14 @@ First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Read it aga
 round, for example, passes its findings and their outcomes as the body.
 
 `--allow-empty` as the first word, before the description, marks a review round commit with no
-change (REFERENCE.md "Code review round"). Then `git status --porcelain` must print nothing: if
+change (`REVIEW-LOOP.md` "Code review round"). Then `git status --porcelain` must print nothing: if
 any file is staged, changed or new, stop and report it. Skip step 3, and commit with
 `--allow-empty` in step 6.
 
 ## Steps
 
 1. **Check the branch.** If `git branch --show-current` is `main` or empty, stop. Take `<n>` from the
-   branch name `<type>/<n>-<slug>`, or from an export branch `export/<n>-history` (REFERENCE.md
+   branch name `<type>/<n>-<slug>`, or from an export branch `export/<n>-history` (`EXPORT.md`
    "History export"). If the name does not match, stop and report.
 2. **Look at the changes** with `git status` and `git diff --staged`.
 3. **If nothing is staged:**
@@ -37,7 +38,7 @@ any file is staged, changed or new, stop and report it. Skip step 3, and commit 
 
    **Check what is staged for sensitive text.** No secret and no private detail may reach a
    commit in any file, so do the two sensitive-text checks now, after the staging, on each
-   staged text file (REFERENCE.md "Sensitive text" in "History export"). The checks read the
+   staged text file (`SENSITIVE-TEXT.md` "Sensitive text"). The checks read the
    files on disk, and the commit takes the staged content, so the two must be the same for
    each file of this commit. List the staged files with
    `git -c core.quotePath=false diff --staged --name-only --diff-filter=d` (a file that the

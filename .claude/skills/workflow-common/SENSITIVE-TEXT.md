@@ -1,0 +1,41 @@
+# workflow: sensitive text
+
+**Sensitive text.** The repo is public and git keeps each commit for good. So no secret and no
+private detail may reach a commit: not in a raw copy, an entry, a decision record, a built page
+or a PR body. What counts as a secret and as a private detail is in the constitution and in
+"History" in `docs/development.md`.
+
+- **Two checks, before each commit and each PR body.** The pattern check:
+  `npm run history -- scan <file>...` (exit 1 on a find; it prints the kind, the file and the
+  line, never the value). Add `--terms "$WT_ROOT/history-terms.txt"` when that file exists. And a
+  read of the text, because a plain password matches no pattern. `npm run history -- check` runs
+  the pattern check on all of `docs/history/` and `docs/decisions/`, and `npm test` runs `check`.
+- **Never print a found value:** not in chat, a commit message, a PR, an issue or a log. Say
+  only its kind and where it is.
+- **In an export,** the command checks the text before it writes. A private detail is replaced
+  by `[removed: <kind>]` and the export goes on. A secret that is not acknowledged stops the
+  export with exit 4, before any history file is written, because it is already public on
+  GitHub: removing the text does not make it safe. A find in a kept copy (an item that GitHub
+  no longer has) is handled the same way; its place is the file, and its secret is public in
+  the history of `main`.
+- **`--finds`** names a file outside the repo. The command writes there each find that is new:
+  its kind, its place on GitHub and the SHA-256 of its value, never the value.
+- **Tell the owner about every new find,** with its kind and exact place, in chat. The PR and
+  the issue get only the count by kind and the words "reported to the owner", because the place
+  would point to a value that may still work. Do not edit or delete the issue, PR or comment that
+  holds a find; the owner decides that.
+- **`$WT_ROOT/history-acknowledged.json`** is the list of the finds that the owner was told
+  about (the same form as the `--finds` file; git ignores the folder). After you told the owner,
+  add the new finds of a private detail to it. Add a secret only after the owner answered that
+  it is revoked. A find is acknowledged only when its kind, its place and its SHA-256 are all in
+  the list, so a new value in the same place is a new find.
+- **On exit 4:** stop, and tell the owner at once, in chat and with a notification if the
+  session can send one. Post nothing about it on GitHub. For the export step of a merged ticket:
+  remove the export worktree and branch ("A failed export" in `EXPORT-RECOVERY.md`), the ticket
+  stays done, and `workflow-auto` stops the run early. Go on only after the owner answers.
+- **`$WT_ROOT/history-terms.txt`** is a list of private words on this machine, one on each line:
+  a user name, a machine name, an employer, a customer, another project. The repo cannot hold
+  this list. The export replaces each word with `[removed: private term]`, and `scan` and `check`
+  find it. Add a word that only a read found, so that a later export cannot bring it back. A
+  machine without the list copies the word again, so say in the report that the lasting fix is
+  an edit of the text on GitHub, which is the owner's step.

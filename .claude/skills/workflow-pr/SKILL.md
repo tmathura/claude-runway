@@ -6,7 +6,8 @@ argument-hint: "[draft]"
 
 # workflow: pr
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Read it again after each summary of the conversation. Follow its "Commit and push rules".
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Its "Reading these files" says
+when to read it again, and which other file each step needs. Follow its "Commit and push rules".
 
 ## Checks
 
@@ -14,7 +15,7 @@ Stop and report if one of these fails:
 
 1. `git remote get-url origin` is the remote in REFERENCE.md.
 2. `git branch --show-current` is not `main` and matches `<type>/<n>-<slug>`, or is an export
-   branch `export/<n>-history` (REFERENCE.md "History export"). Take `<n>` from it.
+   branch `export/<n>-history` (`EXPORT.md` "History export"). Take `<n>` from it.
 3. `gh auth status` shows a login, and `gh api repos/tmathura/claude-runway --jq .permissions.push`
    prints `true`.
 4. `git status --porcelain` is empty. If not, run `workflow-commit` first. But when it lists the
@@ -35,17 +36,18 @@ Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not 
    diff, and the issue (`gh issue view <n>`). If the PR is open already, also read its present
    body (`gh pr view --json body --jq .body`).
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md. On an
-   export branch, use the shape of "The export PR body" in "History export" instead.
+   export branch, use the shape of "The export PR body" in `EXPORT.md` instead.
 3. **Review rounds** must hold each rejected finding of both loops with its reason, from the
    three sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`,
    the bodies of the PR review loop commits, and the present PR body. Compare the new body with
    those three before you go on. A rejected finding that is in a source and not in the new body
    is a mistake: the squash commit on `main` is this body, and the branch commits are gone after
    the merge.
-4. **Check the body for sensitive text**, as "PR body" and "Sensitive text" in REFERENCE.md say:
-   `npm run history -- scan "<scratchpad>/pr-body-<n>.md"` (with `--terms` when the list exists),
-   and a read. On a find, stop: do not create or edit the PR. Replace the value with
-   `[removed: <kind>]`, check again, and tell the owner the kind and the place, never the value.
+4. **Check the body for sensitive text**, as "PR body" in REFERENCE.md and "Sensitive text" in
+   `SENSITIVE-TEXT.md` say: `npm run history -- scan "<scratchpad>/pr-body-<n>.md"` (with `--terms`
+   when the list exists), and a read. On a find, stop: do not create or edit the PR. Replace the
+   value with `[removed: <kind>]`, check again, and tell the owner the kind and the place, never the
+   value.
 
 ## Create or update
 

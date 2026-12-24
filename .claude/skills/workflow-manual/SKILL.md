@@ -6,8 +6,9 @@ argument-hint: "[issue number to resume or start from | new]"
 
 # workflow: manual
 
-First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Read it again after each summary of the conversation. It holds the repo facts, the names,
-the commands and the loop rules. This file does not repeat them.
+First read the repo's `.claude/skills/workflow-common/REFERENCE.md`. Its "Reading these files" says
+when to read it again, and which other file each step needs. They hold the repo facts, the names, the
+commands and the loop rules. This file does not repeat them.
 
 ## When to ask the user
 
@@ -28,18 +29,18 @@ Also stop and ask when:
   environment problem, or still fails after 3 fixes (Step 5);
 - a review finding is unclear, or the blind plans differ in a way that needs a decision;
 - a loop reaches its round limit;
-- a review round changed no requirement and no contract: whether to end the loop (REFERENCE.md "No
-  requirement or contract change");
-- in a review that end condition 3 covers (REFERENCE.md), a fix changes a test that is on `main`,
-  and the issue does not name that test as changed on purpose;
+- a review round changed no requirement and no contract: whether to end the loop (`REVIEW-LOOP.md`
+  "No requirement or contract change");
+- in a review that end condition 3 covers (`REVIEW-LOOP.md`), a fix changes a test that is on
+  `main`, and the issue does not name that test as changed on purpose;
 - untracked files appear that this ticket did not create;
 - a step skill fails;
-- a sensitive-text check finds a secret that is already public (REFERENCE.md "Sensitive text"):
+- a sensitive-text check finds a secret that is already public (`SENSITIVE-TEXT.md`):
   stop, and tell the owner at once.
 
 Do everything else without asking: the branch, tests, review, commits, the Codex and Copilot loop, applying
 confirmed findings, push, PR, the PR review loop, cleanup after the merge, and the export PR of
-the ticket with its merge (REFERENCE.md "History export").
+the ticket with its merge (`EXPORT.md`).
 
 At each step, print one status line, for example "Step 7: round 1 found nothing; opening the PR."
 
@@ -88,19 +89,20 @@ planning folder.
    `workflow-branch` to add one.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
    `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. Do not open
-   an ended review loop again ("Resume" under "No requirement or contract change" in REFERENCE.md).
+   an ended review loop again ("Resume" under "No requirement or contract change" in
+   `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file).
    When `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec
    review page" in REFERENCE.md says how to tell), a page step was cut off. Put the page back first:
    `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
    `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`. The next page step builds it
    when it is needed.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
-   before the workflow skills were in the repo under these names), bring them in before anything
-   else:
+   before the workflow skills were in the repo under these names), or has no `REVIEW-LOOP.md` next
+   to it (its branch was made before the reference was split), bring them in before anything else:
    - `git status --porcelain` must be empty. If not, stop and ask.
    - Run `git fetch origin`, then `git merge origin/main`. If the merge stops on a conflict, run
      `git merge --abort`, then stop and report.
-   - Check that the file now exists. If not, stop and report.
+   - Check that both files now exist. If not, stop and report.
 5. Say in one line where you resume, for example "Resuming #12 at Step 7: 2 commits, no PR yet."
    Then go on from that step. If the work touches the mod and has no planning notes, stop and ask
    (REFERENCE.md "Planning mode").
@@ -126,13 +128,13 @@ by hand). Show the comparison with the plan for approval.
 - **Spec Kit spec flow**: offer it only when REFERENCE.md "Spec Kit" allows it. Run the skills in
   the main checkout, as REFERENCE.md "Planning mode" says. The spec files stay untracked;
   `workflow-branch` moves them into the worktree.
-- **Spec Kit bug triage**: offer it for a bug, when REFERENCE.md "Bug triage" allows it. Check the
+- **Spec Kit bug triage**: offer it for a bug, when `BUG-TRIAGE.md` allows it. Check the
   slug, then run `/speckit-bug-assess "<symptom>" slug=<slug>` in the main checkout. Write
   a Constitution Check at the end of `assessment.md`. The approved plan is `assessment.md` with that
   check.
   The notes stay untracked; `workflow-branch` moves them into the worktree.
 
-Run the Codex and Copilot loop on the approved plan (REFERENCE.md). Before each round, read
+Run the Codex and Copilot loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read
 REFERENCE.md "Checking review findings". A bug triage plan goes in a
 prompt file, as a plan-mode plan does. Apply confirmed findings to the plan. Correct Spec Kit files
 by hand. When the loop ends, add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
@@ -168,8 +170,7 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
   it until it ends.
 - Before you write code, say in a few lines which files you will change and why.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
-- With bug triage, run `/speckit-bug-fix slug=NNN-<slug>`, then handle its result (REFERENCE.md "Bug
-  triage").
+- With bug triage, run `/speckit-bug-fix slug=NNN-<slug>`, then handle its result (`BUG-TRIAGE.md`).
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do the sweep in
   the repo's `docs/development.md` ("Keeping the spec current") before you commit. Spec files that
   change this way do not count toward the 3-file limit below.
@@ -190,8 +191,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to. Read
 Run the commands from "Commands" in REFERENCE.md. If none are set, say "No build, format or test
 commands are configured" and go on.
 
-With bug triage, then run `/speckit-bug-test slug=NNN-<slug>` and handle its result (REFERENCE.md "Bug
-triage").
+With bug triage, then run `/speckit-bug-test slug=NNN-<slug>` and handle its result
+(`BUG-TRIAGE.md`).
 
 If something fails, decide which kind of failure it is **before you touch a test**:
 
@@ -211,24 +212,24 @@ so a `review.html` or a leftover build file is not swept in; the page gets its o
 
 ## Step 7. Review round
 
-Run the code review round (REFERENCE.md) with the plan in the focus text. Before each round, read
-REFERENCE.md "Checking review findings" and "Code review round". A resume at this step
-starts a new round on the current head, unless the loop has ended ("Resume" under "No requirement
-or contract change" in REFERENCE.md).
+Run the code review round (`REVIEW-LOOP.md`) with the plan in the focus text. Before each round,
+read REFERENCE.md "Checking review findings" and `REVIEW-LOOP.md` "Code review round". A resume at
+this step starts a new round on the current head, unless the loop has ended ("Resume" under "No
+requirement or contract change" in `REVIEW-LOOP.md`).
 
 1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec
    Kit feature planning, also check it against `spec.md` and `plan.md`. With bug triage, check it
    against `assessment.md` and the "Deviations from Assessment" in `fix.md`. Skip the spec review
-   page ("The spec review page is not reviewed" in REFERENCE.md).
+   page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`).
 2. Report the checks that ran and the findings, with `path:lines` and their source, or "No
    deviations found".
-3. Check the findings of all three together (REFERENCE.md). Fix the confirmed ones by the rules of
-   Step 4, and run Step 5 again. With bug triage, a round that changed the fix also updates
-   `fix.md` (REFERENCE.md "Bug triage", Edits). Then test the end conditions
-   (REFERENCE.md "Codex and Copilot review loop"), because the result goes in the record. Commit
+3. Check the findings of all three together (REFERENCE.md "Checking review findings"). Fix the
+   confirmed ones by the rules of Step 4, and run Step 5 again. With bug triage, a round that
+   changed the fix also updates `fix.md` (`BUG-TRIAGE.md`, Edits). Then test the end conditions
+   (`REVIEW-LOOP.md` "Codex and Copilot review loop"), because the result goes in the record. Commit
    with `workflow-commit`, the description
    `Address review round <k>` and a body that gives the outcome of each finding, with the record
-   that REFERENCE.md "Code review round" describes. A round that fixes nothing commits as that
+   that `REVIEW-LOOP.md` "Code review round" describes. A round that fixes nothing commits as that
    section says. Then run the next round, until the loop ends by its rules.
 
 ## Step 8. Push and PR
@@ -257,8 +258,8 @@ draft. Read `isDraft` with `gh pr view <n> --json isDraft`, and the comments fro
 
 ## Step 8b. PR review loop
 
-Run the PR review loop (REFERENCE.md) until it ends. Before each round, read REFERENCE.md "Checking
-review findings" and "PR review loop".
+Run the PR review loop (`PR-REVIEW-LOOP.md`) until it ends. Before each round, read REFERENCE.md
+"Checking review findings" and `PR-REVIEW-LOOP.md`.
 
 ## Step 9. Merge (always ask, unless `workflow-auto` answers)
 
@@ -317,35 +318,34 @@ To merge:
 5. Run the "Cleanup" commands in `workflow-branch`. `git branch -D` is safe only after the check
    in point 3. A squash merge makes the branch look unmerged to `git branch -d`.
 6. Run `git -C "$MAIN" pull --ff-only origin main`.
-7. If the PR raised the mod version, it is a release (see "Release" in REFERENCE.md). Do the
-   release run ("Release run" in REFERENCE.md) on the merge commit. It asks only at its step 3, where it opens the test session and the owner reads the band. When its Setup
-   ends it (nothing to run, a release that waits for the owner, a claim that fails, or a query
-   error), there is no question and no "Result": report it and go on with point 8. Only when its
-   result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview, and
-   ask: **Publish (Recommended)** / **Not now**. On **Publish**, write `publish answer: publish`
-   to the record, then follow "Publishing" in REFERENCE.md, with its tag check. On **Not now**,
-   set the record's result to `waits` at once ("Result" in "Release run"), then go on with
-   point 8. After a
-   summary while the record is `ready`, "Before a run, read every record" ("Record" in
-   REFERENCE.md) brings the run back to this point.
-8. Do the history export ("History export" in REFERENCE.md): the export PR for this ticket. Do
+7. If the PR raised the mod version, it is a release ("Is this ticket a release?" in REFERENCE.md).
+   Do the release run ("Release run" in `RELEASE.md`, with `RELEASE-RECORD.md`) on the merge commit.
+   It asks only at its step 3, where it opens the test session and the owner reads the band. When
+   its Setup ends it (nothing to run, a release that waits for the owner, a claim that fails, or a
+   query error), there is no question and no "Result": report it and go on with point 8. Only when
+   its result allows publishing, show the `CHANGELOG.md` summary and the generated notes preview,
+   and ask: **Publish (Recommended)** / **Not now**. On **Publish**, write `publish answer: publish`
+   to the record, then follow "Publishing" in `RELEASE.md`, with its tag check. On **Not now**, set
+   the record's result to `waits` at once ("Result" in `RELEASE.md`), then go on with point 8. After
+   a summary while the record is `ready`, "Before a run, read every record" ("Record" in
+   `RELEASE-RECORD.md`) brings the run back to this point.
+8. Do the history export ("History export" in `EXPORT.md`): the export PR for this ticket. Do
    it after point 7 whatever the release run gave, also when the release waits or failed. Do not
    ask before its merge: the answer to the merge question above covers it. If it fails, the
    ticket is still done. After a summary, read this ticket's export record
    (`<scratchpad>/export-<n>.md`). An open record: go on by "Resume after a summary" in
-   REFERENCE.md. No record (or one that cannot be read), or a record that says `restarted`:
-   start the export at step 1, whose checks leave another run's pieces alone. A closed record
-   that does not say `restarted`: do not run step 1 again, but go on to point 9 with the
-   record's outcome (`merge commit:`, `no export needed` or `failed:`); for a secret or a
-   private detail, tell the owner as the third case of "Resume after a summary" says, and for
-   `merged find:` as its first case says. With a `merge commit:`, first do the pull of step 12
-   again and read the result of its CI run (wait for a run that is still going, and start no
-   new rerun), because the record does not hold them.
+   `EXPORT-RECOVERY.md`. No record (or one that cannot be read), or a record that says `restarted`:
+   start the export at step 1, whose checks leave another run's pieces alone. A closed record that
+   does not say `restarted`: do not run step 1 again, but go on to point 9 with the record's outcome
+   (`merge commit:`, `no export needed` or `failed:`); for a secret or a private detail, tell the
+   owner as the third case of "Resume after a summary" in `EXPORT-RECOVERY.md` says, and for
+   `merged find:` as its first case says. With a `merge commit:`, first do the pull of step 12 again
+   and read the result of its CI run (wait for a run that is still going, and start no new rerun),
+   because the record does not hold them.
 9. Report the PR URL, the merge commit on `main`, the release URL if there is one, and the fix
    ticket for a failed release. Report each release run record that is not finished ("Record" in
-   REFERENCE.md), with what it asks of the owner. Report the rounds
-   of each loop, any rejected findings, and the issue that `Closes #<n>` closed. Report the
-   export PR with its merge commit, or why there is none, a pull that failed or a CI run on
-   `main` for the export that did not end with `success` (its result, and its link if there is
-   one), and each new sensitive find by its kind
-   and place.
+   `RELEASE-RECORD.md`), with what it asks of the owner. Report the rounds of each loop, any
+   rejected findings, and the issue that `Closes #<n>` closed. Report the export PR with its merge
+   commit, or why there is none, a pull that failed or a CI run on `main` for the export that did
+   not end with `success` (its result, and its link if there is one), and each new sensitive find by
+   its kind and place.
