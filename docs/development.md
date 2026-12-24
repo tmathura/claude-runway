@@ -54,8 +54,12 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 7. Review the branch in rounds. In each round, run three reviews at the same time:
    `/codex:adversarial-review` and `/copilot:adversarial-review`, both with
    `--scope branch --base origin/main`, and a code review of the diff with its check against
-   `CLAUDE.md` and the docs it links to. Fix the confirmed findings, record rejected ones with the
-   reason, and test. Then see if the loop ends by the end conditions of "Codex and Copilot review
+   `CLAUDE.md` and the docs it links to. Tell all three to skip the page that `spec-review-page`
+   built in the ticket's planning folder, here and in step 9 ("The spec review page is not reviewed"
+   in `.claude/skills/workflow-common/REFERENCE.md`). A round that reviews only the commits since
+   the last round skips the code review and its check when each of these commits changes nothing but
+   that page ("A range with nothing to review" there). Fix the confirmed findings, record rejected
+   ones with the reason, and test. Then see if the loop ends by the end conditions of "Codex and Copilot review
    loop" in `.claude/skills/workflow-common/REFERENCE.md`, and commit. If Codex or Copilot is not
    set up, run this step and step 9 without it, and say so in the PR.
 8. Open a PR into `main`. The bot reviewers (today Copilot and CodeRabbit) review each push. The
