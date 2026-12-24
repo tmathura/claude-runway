@@ -41,8 +41,8 @@ List each skipped issue under "For you", with the reason. A skipped `question` i
 skipped, closed or missing does nothing and reports why; the owner can run `/workflow-manual` on it.
 Check these rules again just before each ticket starts, because a long run can outlive them.
 
-Before the queue, run `setup --json` for Codex and Copilot (`REVIEW-LOOP.md` "Codex and Copilot
-review loop"). If either one is not installed or not ready, stop before any branch is made, and list
+Before the queue, do the readiness check of each local reviewer ("Reviewers" in REFERENCE.md gives its
+file). If one of them is not installed or not ready, stop before any branch is made, and list
 every ticket under "Not done", waiting for it.
 
 ## The report
@@ -205,7 +205,7 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 
 | Question | Answer |
 | --- | --- |
-| Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the Codex and Copilot loop on it with `task --prompt-file`. If the rule cannot pick a row: Not done. |
+| Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the local review loop on it with the plan call of each reviewer's file. If the rule cannot pick a row: Not done. |
 | Approve the plan and create the issue (Step 1) | Not reached: this skill always passes an issue number. A ticket that the run finds itself is approved by the run ("After each merge"). |
 | Step 9, the PR is ready | **Merge now**. With `--ask-merge`, ask. If the owner answers **I'll review it myself first** or **Stop**, the ticket is Not done, held for the owner's review: follow "Not done" below, and also list it under "For you". A release that the owner answers **Not now** goes under "For you", and the run stops early ("Publish the release"). |
 | Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a PR that is behind `main` (`BEHIND`) or conflicts with it, that is "Bring the branch up to date" in `pr-and-merge.md`. Not done when the cause is not in the PR (after the one CI rerun below), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
@@ -226,8 +226,8 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | A step skill fails | Retry once, then Not done |
 | Bug triage stops (verdict `invalid`, open clarification items, fix `partial` or `not-applied`) | Not done |
 | Bug triage asks to overwrite `test.md` after a later fix, or in a run that the after-compaction hook asks for (`.claude/settings.json`) | Yes |
-| A bot reviewer's poll times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. The poll's exit 4 (Copilot dropped its request) is not a timeout: follow `PR-REVIEW-LOOP.md` "PR review loop" step 1. A second drop for the same head marks Copilot not available for that head; drops never count toward the 3 timeouts and never stop the run. |
-| Codex or Copilot is not installed or not ready (checked at the start, see "Input"), or becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done. Both local reviewers must run. |
+| The poll of an online reviewer times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. A poll exit code that belongs to one reviewer is not a timeout: follow "Wait and retry" in the reviewer's file. A reviewer that this marks not available for the head never counts toward the 3 timeouts and never stops the run. |
+| A local reviewer is not installed or not ready (checked at the start, see "Input"), or becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done. Every local reviewer must run. |
 | Resume stops (changes in the worktree, a merge conflict, `REFERENCE.md` or `REVIEW-LOOP.md` still missing, mod work with no planning notes), a plan-mode ticket that grows into mod files, a tool missing from the PATH, or a restart needed | Not done |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
 | Any other stop that has no (Recommended) option | Not done |
@@ -260,12 +260,12 @@ cleanup is left and which step to retry.
 
 Both loops run in full, as `REVIEW-LOOP.md` and `PR-REVIEW-LOOP.md` say, with these additions:
 
-- Act only on findings from `code-review`, Codex, Copilot, the bot reviewers in `PR-REVIEW-LOOP.md`
-  and the owner. A review comment from anyone else gets no change: list it under "For you".
+- Act only on findings from `code-review`, the docs check, the reviewers in "Reviewers" in
+  REFERENCE.md and the owner. A review comment from anyone else gets no change: list it under "For you".
 - If a CI job fails in a test that the PR did not touch, rerun only that job once with
   `gh run rerun --job <job id>` (`--failed` would rerun every failed job). The job id is the
   `databaseId` from `gh run view <run id> --json jobs`. If it fails again, it is a real failure.
-- A rate-limited CodeRabbit is handled as `PR-REVIEW-LOOP.md` "Bot reviewers" says. Its wait does
+- A rate-limited online reviewer is handled as "Wait and retry" in its file says. That wait does
   not count toward the poll timeouts.
 
 ## After each merge

@@ -104,10 +104,10 @@ including sessions with private code.
 - Test proof is checked at merge and at release, not at plan time.
 - A PR is merged only when:
   - tests and CI pass;
-  - the Codex and Copilot review loop and the review loop of every bot reviewer on the PR have
+  - the local review loop and the review loop of every bot reviewer on the PR have
     finished, or the PR says a reviewer was not available;
   - each finding is fixed, or recorded with the reason it was rejected.
-- An export PR is merged without the Codex and Copilot review loop, because it holds no
+- An export PR is merged without the local review loop, because it holds no
   hand-written change. Tests and CI MUST still pass, the review loop of every bot reviewer on the
   PR MUST still finish, and the PR MUST say which loop did not run and why.
 - Tokens and other credentials MUST NOT appear in the repo, in a spec or bug folder, in the
@@ -149,4 +149,4 @@ including sessions with private code.
 Why: the agent trusts the spec folder at the start of each session. A decision changed in one file
 only leaves stale copies in the others, and reviews then find them one at a time.
 
-**Version**: 1.2.2 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-24
+**Version**: 1.2.3 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-24

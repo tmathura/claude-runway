@@ -19,15 +19,16 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    the PR body, so it reaches the repo in the squash commit and in the raw copies ("History",
    below). If it is not clear which row fits, ask the owner. If a plan-mode ticket grows into mod files, stop and plan it again with Spec Kit.
 
-   Before your plan is shown, Codex and Copilot each write their own plan from the issue text (or
-   the task description) alone, while you plan. Compare the three plans, take what is better into
-   yours, and keep the comparison in the issue as `## Plan comparison`. A difference that needs a
-   decision goes to the owner.
+   Before your plan is shown, each local reviewer writes its own plan from the issue text (or the task
+   description) alone, while you plan. "Reviewers" in `.claude/skills/workflow-common/REFERENCE.md`
+   lists the reviewers, local and online, and says how to add or remove one. Compare the plans, take
+   what is better into yours, and keep the comparison in the issue as `## Plan comparison`.
+   A difference that needs a decision goes to the owner.
 
    The bug triage plan is `assessment.md` plus a Constitution Check that you write in it, because
-   the assessment has none. Run the plan's Constitution Check. Have Codex and Copilot review the
+   the assessment has none. Run the plan's Constitution Check. Have each local reviewer review the
    plan (for the spec flow: `spec.md`, `plan.md` and `tasks.md`), and apply their confirmed findings.
-   Stop by the end conditions of "Codex and Copilot review loop" in
+   Stop by the end conditions of "Local review loop" in
    `.claude/skills/workflow-common/REVIEW-LOOP.md`, and write how the review ended in the last line
    of `## Plan comparison`.
 2. Open a GitHub issue from the plan, as "Tickets" (below) says, or use the one that already exists.
@@ -51,30 +52,29 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    everything, also which tests were skipped (a skipped test is a dot in the short run). Do this
    step before every commit, also in the review rounds below.
 6. Commit with the subject `[#n] Imperative description`.
-7. Review the branch in rounds. In each round, run three reviews at the same time:
-   `/codex:adversarial-review` and `/copilot:adversarial-review`, both with
-   `--scope branch --base origin/main`, and a code review of the diff with its check against
-   `CLAUDE.md` and the docs it links to. Tell all three to skip the page that `spec-review-page`
+7. Review the branch in rounds. In each round, run these reviews at the same time: each
+   local reviewer, with the branch call of its file, and a code review of the diff with its check against
+   `CLAUDE.md` and the docs it links to. Tell all of them to skip the page that `spec-review-page`
    built in the ticket's planning folder, here and in step 9 ("The spec review page is not reviewed"
    in `.claude/skills/workflow-common/REVIEW-LOOP.md`). A round that reviews only the commits since
    the last round skips the code review and its check when each of these commits changes nothing but
    that page ("A range with nothing to review" there). Fix the confirmed findings, record rejected
-   ones with the reason, and test. Then see if the loop ends by the end conditions of "Codex and
-   Copilot review loop" in `.claude/skills/workflow-common/REVIEW-LOOP.md`, and commit. If Codex or
-   Copilot is not set up, run this step and step 9 without it, and say so in the PR.
+   ones with the reason, and test. Then see if the loop ends by the end conditions of "Local
+   review loop" in `.claude/skills/workflow-common/REVIEW-LOOP.md`, and commit. If a local
+   reviewer is not set up, run this step and step 9 without it, and say so in the PR.
 8. Open a PR into `main`. Just before each push, here and in step 9, do the page step, which
    builds the spec review page of the planning folder when it is missing or out of date ("Spec review
-   page" under "Checking review findings" in `.claude/skills/workflow-common/REFERENCE.md`). The bot
-   reviewers (today Copilot and CodeRabbit) review each push. The
+   page" under "Checking review findings" in `.claude/skills/workflow-common/REFERENCE.md`). The online
+   reviewers review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
    changed and why, what was checked and what was not, each rejected finding with its reason, and
    what is left open. Check it for sensitive text before each create and each edit.
 9. Review the PR in rounds. In each round, read every review, including findings that are only in a
-   review body or summary comment. Fix the confirmed findings, have Codex and Copilot review the
+   review body or summary comment. Fix the confirmed findings, have each local reviewer review the
    fixes (their rounds stop by the end conditions of step 7), review the diff and check it against
    `CLAUDE.md`, test, commit and push. Answer and resolve every thread, then wait for the next
    reviews. Stop when no reviewer has findings and no thread is open, or when every finding left
-   was rejected in an earlier round. A bot review never ends by the third end condition of step 7.
+   was rejected in an earlier round. An online review never ends by the third end condition of step 7.
 10. Squash-merge when every CI check passes. The squash commit is the PR title and the PR body
     (the repo settings `squash_merge_commit_title=PR_TITLE` and
     `squash_merge_commit_message=PR_BODY`). The ruleset on `main` ("Protect main + Copilot review")
@@ -89,7 +89,7 @@ How work moves from an idea to `main`. The rules behind these steps are in the
     that CI run pass, publish the release ("Release", below).
 12. Make the export PR: a second, small PR on the branch `export/<n>-history` that holds only the
     files that `npm run history -- export` wrote ("History", below). It needs no plan and no
-    Codex and Copilot rounds; CI and the bot reviewers still check it. The answer to the merge
+    local review rounds; CI and the online reviewers still check it. The answer to the merge
     question of the ticket covers it. If it fails, the ticket is still done, and the next export
     picks the ticket up.
 
