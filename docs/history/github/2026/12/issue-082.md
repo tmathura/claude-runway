@@ -37,6 +37,7 @@ Resume picks the step from a table where the first matching row wins, and says w
 - Put the table in the `resume.md` of #66. Keep it to about 12 rows.
 - Planning rows: a spec with no tasks, no clean analyze record (#81), a plan review with no `Plan review:` line (#61), an assessment with no Constitution Check, a plan-mode ticket with no `## Plan comparison`.
 - Git rows: changes of the ticket not committed; only the review page not committed; commits not pushed, with and without a PR; the PR head equals `HEAD` and the loop goes on; the loop has ended; changes that nobody can place (ask).
+- A merge of `origin/main` that is not committed yet: go on after the merge command in "Bring the branch up to date" (`pr-and-merge.md`). Today `resume.md` sends it to the top of that section, whose first point asks for a clean tree and stops. Found by a review in #67.
 - Rows for this repo: a draft made by `workflow-auto` or by the owner (`.claude/skills/workflow-manual/SKILL.md:227-239`), and a merged ticket (#74).
 - Never run `/speckit-specify` over a folder that holds a spec.
 - A resumed worktree has no `.specify/feature.json`. Write it first for a spec ticket.
