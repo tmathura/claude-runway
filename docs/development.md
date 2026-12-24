@@ -27,6 +27,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    The bug triage plan is `assessment.md` plus a Constitution Check that you write in it, because
    the assessment has none. Run the plan's Constitution Check. Have Codex and Copilot review the
    plan (for the spec flow: `spec.md`, `plan.md` and `tasks.md`), and apply their confirmed findings.
+   Stop by the end conditions of "Codex and Copilot review loop" in
+   `.claude/skills/workflow-common/REFERENCE.md`, and write how the review ended in the last line
+   of `## Plan comparison`.
 2. Open a GitHub issue from the plan, as "Tickets" (below) says, or use the one that already exists.
    If you planned with Spec Kit, add the issue number to the planning folder ("Folder names",
    below). Give the issue its type label before its branch is made. When the issue already exists,
@@ -50,18 +53,19 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    `/codex:adversarial-review` and `/copilot:adversarial-review`, both with
    `--scope branch --base origin/main`, and a code review of the diff with its check against
    `CLAUDE.md` and the docs it links to. Fix the confirmed findings, record rejected ones with the
-   reason, test, and commit. Stop when all three approve, or when every finding left was rejected
-   in an earlier round. If Codex or Copilot is not set up, run this step and step 9 without it, and
-   say so in the PR.
+   reason, and test. Then see if the loop ends by the end conditions of "Codex and Copilot review
+   loop" in `.claude/skills/workflow-common/REFERENCE.md`, and commit. If Codex or Copilot is not
+   set up, run this step and step 9 without it, and say so in the PR.
 8. Open a PR into `main`. The bot reviewers (today Copilot and CodeRabbit) review each push. The
    PR body is the record of the ticket that `main` keeps ("History", below), so it says what
    changed and why, what was checked and what was not, each rejected finding with its reason, and
    what is left open. Check it for sensitive text before each create and each edit.
 9. Review the PR in rounds. In each round, read every review, including findings that are only in a
    review body or summary comment. Fix the confirmed findings, have Codex and Copilot review the
-   fixes, review the diff and check it against `CLAUDE.md`, test, commit and push. Answer and
-   resolve every thread, then wait for the next reviews. Stop when no reviewer has findings and no
-   thread is open, or when every finding left was rejected in an earlier round.
+   fixes (their rounds stop by the end conditions of step 7), review the diff and check it against
+   `CLAUDE.md`, test, commit and push. Answer and resolve every thread, then wait for the next
+   reviews. Stop when no reviewer has findings and no thread is open, or when every finding left
+   was rejected in an earlier round. A bot review never ends by the third end condition of step 7.
 10. Squash-merge when every CI check passes. The squash commit is the PR title and the PR body
     (the repo settings `squash_merge_commit_title=PR_TITLE` and
     `squash_merge_commit_message=PR_BODY`). The ruleset on `main` ("Protect main + Copilot review")

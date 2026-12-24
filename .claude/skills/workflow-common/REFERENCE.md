@@ -222,9 +222,9 @@ on what the issue asks for, or one that says this branch broke that behaviour, i
 
 Mark each finding:
 
-- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking.
-- **rejected**: it is not true, or the rule above rejects it, or "Code review round" rejects it as
-  wording only. Write the reason in one line.
+- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking (one
+  exception: "A test that is on `main`" in "No requirement or contract change").
+- **rejected**: it is not true, or the rule above rejects it. Write the reason in one line.
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
 
@@ -234,6 +234,21 @@ A rejected finding that comes back in a later round with the same point (by its 
 words) and the same evidence is rejected again with the earlier reason, with no new check. One with
 new evidence is checked again: the text it points at changed, it names a new case, or the issue now
 asks for the change. If you cannot tell, check it again.
+
+**A requirement or a contract.** A finding changes one of these when its fix changes a requirement,
+an acceptance criterion, a decision, the scope, or a published contract. A contract is a setting or
+an option, the state types in `plugins/runway/types/index.d.ts`, a file format, or what the band
+shows. A finding that shows that the code breaks one of these counts too. A fix that only adds a
+test or corrects wording does not count.
+
+**A finding that is not applied.** In the reviews that end condition 3 covers ("No requirement or
+contract change"), a confirmed or unclear finding that is skipped gets the line
+`not applied: <reviewer>: <finding>: <reason>` in the record of the round, with a blank line after
+it. In a plan review, the record is the `## Plan comparison` section. In the PR review loop, the line
+goes in the **State** section of the PR body at once. The finding is still open. Each later round,
+also after a resume, first reads the lines in the newest record, checks each finding again, and
+repeats its line until it is fixed or rejected with a reason. Then take the line out of the issue
+or the PR body, and write there in the same edit what happened: the fix or the rejection.
 
 **Spec review page.** It applies to the ticket's own planning folder, the one in the issue's `Spec:`
 or `Bug notes:` line (a spec folder `.specify/specs/NNN-<name>/`, or a bug folder `.specify/bugs/NNN-<slug>/`),
@@ -298,6 +313,13 @@ per ticket, in every planning mode.
    edit the body as for the folder line ("Planning mode"), but put the section above the folder
    line, so the folder line stays last. There it survives a resume, and `workflow-pr` copies it into
    the PR body.
+5. When the plan review loop ends, first add to that section each decision that the review added or
+   changed. Then add the record of the review as its last line:
+   `Plan review: <n> rounds, <reviewer> <verdict>, ...; exit: <reason>`. The verdict is the last one
+   of each reviewer, or `not available`. The reason is the end condition that ended the loop ("Codex
+   and Copilot review loop"), `the owner rejected the open findings`, or `no reviewer was ready`. A
+   plan review that has not ended, also one that the owner stopped, has no such line, and a resume
+   goes on with it. When the ticket is planned again, take the old line out first.
 
 ## Codex and Copilot review loop
 
@@ -339,15 +361,93 @@ node "$CODEX" task --prompt-file "<scratchpad>/plan-review.md"                  
 - Each round: run the reviewers, then check the findings of both (see above). Tag each finding with
   its reviewer. When both find the same thing, check it once.
 
-The loop ends when one of these is true:
+The loop ends when one of these is true. Test them in this order:
 
-- Every reviewer that ran says `approve`.
-- Every finding left was rejected in an earlier round.
+1. The round has findings, and every one of them was rejected in an earlier round and is rejected
+   again in this one.
+2. Every reviewer that ran says `approve` in each of its calls, and no finding is confirmed or unclear.
+3. No confirmed finding of the round changes a requirement or a contract ("No requirement or
+   contract change", below). In `workflow-manual`, the owner must also choose to end the loop.
 
-Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear
-finding (see "Checking review findings"), or when 10 rounds have run: **One more round
-(Recommended)** / **Reject the open findings, each with its reason** / **Stop**. A finding is never
-left open: the constitution allows a merge only when each one is fixed or rejected with a reason.
+No loop ends while a finding with a `not applied:` line ("Checking review findings") is still open,
+also when no reviewer named it again or no reviewer is ready any more.
+
+Until then, keep going without asking. Ask only the questions of "No requirement or contract
+change" (below), the question for an unclear finding (see "Checking review findings"), or, when 10
+rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its
+reason** / **Stop**. No finding is open at the merge: the constitution allows a merge only when each
+one is fixed or rejected with a reason.
+
+### No requirement or contract change
+
+End condition 3 covers the plan review, the code review round, and the Codex and Copilot rounds
+inside the PR review loop (step 4 there). It does not cover the bot reviewers.
+
+Test it after the fixes and the checks of the round, and before its record. "A requirement or a
+contract" in "Checking review findings" says which findings count. It does not hold when:
+
+- a finding is unclear;
+- a reviewer that was ready when the round started (in a code review round also `code-review` with
+  the docs check) gave no report to a call of the round, also after a retry. For each Codex and
+  Copilot call of these reviews, the rules of "Background calls" for a call that fails or is stopped
+  hold. `code-review` keeps its own rule ("Code review round");
+- the round leaves a `not applied:` line.
+
+When it holds, `workflow-manual` asks: **End the loop here (Recommended)** / **Run one more
+round**. `workflow-auto` ends the loop, and lists the findings of the round under "To verify".
+
+**A test that is on `main`.** In the reviews that end condition 3 covers, a fix that changes such a
+test is not applied without a question, unless the issue names that test as changed on purpose.
+`workflow-manual` asks first, and `workflow-auto` uses its row "A test would need changing". When
+the owner says no, the finding is rejected with the owner's reason, or it gets a `not applied:`
+line.
+
+**The head check.** In the code review round and in step 4 of the PR review loop, note
+`git rev-parse HEAD` before the reviewers start. That is the reviewed head. When end condition 1 or
+2 holds, no more is needed. To test end condition 3, read `HEAD` again just before the record, also
+after an answer of the owner:
+
+- `git diff --quiet <noted head> HEAD` succeeds: the content is the same (an empty commit, for
+  example). The head that you read last is now the reviewed head.
+- It ends with exit 1: the head moved, and end condition 3 does not hold. Write
+  `head moved: the next round reviews the whole branch` in the record, and run that round. In the
+  code review round, that is `--scope branch` as always, and `code-review` gets the whole branch. In
+  step 4 of the PR review loop, whose fixes are not committed yet, write the line in the **State**
+  section of the PR body until that round has run, and run each reviewer twice: with
+  `--scope branch --base origin/main` and with `--scope working-tree`.
+- Another exit code is a git error: stop and report it.
+
+**The record** of a round that ends by end condition 3:
+
+- plan review: the `Plan review:` line ("Blind plan", point 5), with the reason
+  `no finding changed a requirement or a contract`;
+- code review round: the round commit. Its body ends with these two lines, each with a blank line
+  before it, and then the commit trailer: `reviewed head: <sha>` and
+  `loop ended: no finding changed a requirement or a contract`. After the commit, check that
+  `git rev-parse <round commit>^` prints that head. If not, run the next round on the whole branch;
+- PR review loop: the body of the commit of step 5 there, with the same `loop ended:` line at its
+  end. It is about the Codex and Copilot rounds of step 4 only.
+
+**Resume.** A resume does not open an ended loop again:
+
+- plan review: when `## Plan comparison` has a `Plan review:` line, go on with the step after the
+  plan review;
+- code review round: read the newest `Address review round` commit. Its `loop ended:` line counts
+  only when its `reviewed head:` is the parent of that commit. Then skip the rounds of
+  `workflow-manual` Step 7, build or refresh the spec review page if that is still to do, and go on
+  with the first step after Step 7 that is not done. A new loop starts all the same when a merge
+  commit or a new Step 4 change came after that commit, also a change that is not committed. An
+  empty commit with one parent, a commit of the spec review page and the commits of the PR review
+  loop start no new loop;
+- PR review loop, the first case that fits:
+  1. The PR body has a `head moved:` or `not applied:` line, or there are changes that are not
+     committed, or a commit is not pushed that is not empty and comes neither from step 5 there nor
+     from the spec review page: go on at step 2 there. Do not skip step 4. With a `head moved:` line
+     or such a commit, run it with both scopes that "The head check" gives.
+  2. The newest commit is one of step 5 there (a commit of the spec review page or an empty one can
+     follow it), and no bot has reviewed that head yet: go on at step 6 there. Its push and its new
+     PR body are safe to repeat.
+  3. Otherwise: go on at step 1 there.
 
 ### Background calls
 
@@ -375,7 +475,8 @@ as a reviewer's Copilot or Codex. The rules for a possible leftover process stil
 - A call that ended with an error, or with no plan or no verdict, runs once more.
 - A call that still runs when its timer ends is stopped with `TaskStop` and does not run again,
   because its reviewer process may still run. Name it in the report as a possible leftover process.
-- A reviewer whose call was stopped, or whose code review round call failed twice, is not ready for
+- A reviewer whose call was stopped, or whose review call (of the plan, the code review round or
+  step 4 of the PR review loop) failed twice in one round, is not ready for
   the rest of the ticket, and the rules for a reviewer that is not ready apply. (A blind-plan call
   that failed twice: see "Blind plan".)
 - A failed call never counts as `approve`.
@@ -400,7 +501,8 @@ as a reviewer's Copilot or Codex. The rules for a possible leftover process stil
   - an `Address review round` commit: review only the commits since the last round, `<sha>^..HEAD`.
     Step 7 makes this commit directly on the head that the round reviewed, so `<sha>^` is that
     head. This range shows `code-review` only the commits made since the last round. It also
-    works after a resume;
+    works after a resume. When the body has a `head moved:` line, or a `reviewed head:` that is not
+    `<sha>^`, review the whole branch, `origin/main...HEAD`;
   - a merge commit, or nothing (the first round): review the whole branch, `origin/main...HEAD`.
 
 The round waits for all three. A `code-review` or docs-check finding is checked like any other
@@ -416,9 +518,11 @@ in. So the round keeps its own record:
 
 - **The record.** The `[#<n>] Address review round <k>` commit body gives each rejected finding
   as an entry, `rejected: <reviewer>: <finding>: <reason>`, with a blank line after it. A repeat
-  that is rejected again for the same reason gets no new entry. A round that fixes nothing but has
-  a new entry still commits: pass `--allow-empty` to `workflow-commit`. A round that fixes nothing
-  and has no new entry makes no commit.
+  that is rejected again for the same reason gets no new entry. The lines `not applied:`,
+  `head moved:`, `reviewed head:` and `loop ended:` go in the same body, each with a blank line
+  before it. Every round commit has `reviewed head:`. A round that fixes nothing but has a new entry
+  or one of the other three lines still commits: pass `--allow-empty` to `workflow-commit`. A round
+  that fixes nothing and has none of them makes no commit.
 - **The round number** is the number of round commits on the branch plus one. A merge of
   `origin/main` does not reset it, and PR review loop commits have another subject:
 
@@ -445,14 +549,6 @@ in. So the round keeps its own record:
   Every finding that is still reported is checked as above. In a Step 7 round, when
   `git diff --quiet <range>` succeeds, the range holds no change: skip `code-review` and the docs
   check in that round. As an exception to the rule above, they then count as `approve`.
-- **Later rounds take substance only (from round 3 on).** A `code-review` or docs-check finding
-  that is wording only is rejected with the reason `wording only, from round 3 on`, and a few
-  words on why. Wording only means that its fix would change no fact, rule or step that a reader
-  follows: points on style, plain language, length or saying a thing once, also when they cite
-  `docs/conventions.md`. A finding that shows a wrong fact, text that contradicts itself or
-  another rule, a step that would fail, or a breach of the constitution is never wording only. If
-  you cannot tell, check it as usual. Codex and Copilot findings are not limited. Rounds 1 and 2
-  take wording findings, so that the text that a fix adds is reviewed once.
 
 ## PR review loop
 
@@ -516,12 +612,15 @@ Each round:
    4 to 6: reply and resolve (step 7), update the PR body with `gh pr edit <n> --body-file "<file>"`
    (nothing to push; the body keeps every rejected finding and is checked for sensitive text
    first, as "PR body" says), and check the loop's end rule below.
-4. **Run a Codex and Copilot round on the fixes** with `--scope working-tree` and the findings as the focus.
-   Check its findings too. If you fix any of them, run the commands from "Commands" again.
+4. **Run Codex and Copilot rounds on the fixes** with `--scope working-tree` and the findings as the focus.
+   Check their findings too. If you fix any of them, run the commands from "Commands" again. Go on
+   until one of the end conditions of "Codex and Copilot review loop" holds.
 5. **Review the diff:** Read "Code review round" before this step. `code-review` on the working diff, with the list of rejected findings
    ("Code review round"), then the docs check of `workflow-manual` Step 7. Check the findings, fix the confirmed ones, run the commands from "Commands" again, and
-   repeat until no confirmed finding is left. Then **commit** with `workflow-commit`. The body lists
-   each finding and what happened to it.
+   repeat until no confirmed finding is left. Then **commit** with `workflow-commit` and the
+   description `Address PR review round <k>` (`<k>` is the round of this loop). The body lists
+   each finding and what happened to it. With no change to commit, pass `--allow-empty`, so that
+   the record is kept.
 6. **Push and rewrite the PR body** with `workflow-pr`. Before the push, build or
    refresh the spec review page, where it applies ("Checking review findings").
 7. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
@@ -552,9 +651,10 @@ marked it unavailable, or a second drop marked Copilot unavailable for that head
   each thread got a reply and is resolved, and nothing was pushed after that head.
 
 Keep going without asking while every finding is confirmed and fixed, including rounds started by a
-push the user asked for. Ask only for an unclear finding, or when 20 rounds have run: **One more
-round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. A finding is
-never left open (see the Codex and Copilot loop above).
+push the user asked for. Ask only for an unclear finding, for a question of the Codex and Copilot
+loop in step 4, or when 20 rounds have run: **One more round (Recommended)** / **Reject the open
+findings, each with its reason** / **Stop**. A finding is never left open (see the Codex and Copilot
+loop above).
 
 ## Release
 

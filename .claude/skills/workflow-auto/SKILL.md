@@ -55,7 +55,9 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 1. **Not done:** for each ticket, the number, title and link; where it stopped, with its branch,
    worktree and PR; why, in one or two sentences; the decision the owner must make, the options and
    the recommendation; and the ticket it waits for.
-2. **To verify:** each choice the run made for the owner, with the ticket and the reason.
+2. **To verify:** each choice the run made for the owner, with the ticket and the reason; and the
+   findings, applied and rejected, of each round that ended a loop because no finding changed a
+   requirement or a contract.
 3. **For you:** a release run in progress (its version, so it can be found after a summary); an
    export in progress (its ticket number, the ticket's PR and its merge commit, for the same
    reason and for the checks of "Ready for the next ticket"; write the line before step 1 of
@@ -213,8 +215,10 @@ as a decision. With no decision, the ticket runs as before, and the same stop ho
 | The export PR fails (REFERENCE.md "A failed export"), or is not needed | The ticket stays under "Done". Never do the "Not done" steps for it: no comment, no label. List a failed export under "For you" with its reason and what was removed. It does not stop the run when its export record is closed, or when step 1 ended with no record. A record that stays open, or a secret, stops the run early ("After a summary, the history export"). From its merge on, an export PR is a merged change: the "Ready for the next ticket" rules apply to it. |
 | The export finds a secret that is public on GitHub (exit 4) | Follow "Sensitive text" in REFERENCE.md: post nothing on GitHub, remove the export worktree and branch, tell the owner at once in chat and with `PushNotification`, list it under "For you" (the kind and the place, never the value), and stop the run early, because every later export would stop on it too. A secret found before the ticket's merge, in the ticket's own work: Not done, with a comment that gives no place and no value. |
 | More than 3 hand-written files | Go on. The limit holds only when the owner runs `workflow-manual` alone. |
-| A test would need changing, an environment problem, or a fix still fails after 3 tries | Not done |
+| A test would need changing | Not done. A test that the issue names as changed on purpose is no hold: change it and go on. |
+| An environment problem, or a fix still fails after 3 tries | Not done |
 | An unclear review finding, or a blind-plan difference that needs the owner's decision | Not done |
+| A review round changed no requirement and no contract (REFERENCE.md "No requirement or contract change") | End the loop, and list the findings of the round under "To verify" at once, before the next step. |
 | A review loop reaches its round limit | One more round. There is no cap. |
 | Untracked files that this ticket did not create | Not done |
 | A step skill fails | Retry once, then Not done |
