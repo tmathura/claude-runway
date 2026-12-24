@@ -50,7 +50,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #92: Post each plan review round as a comment on the issue](issue-092.md), open
 - [Issue #93: Pause the macOS job in CI](issue-093.md), closed
 - [Issue #96: Build the spec review page once, just before each push](issue-096.md), closed
-- [Issue #101: Skip a rate-limited CodeRabbit in the review poll](issue-101.md), open
+- [Issue #101: Skip a rate-limited CodeRabbit in the review poll](issue-101.md), closed
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -72,3 +72,4 @@ Built by `npm run history`. Do not edit.
 - [PR #112: [#67] Keep the reviewers in one list, with one file per reviewer](pull-112.md), merged
 - [PR #114: [#68] Run heavy work in subagents that name their model](pull-114.md), merged
 - [PR #116: [#69] Remove rules for rare cases from the workflow skills](pull-116.md), merged
+- [PR #118: [#101] Skip a rate-limited CodeRabbit in the review poll](pull-118.md), merged

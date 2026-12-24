@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-24T17:34:19Z
+- Newest event in the raw copies: 2026-12-24T21:18:45Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-24: [#101 Skip a rate-limited CodeRabbit in the review poll](2026/12/ticket-101.md), merged, not a release
 - 2026-12-24: [#69 Remove rules for rare cases from the workflow skills](2026/12/ticket-069.md), merged, not a release
 - 2026-12-24: [#68 Run implementation, tests and finding checks in subagents that name their model](2026/12/ticket-068.md), merged, not a release
 - 2026-12-24: [#67 Keep the reviewers in one list, with one file per reviewer](2026/12/ticket-067.md), merged, not a release
 - 2026-12-24: [#66 Split workflow-manual into step files read at the step that needs them](2026/12/ticket-066.md), merged, not a release
-- 2026-12-24: [#65 Split the workflow reference into files read at the step that needs them](2026/12/ticket-065.md), merged, not a release
 
-## Open issues (38)
+## Open issues (37)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
@@ -33,7 +33,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
 - [#70 Find more kinds of secrets in the sensitive-text check](github/2026/12/issue-070.md) (`bug`)
-- and 23 more: [the full list](open.md)
+- and 22 more: [the full list](open.md)
 
 ## Open PRs (2)
 
