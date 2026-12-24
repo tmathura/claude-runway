@@ -80,7 +80,8 @@ trigger each one that is still pending again once ("Request" in its file) and
 poll again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (`workflow-pr`); the constitution
-allows the merge only when the PR says so.
+allows the merge only when the PR says so. Each time a reviewer becomes not available, read "Wait and retry"
+of each reviewer that was skipped for this head again, because the skip can depend on the other one.
 
 The loop ends only when each reviewer is done with the current head (a poll that waited for it exits 0) or
 is marked not available for that head (by the user or by "Wait and retry" in its file), all its reviews

@@ -86,6 +86,10 @@ test("the rule texts agree on a rate-limited CodeRabbit", () => {
   for (const [text, part] of [
     [wait("reviewers/coderabbit.md"), "`--no-coderabbit`"],
     [wait("reviewers/coderabbit.md"), "skip CodeRabbit for this head"],
+    [wait("reviewers/coderabbit.md"), ".output.summary"],
+    [wait("reviewers/coderabbit.md"), "the title or the first line of the summary"],
+    [wait("reviewers/coderabbit.md"), "Do this wait once for each head. When that poll times out, it is a timeout"],
+    [flat(prLoop), 'Each time a reviewer becomes not available, read "Wait and retry" of each reviewer that was skipped for this head again'],
     [ONLINE.find((row) => row.record === "CodeRabbit").missing, "Goes on without a rate-limited one"],
     [ONLINE.find((row) => row.record === "CodeRabbit").missing, "as long as Copilot (GitHub) reviews the head"],
     [flat(read(SKILLS, "workflow-auto", "SKILL.md")), 'A rate-limited online reviewer is skipped for the head or waited for, only as "Wait and retry" in its file says'],

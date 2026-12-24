@@ -19,25 +19,26 @@ The shared poll (step 2 of the PR review loop) waits for it, unless it is rate-l
 - **Before the request and the poll:** read its check run on the head. GitHub gives only the newest run:
 
   ```bash
-  gh api "repos/tmathura/claude-runway/commits/<head sha>/check-runs?check_name=CodeRabbit" --jq '.check_runs[] | select(.app.slug == "coderabbitai") | [.status, .output.title, .completed_at] | @tsv'
+  gh api "repos/tmathura/claude-runway/commits/<head sha>/check-runs?check_name=CodeRabbit" --jq '.check_runs[] | select(.app.slug == "coderabbitai") | [.status, .completed_at, .output.title, (.output.summary // "" | split("\n")[0])] | @tsv'
   ```
 
   When it prints nothing, or a run that is not `completed`, wait 2 minutes (a background `exec sleep 120`, as
   "Background calls" in `REVIEW-LOOP.md` says; a foreground one is blocked) and read it once more. A limit
   shows within half a minute of the push. When the command fails twice, go on as if it is not limited.
-- **Limited** means that the title says "rate limit" or "limit reached", for example "Review rate limited".
-  Such a CodeRabbit has not reviewed the head. A paused one is not limited.
+- **Limited** means that the title or the first line of the summary (the last two values) says "rate limit"
+  or "limit reached", for example "Review rate limited". Such a CodeRabbit has not reviewed the head. A
+  paused one is not limited.
 - **Limited, and Copilot (GitHub) is not marked as not available for this head:** skip CodeRabbit for this
   head. Do not wait for it and do not ask it again. Write its skip record right away. Each poll for this head
   gets `--no-coderabbit`, also the one after a first exit 4. A new head starts with CodeRabbit again.
 - **Limited, and Copilot (GitHub) is marked as not available for this head:** no online reviewer has read the
   head, so CodeRabbit is not skipped. Take its skip record out. Wait the time that its summary comment gives
   (1 hour when it gives none) with a background `exec sleep`. Then post `@coderabbitai review` and poll with
-  `--no-copilot` alone. When a run that completed after that comment is limited too, count it as a timeout of
-  the poll.
-- **A limit that shows only later:** when the poll times out with CodeRabbit pending, read the check run
-  again before you do anything else. When it is limited now, it did not time out: do the point above that
-  fits. If only CodeRabbit was pending and it is skipped, go on at step 3 of the loop. If Copilot was pending
+  `--no-copilot` alone. Do this wait once for each head. When that poll times out, it is a timeout, also when
+  the check run is still limited or limited again.
+- **A limit that shows only later:** when a poll before that wait times out with CodeRabbit pending, read
+  the check run again before you do anything else. When it is limited now, it did not time out: do the point
+  above that fits. If only CodeRabbit was pending and it is skipped, go on at step 3 of the loop. If Copilot was pending
   too, its timeout counts.
 - **`--no-coderabbit`:** the poll waits for the other online reviewers only. It refuses `--no-copilot`
   next to it, because it would then wait for nobody.
