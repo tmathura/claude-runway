@@ -84,9 +84,9 @@ allows the merge only when the PR says so. Each time a reviewer becomes not avai
 of each reviewer that was skipped for this head again, because the skip can depend on the other one.
 A reviewer that the user marked unavailable stays so.
 
-The loop ends only when each reviewer is done with the current head (a poll that waited for it exits 0) or
-is marked not available for that head (by the user or by "Wait and retry" in its file), all its reviews
-have been read, and one of these is true:
+The loop ends only when each reviewer is done with the current head (a poll that waited for it exits 0, or
+exits 1 and does not name it as pending) or is marked not available for that head (by the user or by "Wait
+and retry" in its file), all its reviews have been read, and one of these is true:
 
 - No reviewer reported a new finding for that head, and no thread is open. "Nothing left" in each
   reviewer's file says what its clean review looks like.
