@@ -219,19 +219,21 @@ clean, and again after the fixes of each plan review round, before its end condi
    or write the reason to leave it; in the record of a review round, a finding that is left is a `rejected:` line. A
    conflict with the constitution is never left. A finding stays open until one of these is done, also when a later
    pass does not name it. Then run the next pass.
-2. A pass is clean when it reports nothing, or only findings that were left with a reason.
+2. A pass is clean when it reports nothing, or only findings that were left with a reason, and no finding of an
+   earlier pass is open.
 3. Stop and ask after 3 passes that were not clean, or after a pass with an open finding for which nothing was
    changed: **Three more passes (Recommended)** / **Leave the open findings, each with its reason** / **Stop**. After
    the second answer, one more pass must be clean.
-4. Write the record in the `## Plan comparison` section of the issue, above the `Plan review:` line:
+4. Write the record in the `## Plan comparison` section of the issue (with no issue yet: in the text of that section,
+   which goes into the ticket draft later), above the `Plan review:` line:
    `Analyze: clean after <n> passes; left: <finding>: <reason>`, or `left: none`. A spec with no such line has not
    passed. When the ticket is planned again, take the old line out first.
 
-Before a later change of a file in the spec folder, take the `Analyze:` line out of the issue, so that a resume never
-reads an old one. Then do the passes again and write the new line: in a plan review before its `Plan review:` line, in
-a sweep ("Keeping the spec current" in `docs/development.md`) before its commit, and in a code review round as "Code
-review round" in `REVIEW-LOOP.md` says. A tick in `tasks.md`, `review.html` and the issue number that
-`workflow-ticket` puts in the folder are no such change.
+Before a later change of a file in the spec folder, take the `Analyze:` line out of that section, so that a
+resume never reads an old one. Then do the passes again and write the new line: in a plan review before its
+`Plan review:` line, in a sweep ("Keeping the spec current" in `docs/development.md`) before its commit, and in a code
+review round as "Code review round" in `REVIEW-LOOP.md` says. A tick in `tasks.md`, `review.html` and the issue number
+that `workflow-ticket` puts in the folder are no such change.
 
 ### Planning mode
 
