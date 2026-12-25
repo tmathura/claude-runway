@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T03:25:18Z
+- Newest event in the raw copies: 2026-12-25T08:13:07Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,11 +10,11 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-25: [#122 Find the forms of secrets that the sensitive-text check still misses](2026/12/ticket-122.md), merged, not a release
 - 2026-12-25: [#71 Close the gaps in what the history export reads and checks](2026/12/ticket-071.md), merged, not a release
 - 2026-12-25: [#70 Find more kinds of secrets in the sensitive-text check](2026/12/ticket-070.md), merged, not a release
 - 2026-12-24: [#101 Skip a rate-limited CodeRabbit in the review poll](2026/12/ticket-101.md), merged, not a release
 - 2026-12-24: [#69 Remove rules for rare cases from the workflow skills](2026/12/ticket-069.md), merged, not a release
-- 2026-12-24: [#68 Run implementation, tests and finding checks in subagents that name their model](2026/12/ticket-068.md), merged, not a release
 
 ## Open issues (37)
 
