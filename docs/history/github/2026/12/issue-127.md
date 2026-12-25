@@ -2,14 +2,14 @@
 kind: "issue"
 number: 127
 title: "Find the forms of secrets that #122 left out of the sensitive-text check"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T08:13:07Z"
-closed_at: null
+closed_at: "2026-12-25T17:18:26Z"
 url: "https://github.com/tmathura/claude-runway/issues/127"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #127: Find the forms of secrets that #122 left out of the sensitive-text check
@@ -53,3 +53,17 @@ The check finds a random value in these forms, or a comment in the code says why
 - [ ] A comparison of the old and the new script on this repo and on `node_modules` shows no new find and no lost find.
 - [ ] A trial export in a throwaway clone gives no new false find.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Blind plans by Codex and Copilot CLI, before they saw Claude's plan.
+
+- **Agree:** keep the test for a random value for each new form; `:=`, a type before the sign, YAML text blocks, Latin-1, brackets and spaces before a closing mark are found, each with a limit; `/users/<name>` in a web path and `trace_id=<hash>` stay no find; a test with a find and one with common code or prose for each form; a comparison on the repo and `node_modules`; repeated texts for the time test.
+- **Differ:** Codex finds `=>` only after a name in quotes, and `&` and `*` only in quotes. Claude also finds them with no quotes, because the test for a random value sorts out arrow functions and expressions. A prototype gave no new find on 3,430 files.
+- **Differ:** Copilot CLI looks at the query of a link after a key name. Claude leaves it out: a field with a key name in the query is found today already, and any other one can be an id.
+- **Differ:** Copilot CLI makes a pattern of its own for each form, and a bug folder. Claude keeps one pattern, built from named parts, and the issue asks for Claude plan mode.
+- **Taken from them:** a value in quotes is also judged with its `&` and `*` joined, and a small `users` counts after a WSL drive too (Codex).
+- **From the plan review:** a mark before a hex number ends the value, a line that is itself a key is no value of a YAML text block, and printable Latin-1 signs count, not only letters (Codex). The signs of a YAML text block can come in both orders, and a comment names the limits for marks and spaces (Copilot CLI).
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
