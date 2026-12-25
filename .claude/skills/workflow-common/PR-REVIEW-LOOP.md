@@ -50,9 +50,10 @@ Each round:
    "<file>"`) that says what happened to it. Check its text first ("Each outgoing text" in `SENSITIVE-TEXT.md`).
 
 4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, code in an `opus`
-   subagent and text by hand. Run the commands from "Commands" in `REFERENCE.md` in one `sonnet` subagent. Both hold
-   in steps 5 and 6 too. If nothing was changed (every finding was rejected, or there were none) and the PR body has
-   no `not applied:` or `head moved:` line, skip steps 5 to 7: reply and resolve (step 8), update the PR body with
+   subagent and text by hand. Run the commands from "Commands" in `REFERENCE.md` in one `sonnet` subagent. When the
+   fixes changed the spec folder, do "The analyze passes" (`REFERENCE.md`) before these commands. All of this holds in
+   steps 5 and 6 too. If nothing was changed (every finding was rejected, or there were none) and the PR body has no
+   `not applied:` or `head moved:` line, skip steps 5 to 7: reply and resolve (step 8), update the PR body with
    `gh pr edit <n> --body-file "<file>"` (nothing to push and no commit, because a push starts every review again; the
    body keeps the record of this round with every rejected finding, and is checked for sensitive text first, as "PR
    body" in `REFERENCE.md` says), start a missing CodeQL scan (step 9), and check the loop's end rule below. A stop in
