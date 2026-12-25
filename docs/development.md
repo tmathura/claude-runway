@@ -368,7 +368,8 @@ report. Never push again and never bypass the block.
 The repo uses [Spec Kit](https://github.com/github/spec-kit) 1.2.2 with the Claude Code
 integration (`.claude/skills/speckit-*`) and bash scripts (`.specify/scripts/bash/`). It has one
 extension, the bundled `bug` extension ("Bug fixes", below). The `speckit-*` skills and the files
-under `.specify/`, except the constitution, the files under `.specify/specs/` and the bug notes, are managed files: do not edit them.
+under `.specify/`, except the constitution and the files under `.specify/specs/` and `.specify/bugs/`, are managed
+files: do not edit them.
 
 ### Using it
 
@@ -435,8 +436,9 @@ digits, as Spec Kit pads its own numbers: `.specify/specs/NNN-<name>/` and `.spe
 - Until #8, spec folders were in `specs/` at the repo root. Records from before #8 are history and
   keep that path in their text: the spec and bug folders that merged before it, closed issues and
   merged PRs. Read it as `.specify/specs/`.
-- `.specify/specs/.gitignore` is written by hand, not by Spec Kit. The managed `.specify/.gitignore`
-  ignores every `feature.json` below `.specify/`; this file keeps one that is inside a spec folder.
+- `.specify/specs/.gitignore` and `.specify/bugs/.gitignore` are written by hand, not by Spec Kit. The
+  managed `.specify/.gitignore` ignores every `feature.json` below `.specify/`; these two files keep one
+  that is inside a spec folder or a bug folder.
 
 ### Bug fixes
 

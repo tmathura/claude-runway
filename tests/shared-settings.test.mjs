@@ -124,3 +124,13 @@ test("CLAUDE.md tells a session on a ticket branch to read the planning folder",
     assert.ok(section.includes(part), `missing: ${part}`);
   }
 });
+
+test("git keeps a feature.json inside a spec folder or a bug folder, and only there", () => {
+  const rule = (file) => run("git", ["check-ignore", "-v", "--no-index", file], { cwd: ROOT }).stdout.split("\t")[0].replace(/:\d+:/, " ");
+  for (const folder of [".specify/specs", ".specify/bugs"]) {
+    assert.equal(rule(`${folder}/x/feature.json`), `${folder}/.gitignore !*/**/feature.json`);
+    assert.equal(rule(`${folder}/x/sub/feature.json`), `${folder}/.gitignore !*/**/feature.json`);
+    assert.equal(rule(`${folder}/feature.json`), ".specify/.gitignore feature.json");
+  }
+  assert.equal(rule(".specify/feature.json"), ".specify/.gitignore feature.json");
+});
