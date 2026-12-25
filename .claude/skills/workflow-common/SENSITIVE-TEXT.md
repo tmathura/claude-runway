@@ -17,7 +17,9 @@ or a PR body. What counts as a secret and as a private detail is in the constitu
   export with exit 4, before any history file is written, because it is already public on
   GitHub: removing the text does not make it safe. A find in a kept copy (an item that GitHub
   no longer has) is handled the same way; its place is the file, and its secret is public in
-  the history of `main`.
+  the history of `main`. A draft release is not public. Its text is checked but never copied: a
+  secret in it is a new find like any other, but it does not stop the export. Tell the owner to take
+  it out before the release is published.
 - **`--finds`** names a file outside the repo. The command writes there each find that is new:
   its kind, its place on GitHub and the SHA-256 of its value, never the value.
 - **Tell the owner about every new find,** with its kind and exact place, in chat. The PR and

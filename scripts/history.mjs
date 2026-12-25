@@ -554,14 +554,22 @@ class Failure extends Error {
 // ---------------------------------------------------------------------------------------------
 // Read GitHub
 
-const THREADS_QUERY = `query($owner:String!,$repo:String!,$n:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
-  reviewThreads(first:100){ pageInfo{ hasNextPage } nodes{ isResolved isOutdated path line
-    comments(first:100){ pageInfo{ hasNextPage } nodes{ author{ login } createdAt url body state } } } } } } }`;
+// `gh` pages by the first `pageInfo` of an answer, so the one of the threads stands before the nodes.
+// The comments of a thread have their own query for the same reason.
+const COMMENT_FIELDS = "author{ login } createdAt url body state";
+const THREADS_QUERY = `query($owner:String!,$repo:String!,$n:Int!,$endCursor:String){ repository(owner:$owner,name:$repo){ pullRequest(number:$n){
+  reviewThreads(first:100,after:$endCursor){ pageInfo{ hasNextPage endCursor } nodes{ id isResolved isOutdated path line
+    comments(first:100){ pageInfo{ hasNextPage } nodes{ ${COMMENT_FIELDS} } } } } } } }`;
+const COMMENTS_QUERY = `query($id:ID!,$endCursor:String){ node(id:$id){ ... on PullRequestReviewThread {
+  comments(first:100,after:$endCursor){ pageInfo{ hasNextPage endCursor } nodes{ ${COMMENT_FIELDS} } } } } }`;
 
+// `pull` is the PR as GitHub gives it. The repo of the head is null when a fork was deleted.
 function isExportPull(pull, files) {
-  const match = /^export\/(\d+)-history$/.exec(pull.head);
+  const match = /^export\/(\d+)-history$/.exec(pull.head.ref);
   return (
     match !== null &&
+    pull.head.repo?.full_name === REPO &&
+    pull.base.ref === "main" &&
     pull.title === `[#${match[1]}] Export the history of #${match[1]}` &&
     files.every((file) => file.startsWith(`${HISTORY}/`) || file === `${DECISIONS}/README.md`)
   );
@@ -597,7 +605,18 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
     }
   };
 
-  gitText(["fetch", "origin", "main"], "fetch origin main");
+  // Every node of a paged GraphQL list. `list` takes the list out of the data of one page.
+  const nodes = (query, fields, what, number, list) => {
+    const lists = json(["api", "graphql", "--paginate", "--slurp", ...fields, "-f", `query=${query}`], `${what} of #${number}`).map((page) => list(page.data));
+    if (lists.length === 0 || lists.some((item) => !item)) {
+      throw new Failure(2, `gh gave no ${what} for #${number}`);
+    }
+    if (lists.at(-1).pageInfo.hasNextPage) {
+      throw new Failure(2, `#${number} has more review threads or thread comments than gh gave`);
+    }
+    return lists.flatMap((item) => item.nodes);
+  };
+
   const comments = new Map();
   for (const comment of pages("issues/comments?per_page=100")) {
     const number = Number(comment.issue_url.split("/").pop());
@@ -635,7 +654,10 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
     }
   };
   const pulls = [];
-  for (const item of pages("pulls?state=all&per_page=100")) {
+  const pullItems = pages("pulls?state=all&per_page=100");
+  // After the list was read, so that the commit of each merged PR in it is here.
+  gitText(["fetch", "origin", "main"], "fetch origin main");
+  for (const item of pullItems) {
     const pull = {
       ...common(item),
       state: item.merged_at ? "merged" : item.state,
@@ -643,16 +665,16 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
       merged_at: item.merged_at,
       merge_commit: item.merged_at ? item.merge_commit_sha : null,
       head: item.head.ref,
-      base: item.base.ref
+      base: item.base.ref,
+      exported: false,
+      files: []
     };
     if (pull.head.startsWith("export/")) {
       // GitHub gives a renamed file as one entry: its old path counts too.
-      const files = pages(`pulls/${pull.number}/files?per_page=100`).flatMap((file) =>
+      pull.files = pages(`pulls/${pull.number}/files?per_page=100`).flatMap((file) =>
         file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]
       );
-      if (isExportPull(pull, files)) {
-        continue;
-      }
+      pull.exported = isExportPull(item, pull.files);
     }
     // A pending review is a draft that only its author can see. It is not public, so it is left out.
     const sent = pages(`pulls/${pull.number}/reviews?per_page=100`).filter((review) => review.state !== "PENDING");
@@ -664,27 +686,25 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
       url: review.html_url,
       body: lf(review.body)
     }));
-    const data = json(
-      ["api", "graphql", "-F", `owner=${OWNER}`, "-F", `repo=${REPO.split("/")[1]}`, "-F", `n=${pull.number}`, "-f", `query=${THREADS_QUERY}`],
-      `review threads of #${pull.number}`
+    const threads = nodes(
+      THREADS_QUERY,
+      ["-F", `owner=${OWNER}`, "-F", `repo=${REPO.split("/")[1]}`, "-F", `n=${pull.number}`],
+      "review threads",
+      pull.number,
+      (data) => data?.repository?.pullRequest?.reviewThreads
     );
-    const threads = data?.data?.repository?.pullRequest?.reviewThreads;
-    if (!threads) {
-      throw new Failure(2, `gh gave no review threads for #${pull.number}`);
-    }
-    // shortcut: one page of 100 threads and of 100 comments in a thread; add paging when a PR reaches it.
-    if (threads.pageInfo.hasNextPage || threads.nodes.some((thread) => thread.comments.pageInfo.hasNextPage)) {
-      throw new Failure(2, `#${pull.number} has more review threads or thread comments than one page holds`);
-    }
     // A pending comment belongs to a review that was not sent. It is left out, and so is a
     // thread that holds nothing else.
-    pull.threads = threads.nodes
+    pull.threads = threads
       .map((thread) => ({
         path: thread.path,
         line: thread.line,
         resolved: thread.isResolved,
         outdated: thread.isOutdated,
-        comments: thread.comments.nodes
+        comments: (thread.comments.pageInfo.hasNextPage
+          ? nodes(COMMENTS_QUERY, ["-f", `id=${thread.id}`], "thread comments", pull.number, (data) => data?.node?.comments)
+          : thread.comments.nodes
+        )
           .filter((comment) => comment.state !== "PENDING")
           .map((comment) => ({
             author: comment.author?.login ?? "ghost",
@@ -696,7 +716,7 @@ export function readGitHub({ gh, git, find = (text) => findSensitive(text) }) {
       .filter((thread) => thread.comments.length > 0);
     pull.version_set = null;
     // Only `main` is fetched. A PR that merged into another branch has no commit here to read.
-    if (pull.merge_commit && pull.base === "main") {
+    if (!pull.exported && pull.merge_commit && pull.base === "main") {
       const after = version(pull.merge_commit);
       pull.version_set = after !== version(`${pull.merge_commit}^`) ? after : null;
     }
@@ -751,7 +771,7 @@ function part(label, who, when, url, cleanText) {
   return `***\n\n**${label}** by \`${who}\`, ${when}${url ? `, ${url}` : ""}\n\n${text === "" ? "_(empty)_" : text}\n`;
 }
 
-// The files of one export: path -> text. `clean(text, place)` replaces sensitive text.
+// The files of one export: path -> text. `clean(text, place, isPublic)` replaces sensitive text.
 export function renderRaw(data, clean, refused = []) {
   const files = new Map();
   // Two items must never share a file, also not on a disk that ignores the case of letters.
@@ -796,6 +816,7 @@ export function renderRaw(data, clean, refused = []) {
     const file = `${RAW}/${month(pull.created_at)}/pull-${pad(pull.number)}.md`;
     const title = clean(pull.title, pull.url);
     const body = clean(pull.body, pull.url);
+    pull.files.forEach((name) => clean(name, pull.url));
     const runs = releaseRuns(pull);
     const top = renderTop({
       kind: "pull",
@@ -830,6 +851,10 @@ export function renderRaw(data, clean, refused = []) {
         );
       })
     ];
+    // Its text is checked above. A copy of it would make each export need one more export.
+    if (pull.exported) {
+      continue;
+    }
     put(file, `${top}\n# PR #${pull.number}: ${title}\n\n${RAW_NOTE}\n\n${parts.join("\n")}`);
 
     for (const run of runs) {
@@ -867,16 +892,22 @@ export function renderRaw(data, clean, refused = []) {
 
   for (const release of data.releases) {
     // The place of a find in a release does not use the release URL, because that URL holds the tag.
-    const place = `https://github.com/${REPO}/releases (the release that was created at ${release.created_at})`;
+    // A draft has a place of its own, so a find that was acknowledged there is new when it gets public.
+    const place = `https://github.com/${REPO}/releases (the ${release.draft ? "draft release" : "release"} that was created at ${release.created_at})`;
     // The tag names the release, its file and its URL, so it cannot be replaced in the copy. A
     // tag with sensitive text stops the export: the owner renames the tag, or changes the list.
     const tag = release.tag;
     // Every text of the release is checked, also when its tag stops the export.
-    const name = clean(release.name, place);
-    const author = clean(release.author, place);
-    const target = clean(release.target, place);
-    const notes = clean(release.body, place);
-    if (clean(tag, place) !== tag) {
+    const name = clean(release.name, place, !release.draft);
+    const author = clean(release.author, place, !release.draft);
+    const target = clean(release.target, place, !release.draft);
+    const notes = clean(release.body, place, !release.draft);
+    const cleanTag = clean(tag, place, !release.draft);
+    // Only people with push access see a draft, so it is no part of the public history.
+    if (release.draft) {
+      continue;
+    }
+    if (cleanTag !== tag) {
       refused.push(place);
       continue;
     }
@@ -1375,7 +1406,13 @@ function writeAll(root, files, write, rename = fs.renameSync, remove = []) {
   try {
     for (const [file, text] of files) {
       const full = path.join(root, file);
-      if (!fs.existsSync(full) || fs.readFileSync(full, "utf8") !== text) {
+      let same;
+      try {
+        same = fs.existsSync(full) && fs.readFileSync(full, "utf8") === text;
+      } catch (error) {
+        throw new Failure(2, `cannot read ${file}: ${error.message}`);
+      }
+      if (!same) {
         try {
           write(`${full}.pending`, text);
         } catch (error) {
@@ -1701,7 +1738,11 @@ function baseTools(git, ref, find) {
     gitShow: (at, file) => {
       try {
         return git(["show", `${at}:${file}`]);
-      } catch {
+      } catch (error) {
+        // A call that was stopped at the time limit does not say that the file is not there.
+        if (error.code === "ETIMEDOUT") {
+          throw new Failure(2, `git failed (show ${file}): ${errorText(error, find)}`);
+        }
         return null;
       }
     },
@@ -1756,7 +1797,8 @@ export function exportHistory({
     const data = readGitHub({ gh, git, find: (text) => findSensitive(text, terms) });
     const fresh = [];
     let blocked = false;
-    const clean = (text, place) => {
+    // A secret in text that is not public (a draft release) is reported, but it does not stop the export.
+    const clean = (text, place, isPublic = true) => {
       const found = findSensitive(text ?? "", terms);
       for (const find of found) {
         const hash = sha256(find.value);
@@ -1765,7 +1807,7 @@ export function exportHistory({
           // The run table of a PR is read twice (the PR file and the release run entry).
           seen.add(key);
           fresh.push({ kind: find.kind, group: find.group, place, sha256: hash });
-          blocked ||= find.group === "secret";
+          blocked ||= isPublic && find.group === "secret";
         }
       }
       return leaveOutEncoded(redact(text ?? "", found));
@@ -1874,10 +1916,15 @@ export function exportHistory({
     const candidates = listFiles(path.join(root, HISTORY))
       .map((full) => posix(path.relative(root, full)))
       .filter((file) => isRawCopy(file) || isRunEntry(file));
-    // The text of a copy on disk. A copy that is no text stops the export, but what can be read
-    // of it is checked first, so that a secret in it gives exit 4.
+    // The text of a copy on disk. A copy that cannot be read, or that is no text, stops the
+    // export, but what can be read of it is checked first, so that a secret in it gives exit 4.
     const readCopy = (file, listed) => {
-      const bytes = fs.readFileSync(path.join(root, file));
+      let bytes;
+      try {
+        bytes = fs.readFileSync(path.join(root, file));
+      } catch (error) {
+        throw new Failure(2, `cannot read ${file}: ${error.message}`);
+      }
       try {
         return decodeText(bytes).replace(/\r\n/g, "\n");
       } catch (error) {
@@ -1902,20 +1949,14 @@ export function exportHistory({
       // A find in a file on disk is listed with the file as its place.
       const listed = (value) => clean(value, `the kept copy ${file}`);
       if (files.has(file)) {
+        const diskText = readCopy(file, listed);
         let onDisk = null;
-        let diskText = null;
         try {
-          diskText = readCopy(file, listed);
           onDisk = parseTop(diskText);
-        } catch (error) {
-          if (error instanceof Failure) {
-            throw error;
-          }
-          // A file that is broken or cannot be read is written again. Its text is in the
-          // history of `main`: it is checked as one text before it goes.
-          if (diskText !== null) {
-            listed(diskText);
-          }
+        } catch {
+          // A file with a broken top block is written again. Its text is in the history of
+          // `main`: it is checked as one text before it goes.
+          listed(diskText);
         }
         // Two release tags can give one file name. The copy on disk can be the last copy of a
         // release that GitHub no longer has, so it is not replaced by another release. GitHub's
@@ -2026,9 +2067,12 @@ export function exportHistory({
 // ---------------------------------------------------------------------------------------------
 // Command line
 
-function run(command) {
+// The limit stops only the direct child, and `git` can be a launcher. So `git` also ends a fetch
+// over HTTP itself when almost no data comes for a minute.
+export function run(command, timeout = 10 * 60 * 1000) {
+  const env = { GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60", ...process.env };
   return (args) =>
-    execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+    execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout, killSignal: "SIGKILL", env });
 }
 
 function main(argv) {

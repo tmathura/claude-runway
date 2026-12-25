@@ -187,7 +187,8 @@ fails, the record stays open.
    - A reviewer that the loop marks not available with no timeout ("Wait and retry" in its file) is named
      in the PR body and does not fail the export. A poll that times out twice fails the export.
      It never starts the "Not done" steps of `workflow-auto` for the ticket, which is merged.
-10. **Prove that the branch holds only generated changes,** just before the merge:
+10. **Prove that the branch holds only generated changes,** just before the merge. First do the title check
+    (below), because the export knows its own PR by its title and its base. Then run:
 
     ```bash
     npm run history -- export --finds "<scratchpad>/export-finds-<n>.json" --export-base origin/main
@@ -198,8 +199,22 @@ fails, the record stays open.
     status is not empty: do steps 5 to 9 again for the new files. Exit 4 and the `--finds` file
     are handled as in step 3 (exit 4 writes `failed: secret (exit 4)` first). Exit 5, or any
     other code, is a failed export.
+
+    Only after exit 0 and an empty status, replace the `Not checked yet:` line of the PR body by
+    "`npm run history -- export --export-base origin/main` ended with exit 0 and changed nothing."
+    Before steps 5 to 9 run again, also after the merge of `main` in step 11, first put the
+    `Not checked yet:` line back. For each of these edits, do both checks of `SENSITIVE-TEXT.md` on the
+    body file (the scan must end with exit 0), then run `gh pr edit <pr> --body-file "<file>"`. An
+    edit that fails is tried once more. A check that does not pass, or a second failure, is a failed
+    export: there is no merge.
+
+    **The title check.** `gh pr view <pr> --json title,baseRefName` must give exactly the title of
+    "Naming" in `REFERENCE.md`, `[#<n>] Export the history of #<n>`, and the base `main`. Set another
+    title right with `gh pr edit <pr> --title`, and read both again. When they still differ, or when a
+    read or an edit fails twice, the export failed: there is no merge.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9
-    (`pr-and-merge.md`), with no question. When the branch is behind `main` or conflicts with it: run
+    (`pr-and-merge.md`), with no question. Just before the merge command, do the title check of step 10
+    again. When the branch is behind `main` or conflicts with it: run
     `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
     (`git merge --no-commit --no-ff origin/main`), take `main`'s side for each conflicted file
     (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run
@@ -241,9 +256,10 @@ The files that `npm run history -- export` wrote: <counts: raw copies, entries, 
 entries>, and the pages it builds. No file was changed by hand.
 
 ## Testing
-The commands that ran with their results. `npm run history -- export --export-base origin/main`
-ended with exit 0 and changed nothing. Sensitive text: <count of new finds by kind, "reported to
+The commands that ran with their results. Sensitive text: <count of new finds by kind, "reported to
 the owner">, or "no new finds".
+
+Not checked yet: `npm run history -- export --export-base origin/main` runs just before the merge.
 
 ## Review rounds
 This is an export PR. It holds only files that a command wrote, so it has no plan, no blind

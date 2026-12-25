@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { initGitRepo, makeTempDir, run } from "./helpers.mjs";
 import {
@@ -20,6 +20,7 @@ import {
   parseTop,
   redact,
   renderTop,
+  run as runTool,
   sha256
 } from "../scripts/history.mjs";
 
@@ -101,6 +102,7 @@ function release(tag, more = {}) {
 }
 
 const thread = (more = {}) => ({
+  id: "T1",
   isResolved: true,
   isOutdated: false,
   path: "a.ts",
@@ -111,6 +113,13 @@ const thread = (more = {}) => ({
   },
   ...more
 });
+
+// An export PR for ticket 1.
+const exportPull = (more = {}) =>
+  pull(9, { ticket: 1, head: { ref: "export/1-history" }, title: "[#1] Export the history of #1", merged_at: "2026-11-04T10:00:00Z", merge_commit_sha: SHA("c"), ...more });
+
+// The place of a find in a draft of `release()`.
+const DRAFT_PLACE = `${URL}/releases (the draft release that was created at 2026-11-03T13:00:00Z)`;
 
 function httpError(text) {
   return Object.assign(new Error(text), { stderr: text });
@@ -127,14 +136,27 @@ function fakes(state) {
     }
     const target = args[args.length - 1];
     if (args[1] === "graphql") {
-      const number = Number(args.find((arg) => arg.startsWith("n=")).slice(2));
-      const nodes = state.threads?.[number] ?? [];
-      if (state.noThreads) {
-        return JSON.stringify({ data: { repository: { pullRequest: null } } });
+      const query = args.find((arg) => arg.startsWith("query="));
+      // `gh` reads more pages only with both options and the cursor, and only by the first `pageInfo`.
+      const paging = args.includes("--paginate") && args.includes("--slurp") && /^[^]*?after:\$endCursor[^]*?pageInfo\{ hasNextPage endCursor \}/.test(query);
+      const answer = (pages) => JSON.stringify(paging ? pages : pages[0]);
+      const id = args.find((arg) => arg.startsWith("id="))?.slice(3);
+      if (id !== undefined) {
+        // The pages of comments of one thread. With none given, its own comments are the last page.
+        const own = Object.values(state.threads).flat().find((item) => item.id === id).comments;
+        const pages = state.threadComments?.[id] === undefined ? [own] : state.threadComments[id];
+        return answer(pages === null ? [{ data: { node: null } }] : pages.map((comments) => ({ data: { node: { comments } } })));
       }
-      return JSON.stringify({
-        data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: state.moreThreads === number }, nodes } } } }
-      });
+      const number = Number(args.find((arg) => arg.startsWith("n=")).slice(2));
+      if (state.noThreads) {
+        return answer([{ data: { repository: { pullRequest: null } } }]);
+      }
+      const pages = chunk(state.threads?.[number] ?? [], state.pageSize ?? 100);
+      return answer(
+        pages.map((nodes, index) => ({
+          data: { repository: { pullRequest: { reviewThreads: { pageInfo: { hasNextPage: index < pages.length - 1 || state.moreThreads === number }, nodes } } } }
+        }))
+      );
     }
     const api = target.replace(`repos/${REPO}/`, "");
     if (api.startsWith("issues/comments")) {
@@ -144,7 +166,7 @@ function fakes(state) {
       return paged([...(state.issues ?? []), ...(state.pulls ?? []).map((item) => ({ ...item, pull_request: {} }))]);
     }
     if (api.startsWith("pulls?")) {
-      return paged(state.pulls ?? []);
+      return paged((state.pulls ?? []).map((item) => ({ ...item, head: { repo: { full_name: REPO }, ...item.head } })));
     }
     let match = /^pulls\/(\d+)\/(files|reviews)/.exec(api);
     if (match) {
@@ -472,6 +494,124 @@ test("text that is not JSON, and a thread list or comment list with a next page,
   assert.deepEqual(tree(root), []);
 });
 
+test("every page of threads and of the comments in a thread is read", () => {
+  const root = makeRoot();
+  const finds = path.join(makeTempDir(), "finds.json");
+  const node = (id, body) => ({ author: { login: "tmathura" }, createdAt: "2026-11-03T09:00:00Z", url: `${URL}/pull/2#discussion_r${id}`, body });
+  const first = { pageInfo: { hasNextPage: true }, nodes: [node(5, "Comment five.")] };
+  const state = {
+    ...ONE(),
+    pageSize: 1,
+    threads: { 2: [thread(), thread({ id: "T2", path: "b.ts", comments: first })] },
+    threadComments: { T2: [first, { pageInfo: { hasNextPage: false }, nodes: [node(6, `Ask ${EMAIL}.`)] }] }
+  };
+  const result = runExport(root, state, { finds });
+  assert.equal(result.code, 0, result.log);
+  const text = read(root, RAW_PULL);
+  assert.match(text, /A finding\.[^]*Review thread on `b\.ts`[^]*Comment five\.[^]*Reply in the thread[^]*Ask \[removed: email address\]\./);
+  assert.equal(text.split("Comment five.").length, 2);
+  assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")).map((find) => find.place), [`${URL}/pull/2#discussion_r6`]);
+  assert.ok(!result.calls.some((call) => call.includes("id=T1")));
+
+  // The second query fails, or GitHub no longer has the thread.
+  for (const [more, message] of [
+    [{ fail: (tool, args) => args.includes("id=T2") }, /gh failed \(thread comments of #2\)/],
+    [{ threadComments: { T2: null } }, /gh gave no thread comments for #2/]
+  ]) {
+    const other = makeRoot();
+    const stopped = runExport(other, { ...state, ...more }, { finds });
+    assert.equal(stopped.code, 2);
+    assert.match(stopped.log, message);
+    assert.deepEqual(tree(other), []);
+  }
+});
+
+test("a tool that hangs is stopped at the time limit, and the export gives exit 2", () => {
+  const root = makeRoot();
+  const script =
+    `import { exportHistory, run } from ${JSON.stringify(pathToFileURL(SCRIPT).href)};\n` +
+    'const hang = () => run(process.execPath, 500)(["-e", "setTimeout(() => {}, 60000)"]);\n' +
+    "process.exitCode = exportHistory({ root: process.cwd(), gh: hang, git: hang });";
+  const result = run(process.execPath, ["--input-type=module", "-e", script], { cwd: root, timeout: 20_000 });
+  assert.equal(result.status, 2, result.error?.message ?? result.stderr);
+  assert.match(result.stderr, /failed \(.*ETIMEDOUT/);
+  assert.deepEqual(tree(root), []);
+  // The limit stops only the direct child, so git itself ends a fetch that stalls.
+  assert.match(runTool(process.execPath)(["-p", "[process.env.GIT_HTTP_LOW_SPEED_LIMIT, process.env.GIT_HTTP_LOW_SPEED_TIME].join()"]), /^\d+,\d+\s*$/);
+});
+
+test("a git show that is stopped at the time limit is not a file that the base does not have", () => {
+  const root = makeRoot();
+  assert.equal(runExport(root, ONE()).code, 0);
+  const stopped = runExport(
+    root,
+    {
+      ...ONE(),
+      base: { [ENTRY]: read(root, ENTRY) },
+      fail: (tool, args) => {
+        if (tool === "git" && args[1] === `branch-start:${ENTRY}`) {
+          throw Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" });
+        }
+      }
+    },
+    { exportBase: "origin/main" }
+  );
+  assert.equal(stopped.code, 2);
+  assert.match(stopped.log, /git failed \(show .*ticket-001\.md\): spawnSync git ETIMEDOUT/);
+});
+
+test("main is fetched after the list of PRs is read, and before a merge commit is read", () => {
+  const { code, calls } = runExport(makeRoot(), ONE());
+  assert.equal(code, 0);
+  const at = (part) => calls.findIndex((call) => call.includes(part));
+  assert.ok(at("pulls?state=all") < at("git fetch origin main"));
+  assert.ok(at("git fetch origin main") < at("git show"));
+});
+
+test("a raw copy that cannot be read gives exit 2 and no write, and a secret in a later copy still gives exit 4", (t) => {
+  const root = makeRoot();
+  const state = { issues: [issue(1), issue(3), issue(5), issue(6)], pulls: [pull(2)] };
+  assert.equal(runExport(root, state).code, 0);
+  const before = snapshot(root);
+  // Issue 1 is still on GitHub, issue 3 moves to another month, issues 5 and 6 are gone.
+  const next = { ...state, issues: [issue(1, { title: "New" }), issue(3, { created_at: "2026-10-01T10:00:00Z" })] };
+  const later = "docs/history/github/2026/11/issue-006.md";
+  const finds = path.join(makeTempDir(), "finds.json");
+  const readFile = fs.readFileSync;
+  for (const number of ["001", "003", "005"]) {
+    const file = `docs/history/github/2026/11/issue-${number}.md`;
+    const attempt = () => {
+      const mock = t.mock.method(fs, "readFileSync", (name, ...rest) => {
+        if (path.resolve(String(name)) === path.join(root, file)) {
+          throw new Error("EACCES: permission denied");
+        }
+        return readFile(name, ...rest);
+      });
+      try {
+        return runExport(root, next, { finds });
+      } finally {
+        mock.mock.restore();
+      }
+    };
+    const result = attempt();
+    assert.equal(result.code, 2);
+    assert.ok(result.log.includes(`cannot read ${file}: EACCES`), result.log);
+    assert.deepEqual(snapshot(root), before);
+    fs.writeFileSync(path.join(root, later), `${before[later]}token ${TOKEN}\n`);
+    assert.equal(attempt().code, 4);
+    fs.writeFileSync(path.join(root, later), before[later]);
+  }
+
+  // The compare before a write: a folder has the name of the copy, so the read of it fails.
+  fs.rmSync(path.join(root, RAW_PULL));
+  fs.mkdirSync(path.join(root, RAW_PULL));
+  const same = snapshot(root);
+  const compared = runExport(root, next);
+  assert.equal(compared.code, 2);
+  assert.ok(compared.log.includes(`cannot read ${RAW_PULL}: `), compared.log);
+  assert.deepEqual(snapshot(root), same);
+});
+
 test("an unresolved thread on a closed PR that was not merged is exported with its state", () => {
   const root = makeRoot();
   const state = { pulls: [pull(2, { merged_at: null })], threads: { 2: [thread({ isResolved: false, isOutdated: true })] } };
@@ -482,8 +622,6 @@ test("an unresolved thread on a closed PR that was not merged is exported with i
 });
 
 test("an export PR gives no file and no entry; a hand-written PR on an export branch gets both", () => {
-  const exportPull = (more = {}) =>
-    pull(9, { ticket: 1, head: { ref: "export/1-history" }, title: "[#1] Export the history of #1", merged_at: "2026-11-04T10:00:00Z", merge_commit_sha: SHA("c"), ...more });
   const generated = ["docs/history/README.md", "docs/decisions/README.md"];
   const cases = [
     [exportPull(), generated, false],
@@ -503,6 +641,45 @@ test("an export PR gives no file and no entry; a hand-written PR on an export br
   const state = { pageSize: 1, issues: [issue(1)], pulls: [pull(2), exportPull()], files: { 9: ["docs/history/README.md", "CLAUDE.md"] } };
   assert.equal(runExport(root, state).code, 0);
   assert.ok(exists(root, "docs/history/github/2026/11/pull-009.md"));
+});
+
+test("the text of an export PR is checked, also when its merge commit is not here", () => {
+  const files = { 9: ["docs/history/README.md"] };
+  const noCommit = (tool, args) => tool === "git" && args[0] === "show" && args[1].startsWith(SHA("c"));
+  const text = `Token ${TOKEN}`;
+  const base = { issues: [issue(1)], pulls: [pull(2), exportPull()], files, fail: noCommit };
+  const place = `${URL}/pull/9`;
+  const root = makeRoot();
+  assert.equal(runExport(root, base).code, 0);
+  assert.ok(!exists(root, "docs/history/github/2026/11/pull-009.md"));
+  for (const [more, where] of [
+    [{ pulls: [pull(2), exportPull({ body: text })] }, place],
+    [{ comments: [comment(9, { html_url: `${place}#c`, body: text })] }, `${place}#c`],
+    [{ reviews: { 9: [{ user: { login: "copilot" }, state: "COMMENTED", submitted_at: "2026-11-03T09:30:00Z", commit_id: SHA("b"), html_url: `${place}#r`, body: text }] } }, `${place}#r`],
+    [{ threads: { 9: [thread({ comments: { pageInfo: { hasNextPage: false }, nodes: [{ author: null, createdAt: "2026-11-03T09:00:00Z", url: `${place}#d`, body: text }] } })] } }, `${place}#d`],
+    [{ files: { 9: [`docs/history/${TOKEN}.md`] } }, place],
+    // The old name of a moved file. It is outside the history folder, so this is no export PR.
+    [{ files: { 9: [{ filename: "docs/history/a.md", previous_filename: `${TOKEN}.md` }] }, fail: null }, place]
+  ]) {
+    const stopped = makeRoot();
+    const finds = path.join(makeTempDir(), "finds.json");
+    const result = runExport(stopped, { ...base, ...more }, { finds });
+    assert.equal(result.code, 4, `${where}: ${result.log}`);
+    assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")), [{ kind: "GitHub token", group: "secret", place: where, sha256: sha256(TOKEN) }]);
+    assert.deepEqual(tree(stopped), []);
+  }
+});
+
+test("a PR from a fork, or into another branch than main, is no export PR", () => {
+  for (const more of [
+    { head: { ref: "export/1-history", repo: { full_name: "someone/claude-runway" } } },
+    { head: { ref: "export/1-history", repo: null } }, // the fork was deleted
+    { base: { ref: "feature/1-change" } }
+  ]) {
+    const root = makeRoot();
+    assert.equal(runExport(root, { issues: [issue(1)], pulls: [pull(2), exportPull(more)], files: { 9: ["docs/history/README.md"] } }).code, 0);
+    assert.ok(exists(root, "docs/history/github/2026/11/pull-009.md"), JSON.stringify(more));
+  }
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -534,7 +711,7 @@ test("the tag commit decides the release state", () => {
   }
 });
 
-test("a draft release has no tag yet, and keeps its path when it is published in a later month", () => {
+test("a draft release gets no file, and its copy goes under the month of its creation when it is published later", () => {
   const root = makeRoot();
   const draft = release("v0.2.0", { draft: true, published_at: null });
   const state = { ...ONE(), versions: { [SHA("a")]: "0.2.0" }, releases: [draft] };
@@ -542,13 +719,49 @@ test("a draft release has no tag yet, and keeps its path when it is published in
   assert.equal(first.code, 0);
   assert.ok(!first.calls.some((call) => call.includes("git/ref/tags")));
   const file = "docs/history/github/2026/11/release-v0.2.0.md";
-  assert.equal(parseTop(read(root, file)).tag_commit, null);
+  assert.ok(!exists(root, file));
   state.releases = [{ ...draft, draft: false, published_at: "2026-12-02T09:00:00Z" }];
   state.tags = { "v0.2.0": SHA("a") };
   assert.equal(runExport(root, state).code, 0);
   assert.equal(parseTop(read(root, file)).tag_commit, SHA("a"));
   assert.ok(!exists(root, "docs/history/github/2026/12/release-v0.2.0.md"));
   assert.match(read(root, ENTRY), /- State: released as v0\.2\.0/);
+});
+
+test("a secret in a draft release is reported and does not stop the export; after the release is published it does", () => {
+  const out = makeTempDir();
+  const finds = path.join(out, "finds.json");
+  const acknowledged = path.join(out, "acknowledged.json");
+  const draft = (more) => ({ ...ONE(), releases: [release("v0.2.0", { id: 71, draft: true, published_at: null, ...more })] });
+  const published = { draft: false, published_at: "2026-11-03T13:00:00Z" };
+  const copies = (root) => tree(root).filter((file) => /\/release-/.test(file));
+  for (const more of [{ name: TOKEN }, { author: { login: TOKEN } }, { target_commitish: TOKEN }, { body: `Token ${TOKEN}` }, { tag_name: TOKEN }]) {
+    const root = makeRoot();
+    assert.equal(runExport(root, draft(more)).code, 2); // no --finds file, so nothing reports the find
+    assert.deepEqual(tree(root), []);
+    const result = runExport(root, draft(more), { finds });
+    assert.equal(result.code, 0, result.log);
+    assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")), [{ kind: "GitHub token", group: "secret", place: DRAFT_PLACE, sha256: sha256(TOKEN) }]);
+    assert.deepEqual(copies(root), []);
+    assert.ok(![result.log, ...result.calls].join("\n").includes(TOKEN));
+  }
+  const root = makeRoot();
+  assert.equal(runExport(root, draft({ tag_name: null })).code, 0);
+
+  // The owner acknowledged the find in the draft. The published text is public, so it is new.
+  fs.copyFileSync(finds, acknowledged);
+  const body = `Token ${TOKEN}`;
+  assert.equal(runExport(root, draft({ body }), { acknowledged }).code, 0);
+  assert.equal(runExport(root, draft({ body, ...published }), { finds, acknowledged }).code, 4);
+  assert.deepEqual(copies(root), []);
+
+  // A published release that is a draft again keeps the copy of what was public.
+  assert.equal(runExport(root, draft(published)).code, 0);
+  assert.equal(runExport(root, draft({ body: "Unsent notes." })).code, 0);
+  assert.equal(copies(root).length, 1);
+  assert.equal(parseTop(read(root, copies(root)[0])).gone, true);
+  assert.match(read(root, copies(root)[0]), /Notes\./);
+  assert.deepEqual(check(root), []);
 });
 
 test("the release run table of the owner becomes an entry; the newest wins; a moved one leaves no old file", () => {
@@ -1375,11 +1588,11 @@ test("sensitive text in a label, a branch name or a thread path is found too", (
   assert.ok(!refused.calls.some((call) => call.toLowerCase().includes("acme"))); // the tag is not looked up
   // A tag with a character that has a meaning in a URL is encoded in the lookup, and a
   // release with no tag does not stop the export with a crash.
-  const odd = runExport(makeRoot(), { ...ONE(), releases: [release("v1#rc", { id: 41 }), release("v2", { id: 42, tag_name: null, draft: true })] });
+  const odd = runExport(makeRoot(), { ...ONE(), releases: [release("v1#rc", { id: 41 }), release("v2", { id: 42, tag_name: null })] });
   assert.ok(odd.calls.some((call) => call.endsWith("git/ref/tags/v1%23rc")));
   assert.equal(odd.code, 2);
   // With a public secret in the same export, the secret wins over the release with no tag.
-  const tagless = { ...ONE(), releases: [release("v2", { id: 42, tag_name: null, draft: true })] };
+  const tagless = { ...ONE(), releases: [release("v2", { id: 42, tag_name: null })] };
   tagless.issues[0].body = `The token was ${TOKEN}.`;
   assert.equal(runExport(makeRoot(), tagless, { finds: path.join(makeTempDir(), "finds.json") }).code, 4);
   assert.match(odd.log, /release 42 has no tag/);
@@ -1388,6 +1601,10 @@ test("sensitive text in a label, a branch name or a thread path is found too", (
   // A release that targets a branch whose name holds the word: that value is replaced.
   assert.equal(runExport(third, { ...ONE(), releases: [release("v1.1", { target_commitish: "feature/acme-work", draft: true })] }, { finds, terms }).code, 0);
   assert.ok(!Object.values(snapshot(third)).join("\n").toLowerCase().includes("acme"));
+  // A draft has no copy, so its word is proved by the finds file.
+  assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")).map((find) => [find.kind, find.place]), [["private term", DRAFT_PLACE]]);
+  assert.equal(runExport(third, { ...ONE(), releases: [release("v1.1", { target_commitish: "feature/acme-work" })] }, { finds, terms }).code, 0);
+  assert.equal(parseTop(read(third, "docs/history/github/2026/11/release-v1.1.md")).target, "feature/[removed: private term]-work");
 
   // Two tags that differ only in the case of letters are one file on Windows.
   const fifth = makeRoot();

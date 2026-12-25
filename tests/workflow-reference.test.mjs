@@ -150,6 +150,25 @@ test("each pointer in and to a step file of workflow-manual finds its target", (
   );
 });
 
+test("the export PR says the result of its last check only after the check, and merges only with its exact title", () => {
+  const [steps, body] = read(path.join(COMMON, "EXPORT.md")).split("**The export PR body.**").map(flat);
+  assert.match(body, /Not checked yet: `npm run history -- export --export-base origin\/main` runs just before the merge\./);
+  assert.doesNotMatch(body, /ended with exit 0/);
+  const [, ten, eleven] = /( 10\. \*\*Prove.*)( 11\. \*\*Merge\*\*.*) 12\. /.exec(steps);
+  for (const part of [
+    /First do the title check .* Then run: /,
+    /Only after exit 0 and an empty status, replace the `Not checked yet:` line/,
+    /Before steps 5 to 9 run again, also after the merge of `main` in step 11, first put the `Not checked yet:` line back\./,
+    /do both checks of `SENSITIVE-TEXT\.md` .*\(the scan must end with exit 0\)/,
+    /A check that does not pass, or a second failure, is a failed export: there is no merge\./,
+    /must give exactly the title .* `\[#<n>\] Export the history of #<n>`, and the base `main`\./,
+    /Set another title right .* read both again\. When they still differ, or when a read or an edit fails twice, the export failed: there is no merge\./
+  ]) {
+    assert.match(ten, part);
+  }
+  assert.match(eleven, /Just before the merge command, do the title check of step 10 again\./);
+});
+
 const recovery = (name) => read(path.join(COMMON, "RECOVERY.md")).split(`\n## ${name}\n`)[1].split("\n## ")[0];
 const subagents = read(path.join(COMMON, "REFERENCE.md")).split("\n## Subagents\n")[1].split("\n## ")[0];
 
