@@ -3058,6 +3058,204 @@ test("paths, names, samples and dates after a wide key name are no find", () => 
   }
 });
 
+const NONE = (texts) => texts.forEach((text) => assert.deepEqual(findSensitive(text), [], text));
+const KEY = ["private", "key"].join("_");
+
+test("a random value with a mark in it is found, and a next field, an entity and code are not", () => {
+  const [one, two] = [["Xk9m", "Q2"].join(""), ["vL7pR4", "tW8zB3nJ"].join("")];
+  const letters = ["xKqvTz", "RbWnPdLmSg42"].join("");
+  assertReplaced(KEY_KIND, [
+    ...["&", "*", "$"].flatMap((mark) => [
+      ["", `${TOK}=${one}${mark}${two}`, " after"],
+      ["", `${KEY}: ${one}${mark}${two}`, "; x"],
+      ["", `${TOK}=${VALUE}${mark}${one}`, " after"]
+    ]),
+    ["", `${TOK}=${VALUE}&trace_id=${COMMIT}`, " after"],
+    ["", `${TOK}=${VALUE}&amp`, ";x=1"],
+    // Only after a `&` can a next field or an entity stand.
+    ...["*", "$"].flatMap((mark) => [
+      ["", `${TOK}=a${mark}${letters}`, "; x"],
+      ["", `${TOK}: ${one}${mark}${two}=`, " after"]
+    ]),
+    // The path after the mark makes no path of the value.
+    ...["*", "$"].map((mark) => ["", `${TOK}=${COMMIT}${mark}a/b`, " after"]),
+    // In quotes, the short parts are also read as one.
+    ...["&", "*"].map((mark) => ["", `${TOK}="${["Xk9", "mQ2", "pL7", "wR4", "tZ8vaB"].join(mark)}"`, " after"])
+  ]);
+  NONE([
+    `${TOK}=abc&trace_id=${COMMIT}`,
+    `${TOK}=pageState2Fallback&trace_id=${COMMIT}`,
+    `${TOK}=pageState2Fallback&amp;id=${COMMIT}`,
+    `${TOK} = tokenFlags2Value&0x9e3779b97f4a7c15`,
+    `${TOK} = tokenFlags2Value*0x9e3779b97f4a7c15`,
+    `${TOK}=a*b*c*d*e*f*g*h2J`, // only short parts
+    `${TOK}: a1*B2*c3*D4*e5*F6`,
+    `${TOK}=$HOME2Path$Other3Name`,
+    `${TOK} = firstLength2*secondLength3*getSize4(x)`,
+    `${TOK}: "src/**/*.test2.mjs"`,
+    `${TOK}: "pageState*nextPage&userName"`,
+    `${TOK}: "Release2&Build"`,
+    `${TOK}: "Test2*Runner.js"`,
+    `${TOK}: "Build2*&Release3*"`,
+    `${TOK}: "RS256&ES256&PS256a"`,
+    `${TOK}: "RS256&256&PS256a"`,
+    `${TOK}: "RS256*ES384*PS512x"`,
+    `${TOK}: "Ctrl2&Alt3&Del4&F5x"`,
+    `${TOK}: "firstName2&lastName3"`,
+    // A value in the query of a link looks the same as an id.
+    `${TOK}: https://x.io/a?code=${COMMIT}`,
+    `${TOK}: https://x.io/a?commit=${VALUE}`
+  ]);
+});
+
+test("a random value is found after the signs of code and in a YAML text block", () => {
+  assertReplaced(KEY_KIND, [
+    ["", `${TOK} := ${VALUE}`, " after"],
+    ["", `${TOK} := "${VALUE}"`, " after"],
+    ["", `${TOK} => ${VALUE}`, " after"],
+    ["'", `${TOK}' => '${VALUE}'`, ","],
+    ["const ", `${TOK}: string = "${VALUE}"`, ";"],
+    ["", `${TOK}?: string = '${VALUE}'`, ";"],
+    ["let ", `${TOK}: string | undefined = "${VALUE}"`, ";"],
+    ["let ", `${TOK}: Array<string>|null = "${VALUE}"`, ";"],
+    ["def f(", `${TOK}: str = ${VALUE}`, "):"],
+    ["", `${TOK}:string="${VALUE}"`, " after"],
+    ["", `${TOK}: Optional[str] = "${VALUE}"`],
+    ["", `${TOK}: Annotated[Optional[str]] = "${VALUE}"`],
+    ["char ", `${TOK}: char[64] = "${VALUE}"`, ";"],
+    // Before a value in quotes, each name of a type counts.
+    ...["SecretString", "Token | null", "number | string", "Final", "models.Token<string>", "a | b | c | d"].map((type) => ["", `${TOK}: ${type} = "${VALUE}"`, " after"]),
+    ["", `${TOK}: Final = \`${VALUE}`, "`;"],
+    // A mark or a short word of Rust, Go, Kotlin or C# can stand around the type.
+    ...["&str", "&'static str"].map((type) => ["const ", `${TOK.toUpperCase()}: ${type} = "${VALUE}"`, ";"]),
+    ["", `${TOK}: *string = "${VALUE}"`, " after"],
+    ["val ", `${TOK}: String? = "${VALUE}"`, " after"],
+    ...["string", "str", "str | None"].map((type) => ["", `${TOK}: ${type} = ${VALUE}`, " after"]),
+    // Here the text at the place of the type is the value.
+    ["", `${TOK}: ${VALUE}`, " = pageStateFallback after"],
+    ["", `${TOK}: ${VALUE} = "pageStateFallback"`, " after"],
+    ["", `${TOK}: null|${VALUE} = "x"`, " after"],
+    ...["|", ">", "|-", ">+", "|2", "|2-", ">-2", "| "].map((sign) => ["", `${TOK}: ${sign}\n  ${VALUE}`, "\nnext: x"]),
+    ["", `${TOK}: |\r\n\t${VALUE}`, "\r\nnext: x"],
+    ...["\n", "\r\n"].map((end) => ["", `${TOK}: |- # note${end}  ${VALUE}`, `${end}next: x`]),
+    ["", `${TOK}: |\n  ${VALUE}:x`, "\nnext: x"],
+    // Empty lines before the first line.
+    ...["\n", "\r\n", "  \n", "\t\r\n", "\n".repeat(10)].map((lines) => ["", `${PASS}: |\n${lines}  ${VALUE}`, "\nnext: x"])
+  ]);
+  NONE([
+    `${TOK} := getToken2FromStore(x)`,
+    `(${TOK}) => base64ToUtf8String(${TOK})`,
+    `${TOK} => ${TOK}.replaceAll2Things(x)`,
+    `if (${TOK} => ${TOK}.length > 12)`,
+    `${TOK} == otherToken2Value`,
+    `${TOK}: string == ${VALUE}`,
+    `${TOK}: string => ${VALUE}`,
+    `${TOK}: string = process.env.API2TokenName`,
+    `${TOK}: Sha256Hash = createHash2(x)`,
+    `${TOK}: Map<string, Sha256Value> = new Map()`,
+    // Only a type counts there.
+    `${TOK}: commit=${COMMIT}`,
+    `${TOK}: sha256=${COMMIT}`,
+    `${TOK}: id = ${COMMIT}`,
+    `${TOK}: textId = ${COMMIT}`,
+    ...["commit", "sha256", "SHA1", "hash", "id", "rev", "ref", "md5", "digest", "checksum"].map((label) => `${TOK}: ${label} = "${COMMIT}"`),
+    ...["etag", "version", "trace_id", "headSha", "commitHash", "string.id"].map((label) => `${TOK}: ${label} = "${COMMIT}"`),
+    `invalid ${TOK}: request_id="${COMMIT}"`,
+    // A log field has no space before the `=`.
+    ...["session", "revision", "request"].map((field) => `invalid ${TOK}: ${field}="${COMMIT}"`),
+    `${TOK}: fingerprint = "SHA256:${[VALUE, VALUE, VALUE].join("").slice(0, 43)}"`,
+    `${TOK}: certificate_fingerprint = "${COMMIT}"`,
+    `${["api", "key"].join("_")}: commit_sha="${COMMIT}"`,
+    ...["text=", "null = ", "text.sha=", "string.id="].map((label) => `${TOK}: ${label}${COMMIT}`),
+    `${TOK}: |- # commit ${COMMIT}\n  see the note`,
+    `${TOK}: |-#note\n  ${COMMIT}`, // no comment
+    `${TOK}: |\n  see commit ${COMMIT}`,
+    `${TOK}: |\n${COMMIT}`, // no space before it
+    `${TOK}: |\n  ${COMMIT}: x`, // the next key
+    `${TOK}: |\n  ${COMMIT} : x`,
+    `${TOK}: >-\n    ${COMMIT}:\n      x: 1`,
+    ...["\n", "  \n", "\r\n"].flatMap((line) => [`next: ${VALUE}`, `${COMMIT}: x`, `  next: ${VALUE}`, `  ${COMMIT}: x`].map((next) => `${PASS}: |\n${line}${next}`)),
+    `| ${TOK}: |\n| ${COMMIT} |`
+  ]);
+});
+
+test("a random value is found in brackets, and after a name with spaces or tags before its marks", () => {
+  assertReplaced(KEY_KIND, [
+    ["", `${TOK}=("${VALUE}"`, ")"],
+    ["", `${TOK}: ["${VALUE}"`, "]"],
+    ["", `${TOK}: [ '${VALUE}'`, " ]"],
+    ["", `${TOK}=[["${VALUE}"`, "]]"],
+    ["", `${TOK}: [${VALUE}`, "]"],
+    ["[", `${TOK}: ${VALUE}`, "](https://x.io)"],
+    ["", `${TOK}: [ ${VALUE}`, " ]"],
+    ['"', `${TOK} ": "${VALUE}"`, ","],
+    ["`", `${TOK} \`: ${VALUE}`, " after"],
+    ["**", `${TOK} **: ${VALUE}`, " after"],
+    ["<", `${TOK} >${VALUE}`, "</x>"],
+    ["<my-", `${TOK} >${VALUE}`, "</x>"],
+    ["<", `${TOK}>${VALUE}`, `</${TOK}>`],
+    ["</", `${TOK}>${VALUE}`, " after"],
+    ...[">>", ">=", ">"].map((sign) => ["", `${TOK}${sign}${COMMIT}`, " after"]),
+    ["((", `${TOK} ) ): ${VALUE}`, " after"],
+    ["<b>", `${TOK}</b>: ${VALUE}`, " after"],
+    ["<b><code>", `${TOK} </code> </b> = ${VALUE}`, " after"]
+  ]);
+  NONE([
+    `${TOK}: [${COMMIT}](https://github.com/x/y/commit/${COMMIT})`,
+    `${TOK}: ([v2.${COMMIT}](https://github.com/x/y/commit/${COMMIT}))`,
+    `${TOK}: [Sha256HashOfToken]`,
+    `${TOK} = [firstToken2Name, second]`,
+    `"${TOK}": ["base64ToUtf8String", "x"]`,
+    `${TOK}: { type: "string", pattern: "[A-Za-z0-9]{12,}" }`,
+    `**${TOK}** : the first of 32 words`,
+    `- \`${TOK}\` : \`base64ToUtf8String\``,
+    `<b>${TOK} </b>: see base64ToUtf8String`,
+    `(the ${TOK} ) ${COMMIT}`, // no sign
+    `if (${TOK} > ${COMMIT})`,
+    `if (${TOK} >= ${COMMIT})`,
+    `${TOK} >> ${COMMIT}`,
+    `<b>${TOK}</b> ${COMMIT}`,
+    `<td>${TOK}</td> ${COMMIT}`,
+    // The text of a link.
+    `${TOK}: ["${VALUE}"](https://x.io)`,
+    `${TOK}: ['${VALUE}'](https://x.io)`,
+    `${TOK}: ( ["${VALUE}"](https://x.io)`,
+    `${TOK}: [${COMMIT} ${"more words ".repeat(23)}](https://x.io)`,
+    `${TOK}: [${COMMIT}][commit]`,
+    `${TOK}: ["${VALUE}"][ref]`
+  ]);
+});
+
+test("a Basic header in Latin-1 is found, and other bytes that are no UTF-8 are not", () => {
+  const header = `${AUTH}: ${BASIC}`;
+  assertReplaced(KEY_KIND, ["user:p\u00e4ssword", "k\u00e4the:pass", "j\u00f6rg:\u00fc\u00dfw0rd!", "user:p\u00e4ss\n"].map((login) => ["", header + base64(login), " after"]));
+  NONE(["user:p\u00e4ss\u0085x", "us\u00a0r:p\u00e4ss", "p\u00e4ssword"].map((text) => header + base64(text)));
+});
+
+test("a home folder path with a small users is found after a drive only", () => {
+  const users = ["users", "janedoe"].join("/");
+  assertReplaced("home folder path", [
+    ["in ", ["C:", "users", "janedoe"].join("\\"), "\\work"],
+    ["in ", ["D:", "users", "janedoe"].join("\\"), "\\work"],
+    ['"', ["c:", "users", "janedoe"].join("\\\\"), '\\\\work"'],
+    ...["c:/", "/c/", "/mnt/c/", "/mnt/d/", "//wsl$/Ubuntu/mnt/c/"].map((drive) => ["in ", drive + users, "/work"])
+  ]);
+  // A folder with a capital or `home` counts after each letter.
+  assertReplaced("home folder path", ["Users", "home"].map((folder) => ["in ", ["/d", folder, "janedoe"].join("/"), "/work"]));
+  // Before a second home folder, a small `users` starts no find.
+  const homes = [["", "home", "janedoe"], ["", "Users", "janedoe"], ["", "mnt", "c", "Users", "janedoe"], ["C:", "Users", "janedoe"]];
+  assertReplaced("home folder path", homes.map((home) => [["c:", "users", ""].join("/"), home.join("/"), "/work"]));
+  // With one slash between them, `home` is the name.
+  assertReplaced("home folder path", [["in ", ["c:", "users", "home"].join("/"), "/work"]]);
+  NONE([
+    ...["/", "path:/", "GET:/", "GET /", "/api/", "/api/c/", "https://x.io/", "https://x.io/c1/", "https://x.io/c/"].map((start) => start + users),
+    ["c:", "users", "runner"].join("/"),
+    ["c:", "users", "", "home", "<name>"].join("/"),
+    // One letter is a drive in Git Bash, but most often a part of a web address.
+    ...["curl /a/", "${base}/v/", "(/v/"].map((start) => start + users)
+  ]);
+});
+
 test("a marker of the script makes no find of the text after it", () => {
   const hash = "4e7b4a0c1d".repeat(4);
   for (const { kind } of PATTERNS) {
@@ -3171,6 +3369,14 @@ test("a long text that repeats one short part is checked in a second", () => {
   parts.push(["-----BEGIN ", "PRIVATE KEY-----"].join(""), "-----BEGIN ", "sk-", "sk-ant-", "ghp_", "AKIA", "AIza", "xoxb-", "?sig=", "Cookie:", "Cookie: a=");
   parts.push(PWD, `${PASS}=`, "_token", `${TOK}:`, AUTH, `${AUTH}: ${BEARER}`, `${AUTH}: ${BASIC}`, "+1 555 123 ", "/home/");
   parts.push(`${["a", "b.co"].join("@")}\n`); // finds
+  parts.push(...["a&", "a*", "a$", "aaaaaaaaaaaa&a", `${VALUE}&${TOK}=`, "[", "(\"", `[${VALUE}`].map((part) => `${TOK}=${part}`));
+  parts.push(...[" ", " *", " )", "</b> ", "</", ": a|", ": a.b<c>[] ", ": |\n ", ": |\n a:", ":=", "=>"].map((part) => TOK + part));
+  parts.push(...[": Array<", ": a<a<string|", ": string|a", "?: text[", " >", ": [\"a", ": ([a ", ": |\n a "].map((part) => TOK + part));
+  parts.push(...[": |\n\n", ": |\n \n"].map((part) => TOK + part), "c:/users//");
+  parts.push(...[": |- #", ": |- # a\n ", ": a = \"", ": a|a = ", ": a = ((", ": str|a = a", ": [a][", " >>"].map((part) => TOK + part));
+  parts.push(...[`: ${"id".repeat(20)}`, ": &'a a = \"", ": &'a ", ": *a? = (("].map((part) => TOK + part));
+  parts.push(`<${TOK} >`, `</${TOK}>`, `<a-${TOK} > `, "/c/users/", "RS256&");
+  parts.push("a&", "a*a", " *", "</b>", `${AUTH}: ${BASIC}a+R0`, "c:/users/", "/mnt/c/users/", "c:");
   // Each part is written before its check, so the last one is the slow one also when the time limit stops the run.
   const script =
     `import fs from "node:fs";\nimport { findSensitive } from ${JSON.stringify(pathToFileURL(SCRIPT).href)};\n` +

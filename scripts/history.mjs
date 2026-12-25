@@ -13,6 +13,7 @@
 // that stopped). Exit 4: `export` found a
 // secret that is public on GitHub and wrote no history file. Exit 5: `export --export-base`
 // found a change that the command did not generate.
+import { isUtf8 } from "node:buffer";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -128,6 +129,48 @@ const HEADER = `(?<![A-Za-z0-9])authorization(?:${MARK}){0,100}(?:${SEPARATOR})(
 // What stands between the scheme and its value. After the end of a row or a block, the text is no value of it.
 const GAP = `(?:${MARK}|(?!</(?:tr|p|li|div|table|h[1-6])\\b)(?:${SEPARATOR})){1,100}`;
 
+// The parts of the pattern for a key name with a value that looks random. The limits for marks and spaces (up to 6 marks
+// after a name, up to 20 spaces before each) keep a long line with many key names fast. More marks or spaces are missed.
+const KEY_NAME = /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})/.source;
+// The marks that close the name. An end tag (`</b>`) is one too, but not the `>` of `token >= x` or `token >> x`.
+const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>[>=])["'`*_>)\]}\\]|<\/[a-z]\w{0,9}>)){0,6}[ \t]*/.source;
+// A type before the sign (`token?: string | null =`). Before a value in quotes each name counts, but not a label for a
+// hash or an id (`token: trace_id = "<hash>"`), so a type that ends in such a word (`Guid`) is missed. A mark or a short
+// word can stand around it (`&'static str`, `*string`, `String?`). The value itself can stand there
+// (`token: <value> = "x"`), so it is a group.
+// Another name than `string` and `str` needs a space before the `=`: a log field (`token: session="<hash>"`) has none.
+// Before any other value only `string` and `str` count, because `token: text=<hash>` looks the same.
+const UNION = /(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3}/.source;
+const LABEL = /[\w.<>[\]]{0,40}(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version|fingerprint)(?![\w.<>[\]])/.source;
+const QUOTED_TYPE = `(?:\\*|&(?:'[a-z]\\w{0,20}[ \\t]{1,4})?)?(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})\\??(?=[ \\t]{1,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
+const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0,20}=(?![=>])`;
+// The start of a text block in YAML, down to its first line. A comment can stand after the sign, and up to 10 empty
+// lines before that line. After an empty block that line is the next key.
+const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n(?:[ \t]{0,100}\r?\n){0,10}[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
+// The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
+// and not the end of an end tag after the name (`<b>token</b> x`).
+const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)`;
+const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|${TAG_END})[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
+const QUOTED = /(?:[([{][ \t]{0,20}){0,2}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})')/.source;
+// The text of a Markdown link (`[<hash>](address)`, `[<hash>][name]`) is no value, also in quotes.
+const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\][([])/.source;
+const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
+// A value goes on after a `&`, `*` or `$`, but not into the next field of a query (`&name=`), an entity of HTML (`&amp;`)
+// or a hex number in code (`flags&0x9e37`).
+const VALUE_CHAR = /(?:[\w+/!@#%^~-]|(?:&(?![\w.-]{1,40}=|[a-z]{2,31}\d{0,2};)|[*$])(?=[\w+/!@#%^~-])(?!0x[\da-f]))/.source;
+// It is no call.
+const UNQUOTED = `(${VALUE_CHAR}{12,}={0,2})(?![\\w+/!@#%^~-]|=*\\()`;
+const AFTER_DOTS = /((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)[^\s"'`<>,;|(){}[\]]{0,4500}/.source;
+
+// The parts of the pattern for a home folder. WSL has the drives of Windows under /mnt, and Windows has the files of
+// WSL under \\wsl$ or \\wsl.localhost.
+const SLASH = /[\\/]{1,4}/.source;
+const HOME_ROOT = /(?!(?<=\\)\\)(?:[\\/]{2,8}[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]{1,4}[\w.-]+)?/.source;
+const DRIVE = `(?:[A-Za-z]:|${HOME_ROOT}(?:(?:${SLASH}mnt)?${SLASH}[a-z])?)`;
+// Before a small `users`, a letter alone is most often a part of a web address (`/v/users/list`), so only `/c` counts.
+// Directly before a second home folder (`c:/users//home/<name>`) it is no find, because the name is in that one.
+const SMALL_USERS = `(?:[A-Za-z]:|${HOME_ROOT}${SLASH}(?:mnt${SLASH}[a-z]|c))${SLASH}users(?![\\\\/]{1,3}${DRIVE}${SLASH}(?:Users|home)${SLASH})`;
+
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
 // as its last character, and `stop` what ends it. `ok` tells that the value of a match is a find,
@@ -206,18 +249,37 @@ export const PATTERNS = [
   // An escaped quote opens no such text: in JSON inside JSON that text would hold the next fields too.
   // The limit at the end keeps a long line with many key names fast. Values can be lined up in a column, so many
   // spaces can stand before one.
+  // A value in the query of a link with no quotes (`token: https://x.io/a?code=<value>`) is left out: an id there
+  // (`trace_id=<hash>`) looks the same. A query field that has a key name itself is found.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})(?:[ \t]{1,20}(?=[)\]}]))?["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t]{0,100}(?:[*_\\][ \t]{0,100}){0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}(?:(?<=["'`$({])[ \t]{1,20})?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)[^\s"'`<>,;|(){}[\]]{0,4500})/gi,
+    re: new RegExp(`${KEY_NAME}${NAME_END}${SIGN}${NO_LINK}(?:${QUOTED}|${OPENING}${UNQUOTED}${AFTER_DOTS})`, "gi"),
     last: /./,
     stop: /[\s"'`<>,;|(){}[\]]/g,
-    ok: (match) => {
-      const text = match[1] ?? match[2] ?? match[3];
+    ok: ([, type = "", double, single, plain, after]) => {
+      if (looksRandom(type)) {
+        return true;
+      }
+      if (plain) {
+        // The parts between `&`, `*` and `$` are judged alone, so a value with only short parts is missed: as one, code such
+        // as `a*b*c*d` or `$ONE$TWO` would be a find. A path after a mark makes no path of the text before it.
+        // In quotes `$` is not joined, because there it starts the name of a variable in code.
+        return [plain, plain.split(/[*$]/, 1)[0], plain + after].some((text) => looksRandom(text));
+      }
+      const text = double ?? single;
       // After a string that ends at the name, only the run directly after the quote counts, as in `allowed`.
       // The marker of a home folder path stands for text that began like that.
       const code = AFTER_STRING.test(text) || text.startsWith("[removed: home folder path]");
-      return looksRandom(code ? text.trimStart().match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text) || (Boolean(match[4]) && looksRandom(text + match[4]));
+      return (
+        looksRandom(code ? text.trimStart().match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text) ||
+        // Text with only the characters of a password is no code, so its short parts are also read as one,
+        // but not when it is mostly words, or when each part is a word or a short code (`RS256&ES256`).
+        (/^[\w+!@#%^~.&*-]+$/.test(text) &&
+          text.split(/[^A-Za-z\d]+/).some((part) => part && !/^(?:(?:[A-Z]?[a-z]+|[A-Z]+)\d*[A-Za-z]?|\d+)$/.test(part)) &&
+          !isMostlyWords(text.replace(/[^A-Za-z\d]/g, "")) &&
+          looksRandom(text.replace(/[&*]/g, "!")))
+      );
     }
   },
   {
@@ -234,9 +296,15 @@ export const PATTERNS = [
     // A token of Azure DevOps has no name before the colon, and a key can be the name with no password. A number
     // and a short code can read as a name, a colon and a sign or two. The text of `echo` ends with a line break.
     ok: (match) => {
-      const text = Buffer.from(match[1], "base64").toString();
+      const bytes = Buffer.from(match[1], "base64");
+      // Old programs write the text in Latin-1. Of its signs only the letters count: with the others, words such as
+      // `textOverflow` read as a login.
+      const text = bytes.toString(isUtf8(bytes) ? "utf8" : "latin1");
+      if (!isUtf8(bytes) && !/^[ -~\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]*(?:\r?\n)?$/.test(text)) {
+        return false;
+      }
       const isLogin = /^(?:[^\p{C}:]+:(?:[^\p{L}\p{N}\p{C}]*[\p{L}\p{N}]\P{C}*|\P{C}{4,})|[^\p{C}:]{16,}:|:\P{C}{8,})(?:\r?\n)?$/u.test(text);
-      return isLogin && /\D/.test(match[1]) && Buffer.from(text).toString("base64") === match[1];
+      return isLogin && /\D/.test(match[1]) && bytes.toString("base64") === match[1];
     }
   },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+(?<rest>@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})?/g },
@@ -247,8 +315,8 @@ export const PATTERNS = [
     // A separator is doubled in JSON text, and doubled again in JSON inside JSON. So a path does
     // not start at the second of two backslashes: that is the middle of a path, as in
     // "src\\home\\Button.tsx".
-    // WSL has the drives of Windows under /mnt, and Windows has the files of WSL under \\wsl$ or \\wsl.localhost.
-    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:[\\/]{2,8}[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]{1,4}[\w.-]+)?(?:(?:[\\/]{1,4}mnt)?[\\/]{1,4}[a-z])?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
+    // A small `users` counts only after a drive: `/users/<name>` is most often a web address, as in the API of GitHub.
+    re: new RegExp(`(?<![\\w.])(?:${DRIVE}${SLASH}(?:Users|home)|${SMALL_USERS})${SLASH}[^\\\\/\\s"'\`<>:|*?()[\\]{},;]+`, "g")
   }
 ];
 
