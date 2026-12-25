@@ -199,6 +199,8 @@ export const PATTERNS = [
   },
   // The name can be the end of another one (`dbPassword`, `my-token`). A text in quotes is read whole, so a
   // space or a dot in it hides nothing. Any other value is no call, and it ends before a next field.
+  // The parts after its dots are read too (`name.<value>`), but not the name of a call. The backslash or the port
+  // after them is read with them, so that `looksRandom` sees a path (`name.<hash>\keys`, `host.<hash>:8443/app`).
   // A name inside a marker of this script is no key, and a PublicKeyToken is the public id of a .NET library.
   // An escaped quote opens no such text: in JSON inside JSON that text would hold the next fields too.
   // The limit at the end keeps a long line with many key names fast. Values can be lined up in a column, so many
@@ -206,7 +208,7 @@ export const PATTERNS = [
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t]{0,100}(?:[*_\\][ \t]{0,100}){0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}(?:(?<=["'`$({])[ \t])?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]{0,4500})/gi,
+    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})(?:[ \t]{1,20}(?=[)\]}]))?["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t]{0,100}(?:[*_\\][ \t]{0,100}){0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}(?:(?<=["'`$({])[ \t]{1,20})?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)[^\s"'`<>,;|(){}[\]]{0,4500})/gi,
     last: /./,
     stop: /[\s"'`<>,;|(){}[\]]/g,
     ok: (match) => {
@@ -214,7 +216,7 @@ export const PATTERNS = [
       // After a string that ends at the name, only the run directly after the quote counts, as in `allowed`.
       // The marker of a home folder path stands for text that began like that.
       const code = AFTER_STRING.test(text) || text.startsWith("[removed: home folder path]");
-      return looksRandom(code ? text.trimStart().match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text);
+      return looksRandom(code ? text.trimStart().match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text) || (Boolean(match[4]) && looksRandom(text + match[4]));
     }
   },
   {

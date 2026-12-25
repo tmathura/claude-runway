@@ -2679,6 +2679,9 @@ test("a value that looks random is found with marks around its name", () => {
     ["<", `${API_KEY}>${VALUE}`, `</${API_KEY}>`],
     ["{", `${API_KEY}}: ${VALUE}`],
     ["{{", `${API_KEY}}}: ${VALUE}`],
+    ["{{ ", `${TOK} }}: ${VALUE}`],
+    ["{ ", `${TOK} }=${VALUE}`],
+    ["{{\t", `${TOK}\t}} = ${VALUE}`],
     ['\\"', `${TOK}\\": \\"${VALUE}\\`, '"'] // JSON inside JSON
   ]);
 });
@@ -2690,7 +2693,13 @@ test("a value that looks random is found with a sign or a brace before it", () =
     ["", `${API_KEY}=(${VALUE}`, ")"],
     ["", `${API_KEY}={${VALUE}`, "}"],
     ["", `${API_KEY}={{${VALUE}`, "}}"],
-    ["", `${API_KEY}={{ ${VALUE}`, " }}"]
+    ["", `${API_KEY}={{ ${VALUE}`, " }}"],
+    ["", `${TOK}={{  ${VALUE}`, " }}"],
+    ["", `${TOK}={{\t\t${VALUE}`, " }}"],
+    ["", `${TOK}={  ${VALUE}`, " }"],
+    ["", `${TOK}=(  ${VALUE}`, " )"],
+    ["", `${TOK}=\${{  ${VALUE}`, " }}"],
+    ["{{ ", `${TOK} }}: {{${" ".repeat(20)}${VALUE}`, " }}"]
   ]);
 });
 
@@ -2716,7 +2725,22 @@ test("a value after a wide key name is replaced to its end, and no further", () 
     ["", `${TOK}="prefix ${VALUE}"`, " x"],
     ["", `${TOK}="short.${VALUE}"`, " x"],
     ["", `${TOK}: 'a \\' ${VALUE}'`, " x"],
-    ["", `${TOK}="${VALUE}`, " cut"]
+    ["", `${TOK}="${VALUE}`, " cut"],
+    // The random part is not the first one.
+    ["", `${TOK}=abcdefghijkl.${VALUE}`, " after"],
+    ["", `${TOK}=abcdefghijkl.mnop.${VALUE}`, " after"],
+    ["", `${TOK}: authentication.${VALUE}.getToken2`, "(user)"],
+    // The text after the value makes no path or name of it.
+    ["", `${TOK}: ${VALUE.slice(0, 12)}${["Tok", "en"].join("")}:abcdefghijkl`, " after"],
+    ["", `${TOK}: ${VALUE.slice(0, 12)}${["Api", "Key"].join("")}:abcdefghijkl`, " after"],
+    ["", `${TOK}=${ID}\\part`, " after"],
+    ["", `${TOK}=${COMMIT}:/run/x`, " after"],
+    ["", `${TOK}: ${COMMIT}\\nhttps://github.com/acme/app`, " after"],
+    ["docker run -e ", `${TOK.toUpperCase()}=${COMMIT}\\n/app/start.sh`, " after"],
+    ["", `${["private", "Key"].join("")}: ${ID}\\nsrc/a.js`, " after"],
+    ["", `${TOK}=${COMMIT}.example.com/x`, " after"],
+    ["", `${TOK}=abcdefghijkl.${COMMIT}\\nnext`, " after"],
+    ["", `${TOK}=abcdefghijkl.${COMMIT}:rest`, " after"]
   ]);
 });
 
@@ -2847,6 +2871,13 @@ test("names in code, templates and prose after a wide key name are no find", () 
     `${TOK}: history-2026-11-15-notes`,
     `${TOK}=path/to/cache-v2/Files`,
     `${TOK} = response2Data.accessTokenV2.value`,
+    `${TOK} = Response2Data.value`,
+    `${TOK} = configuration.oauth2Settings.base64Key;`,
+    `${TOK}: configuration.x509Certs[0].Utf8Name`,
+    `${TOK} = authenticationClient.getToken2(user)`,
+    `${TOK} = authenticationClient.${VALUE}(user)`, // the name of a call
+    `{{ ${TOK} }}: {{  value }}`,
+    `{{ ${TOK} }} = {{ pageState2Fallback }}`,
     `${AUTH} ${TOK} OAuth2AccessToken`,
     `${AUTH} ${TOK} ${VALUE}`, // no separator after the header name
     `${AUTH}: ${TOK} YOUR_ACCESS_TOKEN`,
@@ -2962,6 +2993,21 @@ test("paths, names, samples and dates after a wide key name are no find", () => 
     `${["private", "key"].join("_")}: "C:\\ProgramData\\keys\\${COMMIT.slice(0, 12)}.pem"`,
     `${["private", "key"].join("_")}: "C:\\\\ProgramData\\\\keys\\\\${ID}.pem"`,
     `${TOK}: ghcr.io/acme/app@sha256:${COMMIT}`,
+    `${TOK}: my-registry-host.example.com/acme/app@sha256:${COMMIT}`,
+    `${TOK}=my-service-host.eu-west-1.example.com:8443`,
+    // A hash or a UUID after a dot, in a path that goes on after it.
+    `${["private", "key"].join("_")}: certificates.${["3f9a1c", "0b7e5d"].join("")}\\keys\\a.pem`,
+    `${["private", "key"].join("_")}: CompanyProduct.${ID}\\keys\\a.pem`,
+    `${["private", "key"].join("_")}: CompanyProduct.${ID}\\Nginx\\a.pem`,
+    `${TOK}: my-registry-host.${COMMIT}:8443/acme/app`,
+    // A query or a next field after a value that is no secret.
+    `${TOK}: /api/v1/events?trace_id=${COMMIT}`,
+    `${TOK}: acme/callback?key=${COMMIT}`,
+    `${TOK}=YOUR_ACCESS_TOKEN&client_id=${ID}`,
+    `${TOK}=YOUR_ACCESS_TOKEN&user_id=${ID}&x=1`,
+    `${TOK.toUpperCase()}=changeme-please\\nIMAGE_ID=${COMMIT}`,
+    `${TOK}: YOUR_TOKEN_HERE\\n${COMMIT} fix`,
+    `${["private", "key"].join("_")}=certificates.d/Dev1/Key.pem`,
     `"${TOK}": "https%3A%2F%2Fgithub.com%2Facme%2Fapp%2Fblob%2F${COMMIT}"`,
     // Also with a letter or a digit next to it.
     `${TOK}: "https://x.io/a/v${COMMIT}"`,
@@ -3082,23 +3128,27 @@ test("a long line is checked in little time", () => {
   const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
   lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
   const header = `${AUTH}: `;
-  lines.push(...[TOK, `${TOK}={`, `${TOK}="${VALUE} `, `${AUTH}<`, `${AUTH}|`, `${header}<a>`, header + BASIC].map(long));
+  lines.push(...[`${TOK}={`, `${TOK}="${VALUE} `, `${AUTH}<`, `${AUTH}|`, `${header}<a>`, header + BASIC].map(long));
   lines.push(...[`${TOK}=${VALUE} `, `${TOK}="${VALUE}" `, `${TOK}=${VALUE}:`, `${header}${BEARER}${VALUE} `].map(long)); // finds
   lines.push(...[`${TOK}=pageState2Fallback:`, `${TOK}="page state ${TOK}:' `, `${header}${BASIC}dXNlcg== `].map(long)); // failed values
   lines.push(...[`[removed: GitHub ${TOK}]: `, `${TOK}: 1234-`, `${TOK}=" `].map(long));
   // Shorter, because the email pattern is slow on these.
-  lines.push(...["a-", "A1-"].map((part) => `${TOK}=${long(part).slice(0, 10_000)}`));
+  lines.push(...[["", TOK], [`${TOK}=`, "a-"], [`${TOK}=`, "A1-"], [header + BEARER, "_"]].map(([start, part]) => start + long(part).slice(0, 10_000)));
   lines.push(...["/mnt/c/", "/mnt", "\\\\wsl$\\", "\\\\wsl$\\a\\"].map(long));
   lines.push(...[header + BEARER.trim() + "<", `${header}${BEARER}<a>`, `${header}${BASIC}** `].map(long));
   lines.push(`${TOK}=aaaaaaaaaaaa:`.repeat(16_000));
   lines.push(...[`${TOK}: Xk9/`, `${TOK}="[removed: email address] `, `${AUTH}</td> `, `${AUTH}> |`].map(long));
   lines.push(...[`${AUTH}_|`, `${header}${BEARER}|_`, `${header}${BASIC}<b>|`, `${TOK}="a?b=`, `${TOK}="\\n`].map(long));
-  lines.push(header + BEARER + long("|"), header + BEARER + long("_"));
+  lines.push(header + BEARER + long("|"));
   lines.push(...[`${header}${BEARER}<`, `${header}${BASIC}&nbsp;`, `${AUTH}&#160;`, `${TOK}="\\n.a`].map(long), header + BEARER + long("&nbsp;"), header + BEARER + long("<"));
   const gap = " ".repeat(100);
   lines.push(...[" ", "\t", " \t", "* ", `*${gap}`].flatMap((part) => [`${TOK}:${long(part)}`, `${TOK}${long(part)}:`]));
   lines.push(...[`${TOK}:${gap}`, `${TOK}${gap}=${gap}`, `${TOK}:${`*${gap}`.repeat(6)}`, `${TOK}="a|`].map(long));
   lines.push(...[`${TOK}="/${"\\na=".repeat(700)}" `, `${TOK}="/${"\\n".repeat(1_400)}" `].map(long));
+  // Spaces inside the marks, and a value of many parts.
+  lines.push(...[" ", "\t"].flatMap((part) => [`${TOK}${long(part)}}:`, `${TOK}={${long(part)}`]));
+  lines.push(...[`${TOK}${gap}}}:`, `${TOK}={{${gap}`, `${TOK} }}={{ `, `${TOK}=aaaaaaaaaaaa.`, `${TOK}=aaaaaaaaaaaa/`, `${TOK}=aaaaaaaaaaaa?`].map(long));
+  lines.push(`${TOK}:${"a!".repeat(50_000)}.(`, `${TOK}:aaaaaaaaaaaa${long(".a!")}(`, ...[`${TOK}=${"a".repeat(4_400)}.b(`].map(long));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");
