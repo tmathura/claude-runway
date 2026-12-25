@@ -40,9 +40,9 @@ The loop ends when one of these is true. Test them in this order:
 3. No confirmed finding of the round changes a requirement or a contract ("No requirement or
    contract change", below). In `workflow-manual`, the owner must also choose to end the loop.
 
-No loop ends while a finding with a `not applied:` line ("Checking review findings" in
-`REFERENCE.md`) is still open, also when no reviewer named it again or no reviewer is ready any
-more.
+No loop ends after a round with a `verdict unknown` ("The record", below). No loop ends while a finding with a
+`not applied:` line ("Checking review findings" in `REFERENCE.md`) is still open, also when no reviewer named it again
+or no reviewer is ready any more.
 
 Until then, keep going without asking. Ask only the questions of "No requirement or contract change" (below), the
 question for an unclear finding or for one that changes the scope ("Checking review findings" in `REFERENCE.md`), or,
@@ -205,9 +205,9 @@ When that output is lost, for example after a summary, read the job. Run these f
   ```
 
   Then:
-  - an `Address review round` commit: review only the commits since the last round, `<sha>^..HEAD`
-    (`<sha>^` is the head that the round reviewed). When the body has a `head moved:` line, or a
-    `reviewed head:` that is not `<sha>^`, review the whole branch, `origin/main...HEAD`;
+  - an `Address review round` commit: review only the commits since the last round, `<sha>^..HEAD` (`<sha>^` is the
+    head that the round reviewed). When the body has a `head moved:` or a `not applied:` line, a verdict that is
+    `verdict unknown`, or a `reviewed head:` that is not `<sha>^`, review the whole branch, `origin/main...HEAD`;
   - a merge commit, or nothing (the first round): review the whole branch, `origin/main...HEAD`.
 
 The round waits for all of them. For the end rule above, `code-review` with the docs check counts as one more reviewer. It says
@@ -218,14 +218,35 @@ skip only their part of the round. The PR names each of them as not available.
 
 `code-review` keeps no record between rounds, so the round keeps its own:
 
-- **The record.** The `[#<n>] Address review round <k>` commit body gives each rejected finding
-  as an entry, `rejected: <reviewer>: <finding>: <reason>`, with a blank line after it. `<reviewer>` is
-  the record name ("Reviewers" in `REFERENCE.md`), `code-review` or `docs check`. A repeat
-  that is rejected again for the same reason gets no new entry. The lines `not applied:`,
-  `head moved:`, `reviewed head:` and `loop ended:` go in the same body, each with a blank line
-  before it. Every round commit has `reviewed head:`. A round that fixes nothing but has a new entry
-  or one of the other three lines still commits: pass `--allow-empty` to `workflow-commit`. A round
-  that fixes nothing and has none of them makes no commit.
+- **The record.** Every round makes a `[#<n>] Address review round <k>` commit, also a round with no finding or no
+  fix: then pass `--allow-empty` to `workflow-commit`. A stop in the middle of a round, by the owner's answer or
+  because the ticket is Not done (`workflow-auto`), first writes the record of that round. Its fixes stay in the
+  working tree. The body has this form. Its first line gives the verdict of every reviewer that ran, and after it
+  comes one line for each finding:
+
+  ```text
+  Code review round 2 (2026-12-25, head 1a2b3c4): <reviewer A> needs-attention, 3 findings; <reviewer B> approve; code-review approve; docs check approve
+
+  fixed: <reviewer A>: <finding>
+  rejected: <reviewer A>: <finding>: rare case: <reason>
+  repeat: <reviewer A>: <finding>: same reason as round 1
+
+  reviewed head: <full sha>
+  ```
+
+  - The names are the record names ("Reviewers" in `REFERENCE.md`), `code-review` and `docs check`. When more than
+    one reviewer has the same finding, name them all: `fixed: <reviewer A>, code-review: <finding>`.
+  - A verdict that cannot be read is `verdict unknown`, never `approve`.
+  - A `rejected:` line has one class: `wrong` (it is not true), `out of scope`, `by design`, `rare case`,
+    `wording only` or `other`.
+  - `not applied: <reviewer>: <finding>: <why>` is the fourth kind ("Checking review findings" in `REFERENCE.md`).
+    A finding that is still open when the loop stops gets this line too. After a round with such a line or with a
+    `verdict unknown`, the next round reviews the whole branch.
+  - An entry starts at the start of its line, with no list mark, and can go on over more lines. It ends at a blank
+    line or at the next entry.
+  - The lines `head moved:`, `reviewed head:` and `loop ended:` go below the entries, each with a blank line
+    before it. Every round commit has `reviewed head:`. The last round has `loop ended: <reason>` for each end
+    condition, not only for the third one: `every reviewer approves`, or `only repeats of rejected findings`.
 - **The round number** is the number of round commits on the branch plus one:
 
   ```bash
@@ -239,8 +260,9 @@ skip only their part of the round. The PR names each of them as not available.
   node .claude/skills/workflow-common/collect-rejected.mjs <n>
   ```
 
-  The collector exits 1 and names the commit and the line when an entry is in another form; handle
-  it as a step skill that fails. Commits are never amended, so the owner decides how to repair the record.
+  It reads the old form too (`rejected: <reviewer>: <finding>: <reason>`). Exit 3 is no failure: it printed the whole
+  list, and names on stderr the commit and the line of each entry in another form. Go on, and report these entries
+  (`workflow-auto`: under "To verify"). Any other exit code but 0 is a step skill that fails.
 
   Give `code-review` the range, then this text and the whole list:
   `Earlier review rounds rejected these findings, with these reasons. Do not raise them again in
@@ -249,5 +271,4 @@ skip only their part of the round. The PR names each of them as not available.
 - **A range with nothing to review.** On `<sha>^..HEAD`, skip `code-review` and the docs check when
   `git log --first-parent --format=%h <sha>^..HEAD -- ':(top)' ':(top,exclude)<page>'` succeeds and prints
   nothing (without the last argument when no page is skipped). The two then count as `approve`. Record `code-review: skipped, every commit exempt` and `docs check: skipped, every commit exempt`
-  in the round commit when the round makes one, and in the PR body's **Review rounds** when it is the last
-  round. These lines alone make no round commit.
+  in the round commit, and in the PR body's **Review rounds** when it is the last round.

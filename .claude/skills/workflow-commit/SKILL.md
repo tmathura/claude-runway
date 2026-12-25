@@ -17,9 +17,9 @@ A case not covered here: stop and ask.
 
 `--allow-empty` as the first word, before the description, marks a review round commit with no
 change (`REVIEW-LOOP.md` "Code review round"), or the commit that starts a missing CodeQL scan ("A missing
-CodeQL scan" in `REFERENCE.md`). Then `git status --porcelain` must print nothing: if
-any file is staged, changed or new, stop and report it. Skip step 3, and commit with
-`--allow-empty` in step 6.
+CodeQL scan" in `REFERENCE.md`). Then nothing may be staged: if a file is, stop and
+report it. Another changed or new file does not stop the commit: list it in the report, because check 4 of
+`workflow-pr` looks at it before the push. Skip step 3, and commit with `--allow-empty` in step 6.
 
 ## Steps
 
@@ -56,7 +56,8 @@ any file is staged, changed or new, stop and report it. Skip step 3, and commit 
 4. **Write the message.**
    - Subject: `[#<n>] <Imperative description>` (see "Naming" in REFERENCE.md). If no description was
      passed, write one from the staged diff.
-   - Body: the text after `--`, wrapped at 72 characters. It is optional.
+   - Body: the text after `--`, wrapped at 72 characters. It is optional. Do not wrap the lines
+     of a round record ("The record" in `REVIEW-LOOP.md`).
    - Trailer: from "Naming" in REFERENCE.md.
 5. **Ask only if you wrote the description yourself.** Show the message and ask: **Commit
    (Recommended)** / **Edit the subject** / **Stop**. A description that was passed in needs no

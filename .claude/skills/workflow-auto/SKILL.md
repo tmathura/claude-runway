@@ -65,7 +65,8 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 1. **Not done:** for each ticket, the number, title and link; where it stopped, with its branch,
    worktree and PR; why, in one or two sentences; the decision the owner must make, the options and
    the recommendation; and the ticket it waits for.
-2. **To verify:** each choice the run made for the owner, with the ticket and the reason; and the
+2. **To verify:** each choice the run made for the owner, with the ticket and the reason; each record entry in
+   another form that the collector names (exit 3, "Code review round" in `REVIEW-LOOP.md`); and the
    findings, applied and rejected, of each round that ended a loop because no finding changed a
    requirement or a contract.
 3. **For you:**
@@ -199,7 +200,8 @@ as before, and the same stop holds it again.
 
 For the ticket this run was working on:
 
-1. Leave its branch and worktree as they are.
+1. When it stopped in the middle of a review round, write the record of that round ("The record" in
+   `REVIEW-LOOP.md`, or the PR body in the PR review loop). Then leave its branch and worktree as they are.
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
