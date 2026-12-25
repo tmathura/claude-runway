@@ -3063,6 +3063,7 @@ const KEY = ["private", "key"].join("_");
 
 test("a random value with a mark in it is found, and a next field, an entity and code are not", () => {
   const [one, two] = [["Xk9m", "Q2"].join(""), ["vL7pR4", "tW8zB3nJ"].join("")];
+  const letters = ["xKqvTz", "RbWnPdLmSg42"].join("");
   assertReplaced(KEY_KIND, [
     ...["&", "*", "$"].flatMap((mark) => [
       ["", `${TOK}=${one}${mark}${two}`, " after"],
@@ -3071,6 +3072,11 @@ test("a random value with a mark in it is found, and a next field, an entity and
     ]),
     ["", `${TOK}=${VALUE}&trace_id=${COMMIT}`, " after"],
     ["", `${TOK}=${VALUE}&amp`, ";x=1"],
+    // Only after a `&` can a next field or an entity stand.
+    ...["*", "$"].flatMap((mark) => [
+      ["", `${TOK}=a${mark}${letters}`, "; x"],
+      ["", `${TOK}: ${one}${mark}${two}=`, " after"]
+    ]),
     // The path after the mark makes no path of the value.
     ...["*", "$"].map((mark) => ["", `${TOK}=${COMMIT}${mark}a/b`, " after"]),
     // In quotes, the short parts are also read as one.
@@ -3132,7 +3138,9 @@ test("a random value is found after the signs of code and in a YAML text block",
     ...["|", ">", "|-", ">+", "|2", "|2-", ">-2", "| "].map((sign) => ["", `${TOK}: ${sign}\n  ${VALUE}`, "\nnext: x"]),
     ["", `${TOK}: |\r\n\t${VALUE}`, "\r\nnext: x"],
     ...["\n", "\r\n"].map((end) => ["", `${TOK}: |- # note${end}  ${VALUE}`, `${end}next: x`]),
-    ["", `${TOK}: |\n  ${VALUE}:x`, "\nnext: x"]
+    ["", `${TOK}: |\n  ${VALUE}:x`, "\nnext: x"],
+    // Empty lines before the first line.
+    ...["\n", "\r\n", "  \n", "\t\r\n", "\n".repeat(10)].map((lines) => ["", `${PASS}: |\n${lines}  ${VALUE}`, "\nnext: x"])
   ]);
   NONE([
     `${TOK} := getToken2FromStore(x)`,
@@ -3166,6 +3174,7 @@ test("a random value is found after the signs of code and in a YAML text block",
     `${TOK}: |\n  ${COMMIT}: x`, // the next key
     `${TOK}: |\n  ${COMMIT} : x`,
     `${TOK}: >-\n    ${COMMIT}:\n      x: 1`,
+    ...["\n", "  \n", "\r\n"].flatMap((line) => [`next: ${VALUE}`, `${COMMIT}: x`, `  next: ${VALUE}`, `  ${COMMIT}: x`].map((next) => `${PASS}: |\n${line}${next}`)),
     `| ${TOK}: |\n| ${COMMIT} |`
   ]);
 });
@@ -3233,9 +3242,15 @@ test("a home folder path with a small users is found after a drive only", () => 
   ]);
   // A folder with a capital or `home` counts after each letter.
   assertReplaced("home folder path", ["Users", "home"].map((folder) => ["in ", ["/d", folder, "janedoe"].join("/"), "/work"]));
+  // Before a second home folder, a small `users` starts no find.
+  const homes = [["", "home", "janedoe"], ["", "Users", "janedoe"], ["", "mnt", "c", "Users", "janedoe"], ["C:", "Users", "janedoe"]];
+  assertReplaced("home folder path", homes.map((home) => [["c:", "users", ""].join("/"), home.join("/"), "/work"]));
+  // With one slash between them, `home` is the name.
+  assertReplaced("home folder path", [["in ", ["c:", "users", "home"].join("/"), "/work"]]);
   NONE([
     ...["/", "path:/", "GET:/", "GET /", "/api/", "/api/c/", "https://x.io/", "https://x.io/c1/", "https://x.io/c/"].map((start) => start + users),
     ["c:", "users", "runner"].join("/"),
+    ["c:", "users", "", "home", "<name>"].join("/"),
     // One letter is a drive in Git Bash, but most often a part of a web address.
     ...["curl /a/", "${base}/v/", "(/v/"].map((start) => start + users)
   ]);
@@ -3357,6 +3372,7 @@ test("a long text that repeats one short part is checked in a second", () => {
   parts.push(...["a&", "a*", "a$", "aaaaaaaaaaaa&a", `${VALUE}&${TOK}=`, "[", "(\"", `[${VALUE}`].map((part) => `${TOK}=${part}`));
   parts.push(...[" ", " *", " )", "</b> ", "</", ": a|", ": a.b<c>[] ", ": |\n ", ": |\n a:", ":=", "=>"].map((part) => TOK + part));
   parts.push(...[": Array<", ": a<a<string|", ": string|a", "?: text[", " >", ": [\"a", ": ([a ", ": |\n a "].map((part) => TOK + part));
+  parts.push(...[": |\n\n", ": |\n \n"].map((part) => TOK + part), "c:/users//");
   parts.push(...[": |- #", ": |- # a\n ", ": a = \"", ": a|a = ", ": a = ((", ": str|a = a", ": [a][", " >>"].map((part) => TOK + part));
   parts.push(...[`: ${"id".repeat(20)}`, ": &'a a = \"", ": &'a ", ": *a? = (("].map((part) => TOK + part));
   parts.push(`<${TOK} >`, `</${TOK}>`, `<a-${TOK} > `, "/c/users/", "RS256&");

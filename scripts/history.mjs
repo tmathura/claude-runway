@@ -144,9 +144,9 @@ const UNION = /(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3}/.source;
 const LABEL = /[\w.<>[\]]{0,40}(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version|fingerprint)(?![\w.<>[\]])/.source;
 const QUOTED_TYPE = `(?:\\*|&(?:'[a-z]\\w{0,20}[ \\t]{1,4})?)?(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})\\??(?=[ \\t]{1,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
 const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0,20}=(?![=>])`;
-// The start of a text block in YAML, down to its first line. A comment can stand after the sign. After an empty block
-// that line is the next key.
-const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
+// The start of a text block in YAML, down to its first line. A comment can stand after the sign, and up to 10 empty
+// lines before that line. After an empty block that line is the next key.
+const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n(?:[ \t]{0,100}\r?\n){0,10}[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
 // The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
 // and not the end of an end tag after the name (`<b>token</b> x`).
 const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)`;
@@ -157,7 +157,7 @@ const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\][([])/.source;
 const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
 // A value goes on after a `&`, `*` or `$`, but not into the next field of a query (`&name=`), an entity of HTML (`&amp;`)
 // or a hex number in code (`flags&0x9e37`).
-const VALUE_CHAR = /(?:[\w+/!@#%^~-]|[&*$](?=[\w+/!@#%^~-])(?!0x[\da-f]|[\w.-]{1,40}=|[a-z]{2,31}\d{0,2};))/.source;
+const VALUE_CHAR = /(?:[\w+/!@#%^~-]|(?:&(?![\w.-]{1,40}=|[a-z]{2,31}\d{0,2};)|[*$])(?=[\w+/!@#%^~-])(?!0x[\da-f]))/.source;
 // It is no call.
 const UNQUOTED = `(${VALUE_CHAR}{12,}={0,2})(?![\\w+/!@#%^~-]|=*\\()`;
 const AFTER_DOTS = /((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){}[\]]|:\d{1,5}\/)?)[^\s"'`<>,;|(){}[\]]{0,4500}/.source;
@@ -168,7 +168,8 @@ const SLASH = /[\\/]{1,4}/.source;
 const HOME_ROOT = /(?!(?<=\\)\\)(?:[\\/]{2,8}[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]{1,4}[\w.-]+)?/.source;
 const DRIVE = `(?:[A-Za-z]:|${HOME_ROOT}(?:(?:${SLASH}mnt)?${SLASH}[a-z])?)`;
 // Before a small `users`, a letter alone is most often a part of a web address (`/v/users/list`), so only `/c` counts.
-const SMALL_USERS = `(?:[A-Za-z]:|${HOME_ROOT}${SLASH}(?:mnt${SLASH}[a-z]|c))${SLASH}users`;
+// Directly before a second home folder (`c:/users//home/<name>`) it is no find, because the name is in that one.
+const SMALL_USERS = `(?:[A-Za-z]:|${HOME_ROOT}${SLASH}(?:mnt${SLASH}[a-z]|c))${SLASH}users(?![\\\\/]{1,3}${DRIVE}${SLASH}(?:Users|home)${SLASH})`;
 
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
