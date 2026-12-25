@@ -13,7 +13,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
 - [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
-- [#74 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-074.md) (`enhancement`)
 - [#75 Catch up with the remote branch when a ticket is resumed](github/2026/12/issue-075.md) (`enhancement`)
 - [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](github/2026/12/issue-076.md) (`enhancement`)
 - [#78 Record the reviewer and the outcome of every review finding](github/2026/12/issue-078.md) (`enhancement`)
