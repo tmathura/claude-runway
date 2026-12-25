@@ -471,6 +471,23 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
   }
 });
 
+test("a release is created only after its tag is on the merge commit", () => {
+  const publishing = flat(read(path.join(COMMON, "RELEASE.md")).split("\n## Publishing\n")[1]);
+  const docs = flat(read(path.join(ROOT, "docs/development.md")).split("\n## Release\n")[1].split("\n## ")[0]);
+  const push = 'push --no-follow-tags origin "<merge commit>:refs/tags/vX.Y.Z"';
+  for (const [name, text] of [["RELEASE.md", publishing], ["docs/development.md", docs]]) {
+    let from = 0;
+    for (const step of ["the tag check", push, "do the tag check again", "gh release create vX.Y.Z --verify-tag --target <merge commit>"]) {
+      from = text.indexOf(step, from);
+      assert.notEqual(from, -1, `${name}: missing or in the wrong order: ${step}`);
+    }
+    assert.doesNotMatch(text, /push[^`]* (?:--force|-f)\b/, name);
+  }
+  assert.ok(publishing.includes("When the push fails, do not push again and do not publish. The release waits for the owner."));
+  assert.ok(publishing.includes("a tag push that fails, a tag check that does not allow publishing"), "Waits");
+  assert.ok(flat(read(path.join(SKILLS, "workflow-auto/SKILL.md"))).includes('the release list, the tag check, the tag push, or "After publishing"'), "workflow-auto");
+});
+
 test("workflow-pr has no path that commits", () => {
   assert.doesNotMatch(read(path.join(SKILLS, "workflow-pr/SKILL.md")), /workflow-commit|git commit/);
 });

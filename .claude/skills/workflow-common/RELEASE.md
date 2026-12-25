@@ -162,17 +162,29 @@ again. Do it in every mode: after any preview and any answer of the owner, also 
 asked (`workflow-auto` with `--ask-band` alone), and when the owner publishes by hand. Time can pass
 between the run and the publish, and a tag that exists already wins over `--target`.
 
-- No tag, or a tag on the merge commit: run the command.
+- A tag on the merge commit: run the command.
+- No tag: push it first, never with force. Git then refuses the push when somebody has made the tag on
+  another commit in the meantime, and moves no tag:
+
+  ```bash
+  git -C "$MAIN" push --no-follow-tags origin "<merge commit>:refs/tags/vX.Y.Z"
+  ```
+
+  When the push fails, do not push again and do not publish. The release waits for the owner. When it
+  worked, do the tag check again, and run the command only when the tag is on the merge commit.
 - A failed check: do not publish. The release waits for the owner.
 - A tag that is not on the merge commit: do not publish, never move the tag. The release waits
   for the owner.
 
-An owner who publishes by hand also does the tag check just before the command. When that check
-fails or finds a tag on another commit, the owner does not publish.
+An owner who publishes by hand also does the tag check and the push just before the command. When one of them
+fails, or the check finds a tag on another commit, the owner does not publish.
+
+`--verify-tag` stops the command when the tag is gone. It does not check the commit of the tag: the tag check
+does.
 
 ```bash
 # Publish; GitHub puts the summary above the generated notes (add --latest=false when the release list asks for it):
-gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-summary-X.Y.Z.md" --generate-notes
+gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file "<scratchpad>/release-summary-X.Y.Z.md" --generate-notes
 ```
 
 **After publishing.** After `gh release create`, whether it worked or failed, read the releases
@@ -187,10 +199,10 @@ merge commit), it waits for the owner, with what you found. A resumed record ("R
 `RELEASE-RECORD.md`) uses the same checks.
 
 **Waits.** Each wait in "Publishing" (a find in the summary file or the notes preview, a preview that fails
-twice or is empty, the release list that fails twice, the tag check that does not allow publishing, and "After
-publishing" that does not show the release published): the session that does this release run sets the result
-of its own record to `waits`, with what it found. Only the record of its run, which names this PR and this
-merge commit, and only when its result is not set yet or is `ready` (never over `failed` or `published`).
-Nobody else sets `waits` here.
+twice or is empty, the release list that fails twice, a tag push that fails, a tag check that does not
+allow publishing, and "After publishing" that does not show the release published): the session that does this
+release run sets the result of its own record to `waits`, with what it found. Only the record of its run,
+which names this PR and this merge commit, and only when its result is not set yet or is `ready` (never over
+`failed` or `published`). Nobody else sets `waits` here.
 
 Known issues go in tickets and the README, not in the release notes.
