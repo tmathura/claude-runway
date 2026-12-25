@@ -14,7 +14,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #50: Resume a history export after a summary of the conversation](issue-050.md), closed
 - [Issue #53: Check every red CI run on main once and make at most one fix ticket](issue-053.md), open
 - [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), open
-- [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), open
+- [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), closed
 - [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), closed
 - [Issue #61: End a review loop when no finding changes a requirement or a contract](issue-061.md), closed
 - [Issue #62: Print short test output in the ticket workflow](issue-062.md), closed
@@ -87,3 +87,4 @@ Built by `npm run history`. Do not edit.
 - [PR #136: [#48] Push the release tag before the release is created](pull-136.md), merged
 - [PR #138: [#49] Read every release with the tag, drafts too](pull-138.md), merged
 - [PR #140: [#14] Keep a feature.json file that is inside a bug folder](pull-140.md), merged
+- [PR #143: [#59] Count a CodeRabbit review that is carried forward](pull-143.md), merged

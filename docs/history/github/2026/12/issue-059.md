@@ -2,14 +2,14 @@
 kind: "issue"
 number: 59
 title: "Count a CodeRabbit review that is carried forward in the review poll"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-22T10:04:22Z"
-closed_at: null
+closed_at: "2026-12-25T12:56:48Z"
 url: "https://github.com/tmathura/claude-runway/issues/59"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #59: Count a CodeRabbit review that is carried forward in the review poll
@@ -48,3 +48,14 @@ to that head.
 - [ ] A test covers a carried-forward check run on the head: the poll ends with exit 0.
 - [ ] A test covers that a paused or rate-limited run still does not count.
 - [ ] `npm test` passes.
+
+
+## Plan comparison
+
+Blind plans by Codex and Copilot CLI, before they saw Claude's plan.
+
+- **Agree:** the root cause; one more text in the pattern of the check run, with all other conditions as they are; tests for the new text and for a paused or limited run with it.
+- **Differ:** Codex and Copilot CLI also name the case in `REFERENCE.md`, as the issue says. #67 moved the clean results of CodeRabbit to `reviewers/coderabbit.md`, and `REFERENCE.md` lists none of them now. So the text goes only into that file.
+- **Taken from them:** nothing new; the plans are the same in the main points.
+
+Plan review: 1 round, Codex approve, Copilot CLI approve; exit: every reviewer says approve
