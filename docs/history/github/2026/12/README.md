@@ -54,6 +54,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #122: Find the forms of secrets that the sensitive-text check still misses](issue-122.md), closed
 - [Issue #123: Make the sensitive-text check fast on long repeated texts](issue-123.md), open
 - [Issue #127: Find the forms of secrets that #122 left out of the sensitive-text check](issue-127.md), open
+- [Issue #141: Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](issue-141.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -85,3 +86,4 @@ Built by `npm run history`. Do not edit.
 - [PR #134: [#72] Check every text before it becomes public or permanent](pull-134.md), merged
 - [PR #136: [#48] Push the release tag before the release is created](pull-136.md), merged
 - [PR #138: [#49] Read every release with the tag, drafts too](pull-138.md), merged
+- [PR #140: [#14] Keep a feature.json file that is inside a bug folder](pull-140.md), merged

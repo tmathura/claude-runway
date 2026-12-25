@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T12:16:51Z
+- Newest event in the raw copies: 2026-12-25T12:34:47Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,16 +10,15 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-25: [#14 Keep a feature.json file that is inside a bug folder](2026/12/ticket-014.md), merged, not a release
 - 2026-12-25: [#49 Read every release with the tag in Setup and at the start of a run, drafts too](2026/12/ticket-049.md), merged, not a release
 - 2026-12-25: [#48 Create the release so that a tag on another commit cannot win](2026/12/ticket-048.md), merged, not a release
 - 2026-12-25: [#72 Check every text before it becomes public or permanent](2026/12/ticket-072.md), merged, not a release
 - 2026-12-25: [#73 Stop workflow-pr from committing changes that no review round saw](2026/12/ticket-073.md), merged, not a release
-- 2026-12-25: [#60 Open a new PR when the only PR of the branch is closed](2026/12/ticket-060.md), merged, not a release
 
 ## Open issues (32)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
-- [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
 - [#16 Show the newest saved limits reading in every open session](github/2026/11/issue-016.md) (`enhancement`, `question`): waits for the owner
 - [#17 Show the recent pace of the 5-hour limit in the band](github/2026/11/issue-017.md) (`enhancement`)
 - [#18 Burn the 5-hour share into its new value after a prompt](github/2026/11/issue-018.md) (`enhancement`)
@@ -33,6 +32,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#75 Catch up with the remote branch when a ticket is resumed](github/2026/12/issue-075.md) (`enhancement`)
 - [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](github/2026/12/issue-076.md) (`enhancement`)
 - [#77 Report a dropped Copilot re-request, and keep polling through a short gh outage](github/2026/12/issue-077.md) (`bug`)
+- [#78 Record the reviewer and the outcome of every review finding](github/2026/12/issue-078.md) (`enhancement`)
 - and 17 more: [the full list](open.md)
 
 ## Open PRs (3)
