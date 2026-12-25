@@ -29,7 +29,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #71: Close the gaps in what the history export reads and checks](issue-071.md), closed
 - [Issue #72: Check every text before it becomes public or permanent](issue-072.md), closed
 - [Issue #73: Stop workflow-pr from committing changes that no review round saw](issue-073.md), closed
-- [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), open
+- [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), closed
 - [Issue #75: Catch up with the remote branch when a ticket is resumed](issue-075.md), open
 - [Issue #76: Limit the CI wait before a merge, and rerun an unrelated failed job once](issue-076.md), open
 - [Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage](issue-077.md), closed
@@ -91,3 +91,4 @@ Built by `npm run history`. Do not edit.
 - [PR #145: [#77] Report a dropped Copilot re-request and outlast a gh outage](pull-145.md), merged
 - [PR #147: [#123] Make the sensitive-text check fast on long repeated texts](pull-147.md), merged
 - [PR #149: [#127] Find more written forms of a secret in the sensitive-text check](pull-149.md), merged
+- [PR #151: [#74] Resume a merged ticket, and stop on a closed issue](pull-151.md), merged

@@ -2,14 +2,14 @@
 kind: "issue"
 number: 74
 title: "Resume a ticket whose PR has merged, and stop on a closed issue"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:15Z"
-closed_at: null
+closed_at: "2026-12-25T18:01:01Z"
 url: "https://github.com/tmathura/claude-runway/issues/74"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue
@@ -52,3 +52,20 @@ A closed issue with no merged PR stops the run, and nothing is changed. A ticket
 - [ ] A merged PR with an open issue asks.
 - [ ] After a merge, the issue is closed or gets closed with a comment.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Blind plans by Codex and Copilot CLI, before they saw Claude's plan.
+
+- **Agree:** one check of the issue state and of all PRs before the ticket is edited or a branch is looked for; the PRs are filtered by branch name; a merged ticket goes on at Step 9 point 4 with steps that are safe to repeat; the issue is checked again after a merge; no release.
+- **Differ:** Copilot CLI puts the check in `resume.md` and calls it from "Input". Codex and Claude put it in "Input", because a closed issue with no branch never reaches `resume.md`.
+- **Differ:** Codex wants the check of the version from the merge commit and its first parent. Taken.
+- **Taken from them:** `docs/development.md` names the check (Codex); the state is read again after the close (Codex); a PR that merges after the check goes to the new section too (Codex).
+- **Added by Claude after the comparison:** new work on a reopened ticket gets a branch with another name.
+- **From the plan review, round 1:** a merged PR with an open issue always asks, also with an open PR and when the merge is found late (Codex, Copilot CLI); an issue that cannot be closed is reported (Codex); the export is not skipped when an earlier one merged, and its CI run is checked (Codex, Copilot CLI); a leftover remote branch is reported, not deleted (Codex); the export of a merged ticket needs no new merge answer (Codex). Nothing was rejected.
+- **From the plan review, round 2:** the close of the issue holds only for the ticket's own PR, so the export of a reopened ticket cannot close it (Codex); new work never picks up the branch of the merged PR (Codex); a test on `main` that asks for the old stop changes with the rule (Codex); the same list of PRs gives the export PR (Copilot CLI).
+- **Rejected in round 2:** a recovery for a half-finished export of a lost session: `EXPORT.md` leaves the pieces of another run alone, the report names them, and the next export of any ticket holds this history too (Codex). A rule for worktrees made between #60 and this ticket: there are none (Codex). A split because more than 3 files change: `workflow-auto` goes on in this case (Copilot CLI).
+- **Changed in the code review, round 2:** new work on a reopened ticket is not done under the old issue any more. It gets a new ticket, because a ticket has one change, one plan and one history entry. A ticket that already has a second, open PR goes on with it.
+
+Plan review: 2 rounds, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
