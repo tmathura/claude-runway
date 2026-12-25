@@ -2,14 +2,14 @@
 kind: "issue"
 number: 123
 title: "Make the sensitive-text check fast on long repeated texts"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-25T02:44:36Z"
-closed_at: null
+closed_at: "2026-12-25T14:02:42Z"
 url: "https://github.com/tmathura/claude-runway/issues/123"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #123: Make the sensitive-text check fast on long repeated texts
@@ -41,3 +41,17 @@ The check of a text of 65,536 characters takes about a second at most, also when
 - [ ] A test checks repeated texts of 65,536 characters for each pattern, with a time limit.
 - [ ] A comparison of the old and the new patterns on many random texts shows no lost find.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Blind plans by Codex and Copilot CLI, before they saw Claude's plan.
+
+- **Agree:** the cause (a pattern reads the same run again from each character); measure every pattern alone first; change only the slow ones; the old patterns stay in a test that compares both on random texts with a fixed seed; a time test with 65,536 characters for each pattern in a process that can be stopped.
+- **Measured by Claude:** the slow patterns are email address (18 to 26 seconds), URL with a password (up to 9 seconds) and JWT (about 1 second for `eyJ-`). Cookies, private keys and phone numbers are fast. The phone number in the issue is slow because of the email pattern.
+- **Differ:** Codex suspected the pattern for names that end with `_token`. It takes under 1 ms. Codex also names a simpler option, to skip the email pattern when a text has no `@`. One `@` in the text would make it slow again, so it is not used.
+- **Differ:** Copilot CLI wants a bug triage folder and an option of `findSensitive` for the pattern table. The issue asks for Claude plan mode, and the test can compare the patterns directly.
+- **Taken from them:** count the line numbers of the finds step by step (Copilot CLI, also in Claude's plan); run the random texts through the whole check too (Codex).
+- **From the plan review:** each repeated text goes through the whole check and has one second, the target of the issue (Codex). The comparison covers the full result, with kind, group and line, because a lost secret could hide under an email address (Codex). Rejected: the optional part could skip a later URL (Copilot CLI). When that part does not fit, the match ends before `://`, so the search goes on right there. The test gets this case.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
