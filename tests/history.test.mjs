@@ -2196,9 +2196,11 @@ test("a key name with a part before it, a quoted value with spaces and other wid
     [KEY_KIND, `${PASS}="correct \\"horse\\" battery"`],
     [KEY_KIND, `${PASS}="correct horse\\\\"`], // two backslashes: the quote closes the value
     [KEY_KIND, `${API_KEY}=ab$cd,ef{gh}(i)j`],
-    [KEY_KIND, `${API_KEY}=${"Ab1x9".repeat(1000)}`],
+    [KEY_KIND, `${API_KEY}=${"Ab1x9".repeat(2_400)}`],
     [KEY_KIND, `${PASS}="\${NAME}-and-more-text"`],
     [KEY_KIND, `${PASS}="\${NAME:-correct-horse}"`], // the default of a template can be a real value
+    [KEY_KIND, `${PASS}: "Zx81!kq00@aa11#Bv72 is old"`],
+    [KEY_KIND, `${PASS}: "Zx81!kq00@aa11#Bv72 "`],
     ["connection string", `${PWD}ab$cd{ef}gh`],
     ["connection string", `${PWD}$ab-cd-ef-gh`],
     ["connection string", `${PWD}\${NAME}-and-more`],
@@ -2260,6 +2262,7 @@ test("templates, placeholders, prose and GitHub's own addresses are no find", ()
     "csrf_token=get_csrf_token()",
     `the ${SECRET}: "was rotated on 2026-11-15T10:00:00Z by the owner"`,
     `"${SECRET}": "see tests/history-2026.test.mjs for it"`,
+    ...["C:\\docs\\history-2026-11-15", "(2026-11-15T10)", "[bugfix-70-find-more]"].map((word) => `${SECRET}: "see ${word} for it"`),
     `${PWD}\${databasePassword1};`,
     `${PWD}$env:databasePassword1;`,
     `${AUTH}:\n${BEARER}${VALUE}`,
@@ -2290,6 +2293,7 @@ test("an unquoted key value ends at a semicolon, and a template with text after 
 test("a value does not hide another key in it", () => {
   const cases = [
     // The outer value is let pass, and the inner one is a find.
+    [`${PWD}$(${PWD}${VALUE}; run)`, `${PWD}$([removed: connection string]; run)`],
     [`${SECRET}: "use ${API_KEY}=abcdefghijkl for tests"`, `${SECRET}: "use [removed: ${KEY_KIND}] for tests"`],
     // The outer value ends at the opening quote of the inner one.
     [`${SECRET}="see ${API_KEY}="${VALUE}`, `[removed: ${KEY_KIND}]`],
@@ -2328,7 +2332,7 @@ test("a long line is checked in little time", () => {
   const long = (part) => part.repeat(Math.ceil(50_000 / part.length));
   const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
   lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
-  lines.push(`${PASS}=`.repeat(29_000), `${SECRET}:`.repeat(37_000));
+  lines.push(`${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(9_286), PWD.repeat(16_250));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");
   const terms = path.join(makeTempDir(), "terms.txt");

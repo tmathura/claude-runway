@@ -95,16 +95,18 @@ export const PATTERNS = [
   {
     kind: "connection string",
     group: "secret",
-    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>]){6,}/gi
+    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>]){6,65536}/gi
   },
   // `_` is a word character, so `\b` would miss a name with a part before it (`DB_PASSWORD`).
   // A quoted value with no closing quote on its line is cut text: it is read as an unquoted one.
   // An unquoted value ends with no punctuation, so the comma after it in prose is not part of it.
-  // Its length has a limit, because the search looks again from each key name inside a value.
+  // Its length has a limit, as in "connection string", because the search looks again from each key
+  // name inside a value. The limit is the longest text that GitHub keeps in one issue, PR or
+  // comment, so an export never cuts a value.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,10000}[^\s"'`<>${}[\]()|,;])/gi
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,65536}[^\s"'`<>${}[\]()|,;])/gi
   },
   // Only with the header name: in prose and in code, `bearer` is a plain word.
   {
@@ -206,12 +208,14 @@ function allowed(kind, value, from) {
     if (parts.join("").length < 8 || isTemplate(parts)) {
       return true;
     }
-    // A sentence can hold a date or a file name, so its words have a stricter rule. The `~` keeps
-    // the rest of a word that was replaced in part from passing as a whole word.
-    const spaced = /\s/.test(parts.join(""));
-    const words = spaced ? parts.join("~").split(/[\s()[\]"'`\\]+/) : parts;
-    const long = spaced ? /^[\w+/=-]{12,}[.,:;!?]*$/ : /^.{12,}$/;
-    const keyLike = words.some((word) => long.test(word) && /\d/.test(word) && /[A-Za-z]/.test(word));
+    // A sentence can hold a date or a file name, so its words have a stricter rule. The first word
+    // does not: a password can have a space after it. The `~` keeps the rest of a word that was
+    // replaced in part from passing as a whole word.
+    const first = parts[0].split(/\s/, 1);
+    const words = /\s/.test(parts.join(""))
+      ? parts.join("~").split(/[\s()[\]"'`\\]+/).filter((word) => /^[\w+/=]{12,}[.,:;!?]*$/.test(word))
+      : parts;
+    const keyLike = [...first, ...words].some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
     // Other `_token` names are common in code: `next_token=page.next_token`.
     const generic = /^(?!(?:access|auth|bearer)_)[a-z0-9]+_token/i.test(value);
     const config = !generic && match[2] === "=" && (match[3] !== "" || match[1] === "");
@@ -232,11 +236,13 @@ export function findSensitive(text, terms = []) {
     let match;
     while ((match = search.exec(text)) !== null) {
       const value = trim ? trim(match[0]) : match[0];
-      if (!allowed(kind, value, text.slice(match.index))) {
+      const passed = allowed(kind, value, text.slice(match.index));
+      if (!passed) {
         finds.push({ kind, group, index: match.index, value });
       }
       // A value can hold another key, also one whose own value goes on after the end of this one.
-      if (kind === "password or key value") {
+      // In a "connection string" both values end at the same place, so a find covers the inner key.
+      if (kind === "password or key value" || (kind === "connection string" && passed)) {
         search.lastIndex = match.index + 1;
       }
     }
