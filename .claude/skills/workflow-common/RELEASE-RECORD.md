@@ -58,7 +58,8 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
      the full SHA starts with it. Use the full
      SHA below.
   2. The command in "Before a run, read every record" (below) prints a `false` line (a published
-     release, also next to a draft), and the tag check shows its tag on that merge commit.
+     release, also next to a draft), and the tag check shows its tag on that merge commit. Do not use
+     the output of a read that failed, also when it printed a `false` line: run it once more.
   3. The table is the proof, by the steps of "Table as proof".
 
   Check this each time you read the record, and leave the record as it is. A PR number that is

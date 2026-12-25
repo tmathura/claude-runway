@@ -504,6 +504,7 @@ test("each check for a release reads all releases with the tag, so that a draft 
     "there is nothing to run when a line is `false`"
   ]) assert.ok(setup.includes(part), `Setup step 1: missing: ${part}`);
   assert.ok(record.includes("prints a `false` line (a published release, also next to a draft), and the tag check shows"), "finished record");
+  assert.ok(record.includes("Do not use the output of a read that failed, also when it printed a `false` line: run it once more."), "finished record, a failed read");
   const start = flat(read(path.join(SKILLS, "workflow-auto/SKILL.md"))).split("## Order")[0];
   for (const part of [
     "Read every release with the tag `vX.Y.Z`, drafts too, as point 1 of \"Setup step 1\" in `RELEASE-RECORD.md` does",
