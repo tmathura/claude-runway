@@ -25,7 +25,8 @@ before you use that reviewer, and for the local ones also at the start of `workf
 Two more files hold steps of `workflow-manual`. They are next to its `SKILL.md`, in
 `.claude/skills/workflow-manual/`:
 
-- `resume.md` holds "Resume". Read it for a ticket that has a branch, before you enter its worktree.
+- `resume.md` holds "Resume" and "A merged ticket". Read it for a ticket that has a branch, before you enter
+  its worktree, and for a ticket whose PR has merged.
 - `pr-and-merge.md` holds "Step 8. Push and PR", "Step 8b. PR review loop" and "Step 9. Merge". Read
   it before the first of these steps that the run does; when Step 9 sends the run back to an earlier
   step and it was not read since the summary; at `EXPORT.md` step 11; and in `workflow-auto` for a
@@ -243,7 +244,8 @@ report" in `RECOVERY.md` says.
   allows publishing.
 - The permission for a ticket covers its export PR too ("History export" in `EXPORT.md`): its
   commit, push and PR, and its merge once the owner answered **Merge now** for the ticket's own PR
-  (or `workflow-auto` runs without `--ask-merge`). There is no second merge question.
+  (or `workflow-auto` runs without `--ask-merge`). There is no second merge question. For a ticket whose PR
+  has merged already ("A merged ticket" in `resume.md`), that merge is the answer.
 - Never commit or push on `main`.
 - Never `git add .` or `git add -A`. Stage files by name, or use `git add -u`.
 - If a hook fails, fix the cause and make a new commit. Never use `--no-verify`. Never `--amend` after

@@ -99,6 +99,15 @@ To merge:
 3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
    shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
    Otherwise, if it is not `MERGED`, stop and report.
+
+   For the ticket's own PR, not for an export PR, then check that the merge closed the issue:
+   `gh issue view <issue> -R tmathura/claude-runway --json state --jq .state`, where `<issue>` is the number of the ticket, not of the PR.
+   GitHub can need a moment: when it is still `OPEN`, wait 10 seconds and read it again. When it stays `OPEN`,
+   close it with a comment that names the PR: check the text ("Each outgoing text" in `SENSITIVE-TEXT.md`), post
+   it with `gh issue comment <issue> -R tmathura/claude-runway --body-file "<file>"`, and only when that worked, run
+   `gh issue close <issue> -R tmathura/claude-runway` and read the state again, whatever the command gave. Try a step that fails once
+   more. After a second failure, go on with the next points and report the open issue in point 9, because the
+   merge is done.
 4. `ExitWorktree` with `action: "keep"`.
 5. Run the "Cleanup" commands in `workflow-branch`, only after the check in point 3.
 6. Run `git -C "$MAIN" pull --ff-only origin main`.
