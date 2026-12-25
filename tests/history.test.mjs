@@ -2661,7 +2661,12 @@ test("a value that looks random is found after more key names", () => {
     ["", `${TOK}: qb12xd34ef56`],
     ["", `${TOK}: QB12XD34EF56==`],
     ["", `${TOK}: glpat-${VALUE}`],
-    ["", `${TOK}: ${["9f8c7b6a", "5e4d", "4321", "8765", "123456abcdef"].join("-")}`]
+    ["", `${TOK}: ${["9f8c7b6a", "5e4d", "4321", "8765", "123456abcdef"].join("-")}`],
+    // Values that are lined up in a column.
+    ["", `${TOK}:${" ".repeat(20)}${VALUE}`, " after"],
+    ["db", `${["Pass", "word"].join("")} =${" ".repeat(20)}"${VALUE}"`],
+    ["", `${["private", "key"].join("_")}${"\t".repeat(4)}=${"\t".repeat(8)}${VALUE}`],
+    ["**", `${TOK}:**${" ".repeat(20)}${VALUE}`]
   ]);
 });
 
@@ -2771,6 +2776,10 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     ["", `${AUTH}: ${BASIC}${base64("user:pass")}`, " after"], // no `=` at the end
     ["", `${AUTH}: ${BASIC}${base64("user:hunter2")}`, " after"], // one or two `=` at the end
     ["", `${AUTH}: ${BASIC}${base64("user:hunter2!x")}`, " after"],
+    // A password of signs only.
+    ["", `${AUTH}: ${BASIC}${base64("admin:!@#$")}`, " after"],
+    ["", `${AUTH}: ${BASIC}${base64("admin:!@#$%^&*")}`, " after"],
+    ["", `${AUTH}: ${BASIC}${base64("alice:!@#%^_+-=~")}`, " after"],
     ["", `${AUTH}: ${BASIC}${Buffer.from("user:p\u00e4ssword").toString("base64")}`, " after"],
     ["", `${AUTH}: ${BASIC}${base64(`:${ONE_CASE}`)}`, " after"], // no name, as in Azure DevOps
     ["", `${AUTH}: ${BASIC}${base64(`${ONE_CASE}:`)}`, " after"], // a key as the name, with no password
@@ -2806,6 +2815,7 @@ test("a Basic value counts only when it is base64 of a name and a password", () 
     "a long number": "24462446",
     "a code": "04E6",
     "a short name with no password": base64("Username:"),
+    "a short password of signs": base64("admin:!@#"),
     "a word that reads as a sign after the colon": "eDot"
   };
   for (const [name, value] of Object.entries(failed)) {
@@ -2888,6 +2898,14 @@ test("a random value with a space, a hyphen or a line break before or in it is f
     ["", `${TOK}: "Server=tcp://x.io,1433;Key=${ID}"`],
     ["", `${TOK}: "key:\\n${COMMIT}"`],
     ['{"b":"', `${TOK}: '${ID}\\tabc'`, '"}'],
+    ["", `${TOK}: "${COMMIT}\\nexample.com"`],
+    ["", `${TOK}: "${ID}\\nconfig.json"`],
+    ["db", `${["Pass", "word"].join("")}: "${ID}\\nHOST=example.com"`],
+    // A link or a path in the next field makes no path of the value.
+    ["", `${TOK}: "KEY=${COMMIT}\\nURL=https://x.io"`],
+    ["", `${TOK}: "URL=https://x.io\\r\\nkey=${COMMIT}"`],
+    ["", `${TOK}: "${COMMIT}\\tDIR=C:\\data"`],
+    ["", `${TOK}: "url=https://x.io|key=${ID}"`],
     // Marks that no list or path has, so the groups between them can be short.
     ["", `${TOK}: "${["Xk9", "mQ2", "pL7", "wR4", "tZ8vaB"].join("!")}"`],
     ["", `${TOK}: ${["Xk9m", "Q2p-L7", "wR4+tZ", "8vaB"].join("^")}`]
@@ -2956,6 +2974,15 @@ test("paths, names, samples and dates after a wide key name are no find", () => 
     `${["private", "key"].join("_")}: ".\\\\${TOK}-${ID}.json"`,
     `${["private", "key"].join("_")}: "keys\\new-${COMMIT}.pem"`,
     `${TOK}: "logs\\run-${ID}.log"`,
+    // Here `\r` is the start of a folder name.
+    `${TOK}: "C:\\data\\run=${ID}"`,
+    `${TOK}: "data\\lake\\run=${ID}"`,
+    `${TOK}: "logs\\run=${ID}.log"`,
+    `${TOK}: "see https://x.io/a/${COMMIT}\\nURL=https://x.io/b/${ID}"`,
+    `${TOK}: "https://x.io/a/${COMMIT}|https://x.io/b/${ID}"`,
+    `${TOK}:${" ".repeat(20)}see the docs for Sha256`,
+    `| ${TOK}:${" ".repeat(20)}| name of the Response2Data |`,
+    `${TOK}:${" ".repeat(20)}\n${VALUE}`,
     // A `=` is a part of a path.
     `${TOK}: "s3://bucket/run_id=${ID}"`,
     `${TOK}: "s3://bucket/date=2026/run=${COMMIT}.parquet"`,
@@ -3068,6 +3095,10 @@ test("a long line is checked in little time", () => {
   lines.push(...[`${AUTH}_|`, `${header}${BEARER}|_`, `${header}${BASIC}<b>|`, `${TOK}="a?b=`, `${TOK}="\\n`].map(long));
   lines.push(header + BEARER + long("|"), header + BEARER + long("_"));
   lines.push(...[`${header}${BEARER}<`, `${header}${BASIC}&nbsp;`, `${AUTH}&#160;`, `${TOK}="\\n.a`].map(long), header + BEARER + long("&nbsp;"), header + BEARER + long("<"));
+  const gap = " ".repeat(100);
+  lines.push(...[" ", "\t", " \t", "* ", `*${gap}`].flatMap((part) => [`${TOK}:${long(part)}`, `${TOK}${long(part)}:`]));
+  lines.push(...[`${TOK}:${gap}`, `${TOK}${gap}=${gap}`, `${TOK}:${`*${gap}`.repeat(6)}`, `${TOK}="a|`].map(long));
+  lines.push(...[`${TOK}="/${"\\na=".repeat(700)}" `, `${TOK}="/${"\\n".repeat(1_400)}" `].map(long));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");
