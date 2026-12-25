@@ -637,7 +637,9 @@ test("a check that worked ends the row of failures", async () => {
 test("a gh call that hangs is cut off", () => {
   // The process ignores a polite stop, and ends by itself so that a regression fails and does not hang.
   const hang = 'process.on("SIGTERM", () => {}); setTimeout(() => {}, 20_000);';
+  const before = Date.now();
   assert.throws(() => callGh(["-e", hang], process.execPath, 1000), /ETIMEDOUT/);
+  assert.ok(Date.now() - before < 15_000, "the call waited for the process to end by itself");
 });
 
 // The first request was taken; the second came while Copilot was at work and left no event.
