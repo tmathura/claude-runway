@@ -73,8 +73,11 @@ network error cannot block the local cleanup.
    and report it. That also holds for this run's own commit whose SHA a summary kept out of
    `commits:`; the owner removes it.
 4. Go on with the first case that fits:
-   1. This run's PR is `MERGED`: the export did not fail, so `merge commit:` is its outcome. (When its
-      `baseRefName` is not `main`, the history is not on `main`: change nothing, tell the owner, and stop.)
+   1. This run's PR is `MERGED`: the export did not fail, so `merge commit:` is its outcome. First read
+      `gh pr view <pr> --json baseRefName --jq .baseRefName`. Go on only when it prints `main`. When it fails or
+      prints nothing, try once more. After a second failure, or with another base, keep the record as it is, tell the
+      owner the PR and what the read gave, give the owner notice of this case (below) for each secret or private detail
+      that the record, the hold file or this run knows of, and stop.
       In one record write, write `merge commit:`, keep a `merged find:` that is there already,
       and otherwise replace `failed:`: by
       `merged find:` with the same text, when it names a secret or a private detail (so

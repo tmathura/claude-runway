@@ -512,6 +512,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/pr-and-merge.md", "\n2. Read `gh pr view <n> --json baseRefName", ["it must print `main`. Then run"]],
     ["workflow-manual/pr-and-merge.md", "\n3. Whatever exit code point 2 gave", ["`MERGED` and the base `main`"]],
     ["workflow-common/EXPORT.md", "A CI wait that runs out", ["a failed check of case 1 or 3", "another base than `main` is a failed export"]],
+    ["workflow-common/EXPORT-RECOVERY.md", "1. This run's PR is `MERGED`", ["gh pr view <pr> --json baseRefName", "Go on only when it prints `main`", "keep the record as it is", "give the owner notice of this case (below)"]],
     ["workflow-auto/SKILL.md", "\n| Step 9 point 3: the PR merged into another base", ["stop the run early"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
