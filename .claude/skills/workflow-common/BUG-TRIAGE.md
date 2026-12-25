@@ -30,6 +30,8 @@ fix and test only for a ticket that used bug triage.
   - test result `partial` only because a check was skipped or not run: say why in the PR body.
 - **Constitution Check:** write it by hand as its own section at the end of `assessment.md`, before
   the first fix.
+- **Review of the assessment:** the local reviewers get the assessment text ("The text of a spec or assessment
+  review" in `REVIEW-LOOP.md`) in the prompt file.
 - **A later fix:** when `fix.md` exists, each fix of code (a failed command or check in Step 5, a finding of a
   review round) is a new call in an `opus` subagent, with the failure and `fix.md` in its prompt, never
   `/speckit-bug-fix` again. Then the main session updates `fix.md` as "Edits" says.
