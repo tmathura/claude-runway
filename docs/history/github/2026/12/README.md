@@ -31,7 +31,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #73: Stop workflow-pr from committing changes that no review round saw](issue-073.md), closed
 - [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), closed
 - [Issue #75: Catch up with the remote branch when a ticket is resumed](issue-075.md), closed
-- [Issue #76: Limit the CI wait before a merge, and rerun an unrelated failed job once](issue-076.md), open
+- [Issue #76: Limit the CI wait before a merge, and rerun an unrelated failed job once](issue-076.md), closed
 - [Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage](issue-077.md), closed
 - [Issue #78: Record the reviewer and the outcome of every review finding](issue-078.md), open
 - [Issue #79: Give the spec review and the assessment review their own focus text](issue-079.md), open
@@ -95,3 +95,4 @@ Built by `npm run history`. Do not edit.
 - [PR #153: [#75] Catch up with the remote branch when a ticket is resumed](pull-153.md), merged
 - [PR #155: [#53] Check each red CI run on main once, with one fix ticket at most](pull-155.md), merged
 - [PR #157: [#58] Start the CodeQL scan of a PR when GitHub does not start it](pull-157.md), merged
+- [PR #159: [#76] Limit the CI wait before a merge, and rerun an unrelated failed job once](pull-159.md), merged
