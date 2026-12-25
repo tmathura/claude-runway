@@ -137,7 +137,8 @@ fails, the record stays open.
    `--acknowledged "$WT_ROOT/history-acknowledged.json"` for each of the two files that exists
    ("Sensitive text" in `SENSITIVE-TEXT.md`). Handle the exit code:
    - 0: go on. If it wrote the `--finds` file, see "Sensitive text" in `SENSITIVE-TEXT.md`.
-   - 4: a secret is public on GitHub, and no history file was written. Write
+   - 4: a secret is public on GitHub, and no history file was written. First make the copy and the entry
+     in the hold file that "Sensitive text" in `SENSITIVE-TEXT.md` gives for exit 4, then write
      `failed: secret (exit 4)` in the record, and stop the export: see "Sensitive text" in
      `SENSITIVE-TEXT.md`.
    - any other code: the export failed ("A failed export" in `EXPORT-RECOVERY.md`).
@@ -151,14 +152,17 @@ fails, the record stays open.
 6. **Commit** with `workflow-commit`, the description `Export the history of #<n>` and the file
    list `docs/history` and `docs/decisions/README.md`. Write its SHA to `commits:` in the
    record before the push, as for each later commit of steps 10 and 11.
-7. **Push,** the first time, with a command that creates the remote branch only when the remote
+7. **Push.** First look for the hold file again ("The hold file" in `SENSITIVE-TEXT.md`): when it exists, the
+   export failed. Push the first time with a command that creates the remote branch only when the remote
    has none, so that it can never overwrite a branch of another run:
 
    ```bash
    git push --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
    ```
 
-   A rejected push is a failed export, and the remote branch is not this run's.
+   A rejected push is a failed export, and the remote branch is not this run's. When push protection
+   refused it, here or in step 8 or 11, do what "Push protection" in `SENSITIVE-TEXT.md` says (it writes the hold
+   file first), then write `failed: push protection` in the record. No later step pushes again.
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below). Write its number
    to `pr:` in the record.
 9. **Run the PR review loop** ("PR review loop" in `PR-REVIEW-LOOP.md`), with these changes:
@@ -173,11 +177,11 @@ fails, the record stays open.
      - a private detail: tell the owner, and add the word to `$WT_ROOT/history-terms.txt`, so
        that the next export replaces it;
      - a secret (the patterns did not find it, or the export would have stopped): each later
-       export would copy it again, with exit 0. So first write the file
-       `$WT_ROOT/history-hold.md` with the date and the kind of the find (never its value or
-       its place); step 1 makes no export while that file exists. Then handle the secret as
-       "On exit 4" in "Sensitive text" in `SENSITIVE-TEXT.md` says. The owner deletes the file when
-       the text is gone from GitHub.
+       export would copy it again, with exit 0. So first add an entry to
+       `$WT_ROOT/history-hold.md` ("The hold file" in `SENSITIVE-TEXT.md`); step 1 makes no export while that
+       file exists. Then handle the
+       secret as "On exit 4" in "Sensitive text" in `SENSITIVE-TEXT.md` says, with no copy and no second
+       entry. The owner deletes the file when each entry is solved.
    - A finding on the command, or on a page or entry header that it builds, is checked as usual.
      When it is confirmed, the fix is a hand-written change. The export failed; create the ticket
      for the fix with `workflow-ticket`, and name it in the report.
@@ -197,16 +201,16 @@ fails, the record stays open.
     with the same `--terms` and `--acknowledged` options as in step 3. It must end with exit 0,
     and `git status --porcelain` must then be empty. If GitHub changed in the meantime, the
     status is not empty: do steps 5 to 9 again for the new files. Exit 4 and the `--finds` file
-    are handled as in step 3 (exit 4 writes `failed: secret (exit 4)` first). Exit 5, or any
-    other code, is a failed export.
+    are handled as in step 3 (exit 4 writes the hold entry and then `failed: secret (exit 4)` first). Exit 5,
+    or any other code, is a failed export.
 
     Only after exit 0 and an empty status, replace the `Not checked yet:` line of the PR body by
     "`npm run history -- export --export-base origin/main` ended with exit 0 and changed nothing."
     Before steps 5 to 9 run again, also after the merge of `main` in step 11, first put the
     `Not checked yet:` line back. For each of these edits, do both checks of `SENSITIVE-TEXT.md` on the
-    body file (the scan must end with exit 0), then run `gh pr edit <pr> --body-file "<file>"`. An
-    edit that fails is tried once more. A check that does not pass, or a second failure, is a failed
-    export: there is no merge.
+    body file, with `--merge-message` (the scan must end with exit 0), then run
+    `gh pr edit <pr> --body-file "<file>"`. An edit that fails is tried once more. A check that does not pass, or a second failure, is a
+    failed export: there is no merge.
 
     **The title check.** `gh pr view <pr> --json title,baseRefName` must give exactly the title of
     "Naming" in `REFERENCE.md`, `[#<n>] Export the history of #<n>`, and the base `main`. Set another
@@ -214,15 +218,17 @@ fails, the record stays open.
     read or an edit fails twice, the export failed: there is no merge.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9
     (`pr-and-merge.md`), with no question. Just before the merge command, do the title check of step 10
-    again. When the branch is behind `main` or conflicts with it: run
-    `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
+    again. Look for the hold file too: when it exists, the export failed. A secret or a private detail that
+    merge point 1 finds in the PR text is a failed export too: handle it as such a find of step 9, with the
+    same `failed:` value and the same closing comment. When the branch is behind `main` or
+    conflicts with it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
     (`git merge --no-commit --no-ff origin/main`), take `main`'s side for each conflicted file
-    (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run
-    the export again (step 3), and stage its result with
-    `git add -- docs/history docs/decisions/README.md`, which also stages the files that the
-    export deleted and marks each conflict as resolved. Then do step 5, commit with
-    `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` writes
-    it), push, and do steps 9 and 10 again on the new head.
+    (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run the export again
+    (step 3), and stage its result with `git add -- docs/history docs/decisions/README.md`, which also
+    stages the files that the export deleted and marks each conflict as resolved. Then do step 5, commit
+    with `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` step 6 writes and
+    checks it), look for the hold file once more (when it exists, the export failed), push, and do steps 9
+    and 10 again on the new head.
 12. **Clean up:** write `merge commit:` in the record if it is not there (the full SHA from
     `gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid`; when it fails twice or prints
     nothing, go on, but keep `state: open` and report it), remove the export

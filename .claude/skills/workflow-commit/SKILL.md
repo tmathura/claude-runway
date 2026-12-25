@@ -49,8 +49,9 @@ any file is staged, changed or new, stop and report it. Skip step 3, and commit 
 
    Go on only when the pattern check ends with exit 0. Exit 1 is a find, and exit 2 means
    that the check did not run to its end (a file or the word list could not be read): both
-   stop the commit. For a find in test data that is no real value, build the text from parts, as
-   `tests/history.test.mjs` does, then check again.
+   stop the commit. After a find is removed, stage the file again (`git add -- <file>`) and run both checks
+   again, because the commit takes the staged content. For a find in test data that is no real value, build
+   the text from parts, as `tests/history.test.mjs` does, then check again.
 4. **Write the message.**
    - Subject: `[#<n>] <Imperative description>` (see "Naming" in REFERENCE.md). If no description was
      passed, write one from the staged diff.
@@ -68,6 +69,9 @@ any file is staged, changed or new, stop and report it. Skip step 3, and commit 
 
    <trailer from "Naming" in REFERENCE.md, if there is one>
    ```
+
+   Check this file ("Each outgoing text" in `SENSITIVE-TEXT.md`), with `--merge-message`.
+   A find stops the commit: change the message and check again.
 
    Then run `git commit -F "<scratchpad>/commit-msg.txt"`, or with `--allow-empty`, run
    `git commit --allow-empty -F "<scratchpad>/commit-msg.txt"`.

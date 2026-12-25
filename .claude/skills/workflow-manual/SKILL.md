@@ -49,12 +49,16 @@ band reading (5) is still asked. Step 9's readiness checks and `--match-head-com
 
 `$ARGUMENTS` is a ticket id (`12` or `#12`), or empty, or `new`.
 
+First look for the hold file ("The hold file" in `SENSITIVE-TEXT.md`). When it exists, tell the owner and stop,
+before any plan or branch. An export that is open after a summary is still handled (`EXPORT-RECOVERY.md`).
+
 - **A ticket id with a branch:** resume it (`resume.md`).
 - **A ticket id with no branch:** read the issue with `gh issue view <n>`, assign it with
   `gh issue edit <n> -R tmathura/claude-runway --add-assignee @me`. Classify it with
   REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in
   `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title, the
   sections (keep the author's text), and exactly one type label (remove any other type label).
+  Check the new title and body before the edit ("Each outgoing text" in `SENSITIVE-TEXT.md`).
   When the planning in Step 4 shows that the type label is wrong, fix it then. Start at Step 2. At the
   start of Step 4, ask which planning mode to use, with the one the rule picks marked (Recommended):
   **Bug triage** / **Spec flow** if it touches the mod, otherwise **Claude plan mode**. Plan once, in the
@@ -132,7 +136,8 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
   (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it again, but follow "A later fix" there.
 - When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do the sweep in
   `docs/development.md` ("Keeping the spec current") before you commit.
-- When the scope of the ticket changes, add the dated scope line to the issue ("Tickets").
+- When the scope of the ticket changes, add the dated scope line to the issue ("Tickets"), after
+  the check of the text ("Each outgoing text" in `SENSITIVE-TEXT.md`).
 - When the session makes a decision that no ticket records, or drops an idea with no ticket,
   write a decision record in `docs/decisions/` and commit it with this ticket ("History" in
   `docs/development.md`).

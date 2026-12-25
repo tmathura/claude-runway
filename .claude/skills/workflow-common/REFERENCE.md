@@ -17,7 +17,7 @@ it, in `.claude/skills/workflow-common/`:
 | `EXPORT.md` | "History export" | `workflow-manual` Step 9 point 8; an export that starts again or goes on after a summary; `workflow-commit` and `workflow-pr` on an export branch |
 | `EXPORT-RECOVERY.md` | "Resume after a summary", "A failed export", "The rare cases of the record", "The order in workflow-auto" | Only when an export record is open after a summary or has `merged find:`, an export failed, `$WT_ROOT/history-hold.md` exists, or "After a summary, the history export" in `workflow-auto` sends you there |
 | `RECOVERY.md` | "A lost report", "A failed page build" | Only when the case comes up: "Subagents" and "Spec review page", below |
-| `SENSITIVE-TEXT.md` | "Sensitive text" | `workflow-commit` and `workflow-pr`, before each commit and each PR body; `EXPORT.md` step 3 |
+| `SENSITIVE-TEXT.md` | "Sensitive text", "Each outgoing text", "The hold file", "Push protection", "The prompt of a reviewer" | The start of `workflow-manual`; before each commit, each push, and each text that goes to GitHub; `EXPORT.md` step 3 |
 
 Each reviewer has a file in the folder `reviewers/`, next to this file ("Reviewers", below). Read it
 before you use that reviewer, and for the local ones also at the start of `workflow-auto`.
@@ -224,7 +224,8 @@ report" in `RECOVERY.md` says.
   `Bug notes: .specify/bugs/NNN-<slug>/`. `workflow-ticket` adds it when you plan in Step 1. When you plan
   in the worktree for an issue that exists, append it yourself: read the body with
   `gh issue view <n> -R tmathura/claude-runway --json body --jq .body` into a scratchpad file, then
-  `gh issue edit <n> -R tmathura/claude-runway --body-file <file>`.
+  `gh issue edit <n> -R tmathura/claude-runway --body-file <file>`. Before each edit of an issue, check the
+  text ("Each outgoing text" in `SENSITIVE-TEXT.md`).
 - On resume, mod work with no `.specify/bugs/NNN-<slug>/` or `.specify/specs/NNN-<name>/` in the branch: stop
   and ask. A plan-mode ticket that grows into mod files: stop and ask.
 - **Spec flow:** pass the folder: `/speckit-specify SPECIFY_FEATURE_DIRECTORY=.specify/specs/NNN-<name>
@@ -256,7 +257,8 @@ report" in `RECOVERY.md` says.
 - Use `AskUserQuestion` with 2 to 4 options. Put the recommended option first and add
   `(Recommended)`.
 - Step skills act as soon as they are invoked, with no "proceed?" question.
-- If a step skill fails, show the error and ask: **Retry (Recommended)** / **Skip** / **Abort**.
+- If a step skill fails, show the error and ask: **Retry (Recommended)** / **Skip** / **Abort**. Never
+  offer these for a push that push protection refused ("Push protection" in `SENSITIVE-TEXT.md`).
 
 ## Reviewers
 
@@ -409,8 +411,9 @@ see Claude's plan. Run it once per ticket, in every planning mode.
 
    Put nothing from Claude's plan or reasoning in it. When the task uses files outside the repo, paste
    their text into the prompt file, also in a plan review, because the reviewers' sandbox reads only the
-   repo. An issue that already has a `## Plan comparison` was planned before: do not run the blind plan
-   again.
+   repo. This never holds for a session transcript or a memory file ("The prompt of a reviewer" in
+   `SENSITIVE-TEXT.md`). An issue that already has a `## Plan comparison` was planned before: do not run the
+   blind plan again.
 2. Start each ready local reviewer with the blind plan call of its file ("Reviewers"), as a background
    call ("Background calls" in `REVIEW-LOOP.md`), then plan while they run. Until every call has ended,
    write nothing in the checkout that shows Claude's plan: in the Spec Kit modes, read the code, and start
@@ -424,12 +427,13 @@ see Claude's plan. Run it once per ticket, in every planning mode.
    ticket draft. For an issue that exists, edit the body as for the folder line ("Planning mode"), but put
    the section above the folder line. `workflow-pr` copies it into the PR body.
 5. When the plan review loop ends, first add to that section each decision that the review added or
-   changed. Then add the record of the review as its last line:
-   `Plan review: <n> rounds, <reviewer> <verdict>, ...; exit: <reason>`. The verdict is the last one
-   of each reviewer, or `not available`. The reason is the end condition that ended the loop ("Local
-   review loop" in `REVIEW-LOOP.md`), `the owner rejected the open findings`, or
-   `no reviewer was ready`. A plan review that has not ended has no such line, and a resume goes on with it.
-   When the ticket is planned again, take the old line out first.
+   changed. Check the whole body before this edit too ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then add
+   the record of the review as its last line:
+   `Plan review: <n> rounds, <reviewer> <verdict>, ...; exit: <reason>`. The verdict is the last one of each
+   reviewer, or `not available`. The reason is the end condition that ended the loop ("Local review loop" in
+   `REVIEW-LOOP.md`), `the owner rejected the open findings`, or `no reviewer was ready`. A plan review that
+   has not ended has no such line, and a resume goes on with it. When the ticket is planned again, take the
+   old line out first.
 
 ## Release
 
@@ -497,6 +501,7 @@ The squash commit on `main` is this body, and the history entry of the ticket po
 - Each push to an open PR rewrites the body so it describes the branch as it is now, with no change log.
 - **Check for sensitive text** before each `gh pr create` and each `gh pr edit` of a body, also
   the direct edits in "PR review loop" in `PR-REVIEW-LOOP.md`, because the text becomes a commit
-  that cannot be removed without rewriting `main`. Do both checks on the body file ("Sensitive text"
-  in `SENSITIVE-TEXT.md`). A find stops the create or edit: replace the value with
-  `[removed: <kind>]`, check again, and tell the owner the kind and the place, never the value.
+  that cannot be removed without rewriting `main`. Do both checks on the body file, with
+  `--merge-message` ("Each outgoing text" in `SENSITIVE-TEXT.md`). A find stops the create or edit: replace
+  the value with `[removed: <kind>]`, check again, and tell the owner the kind and the place, never the
+  value.

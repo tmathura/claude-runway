@@ -5,9 +5,9 @@
 //   build  write the entries and the generated pages from the raw copies (no network)
 //   check [--terms <path>]
 //          fail when a page is stale, an entry is malformed, a link is dead or text is sensitive
-//   scan [--terms <path>] <file>...
+//   scan [--merge-message] [--terms <path>] <file>...
 //          the sensitive-text check for any file (exit 2 when it cannot read one; it still checks
-//          the others)
+//          the others); with --merge-message also the words that make GitHub skip a workflow run
 // Exit 0: done. Exit 1: `check` or `scan` found something. Exit 2: bad arguments, a file that is
 // not UTF-8 or UTF-16 text, or a read or write failed (run the command again to finish a write
 // that stopped). Exit 4: `export` found a
@@ -2193,6 +2193,9 @@ export function run(command, timeout = 10 * 60 * 1000) {
     execFileSync(command, args, { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], timeout, killSignal: "SIGKILL", env });
 }
 
+// The forms that GitHub documents under "Skipping workflow runs".
+const SKIPS_CI = /\[(?:skip (?:ci|actions)|(?:ci|actions) skip|no ci)\]|^skip-checks:[ \t]*true\s*$/i;
+
 function main(argv) {
   const [command, ...rest] = argv;
   const options = {};
@@ -2205,6 +2208,8 @@ function main(argv) {
         return usage();
       }
       options[match[1]] = rest[index];
+    } else if (rest[index] === "--merge-message" && command === "scan") {
+      options["merge-message"] = true;
     } else if (rest[index].startsWith("--")) {
       return usage();
     } else {
@@ -2247,7 +2252,7 @@ function main(argv) {
       problems.forEach((problem) => console.error(problem));
       return problems.length > 0 ? 1 : 0;
     }
-    if (command === "scan" && names.length > 0 && Object.keys(options).every((key) => key === "terms")) {
+    if (command === "scan" && names.length > 0 && Object.keys(options).every((key) => key === "terms" || key === "merge-message")) {
       const terms = termsOf();
       let found = 0;
       let failed = false;
@@ -2263,6 +2268,12 @@ function main(argv) {
         for (const find of scanFile(text, terms)) {
           console.log(`${name}:${find.line}: ${find.kind}`);
           found += 1;
+        }
+        for (const [index, line] of options["merge-message"] ? text.split("\n").entries() : []) {
+          if (SKIPS_CI.test(line)) {
+            console.log(`${name}:${index + 1}: words that skip CI`);
+            found += 1;
+          }
         }
       }
       if (failed) {
@@ -2285,7 +2296,7 @@ function usage() {
     "usage: node scripts/history.mjs export [--finds <path>] [--acknowledged <path>] [--terms <path>] [--export-base <ref>]\n" +
       "       node scripts/history.mjs build\n" +
       "       node scripts/history.mjs check [--terms <path>]\n" +
-      "       node scripts/history.mjs scan [--terms <path>] <file>..."
+      "       node scripts/history.mjs scan [--merge-message] [--terms <path>] <file>..."
   );
   return 2;
 }

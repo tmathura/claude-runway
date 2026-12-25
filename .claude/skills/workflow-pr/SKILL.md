@@ -35,7 +35,12 @@ Stop and report if one of these fails:
 
 ## Push
 
-Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force.
+First look for the hold file ("The hold file" in `SENSITIVE-TEXT.md`), on each branch: when it exists, stop
+and report.
+
+Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force. When push
+protection refused it, never push again, also not after a fix: do what "Push protection" in
+`SENSITIVE-TEXT.md` says.
 
 ## Find the PR
 
@@ -60,11 +65,13 @@ Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json num
    sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`, the bodies
    of the PR review loop commits, and the PR body that point 1 read. Compare the new body with those three
    before you go on. A rejected finding that is in a source and not in the new body is a mistake.
-4. **Check the body for sensitive text**, as "PR body" in REFERENCE.md and "Sensitive text" in
-   `SENSITIVE-TEXT.md` say: `npm run history -- scan "<scratchpad>/pr-body-<n>.md"` (with `--terms`
-   when the list exists), and a read. On a find, stop: do not create or edit the PR. Replace the
-   value with `[removed: <kind>]`, check again, and tell the owner the kind and the place, never the
-   value.
+4. **Check the body and the title for sensitive text**, as "PR body" in REFERENCE.md and "Each outgoing
+   text" in `SENSITIVE-TEXT.md` say. Write the title to `<scratchpad>/pr-title-<n>.txt` (for an open PR
+   whose title stays, the present one), then run
+   `npm run history -- scan --merge-message "<scratchpad>/pr-body-<n>.md" "<scratchpad>/pr-title-<n>.txt"`
+   (with `--terms` when the list exists), and read both. On a find, stop: do not create or edit the PR.
+   Replace the value with `[removed: <kind>]`, check again, and tell the owner the kind and the place, never
+   the value. A secret that is in the PR on GitHub already is public: stop, as "Each outgoing text" says.
 
 ## Create or update
 
@@ -76,15 +83,16 @@ this check again.
 
 ```bash
 gh pr create --base main --head "<branch>" \
-  --title '[#<n>] <Imperative description of the whole change>' \
+  --title "$(cat '<scratchpad>/pr-title-<n>.txt')" \
   --body-file "<scratchpad>/pr-body-<n>.md"
 ```
 
+The title is `[#<n>] <Imperative description of the whole change>`, from the file that "Body" point 4 checked.
 Add `--draft` only when `$ARGUMENTS` says `draft` or the user asked for it. The review loop then starts when
 the PR is marked ready.
 
 **PR already open:** `gh pr edit <number> --body-file "<scratchpad>/pr-body-<n>.md"`. Change the title
-only if the scope changed.
+only if the scope changed or the check corrected it: `--title "$(cat '<scratchpad>/pr-title-<n>.txt')"`.
 
 On an export branch the title is `[#<n>] Export the history of #<n>`, exactly.
 

@@ -249,6 +249,7 @@ repo already holds; link to it.
 | Build the entries and pages from the raw copies, with no network | `npm run history -- build` |
 | Fail when a page is stale, an entry is malformed, a link is dead or text is sensitive | `npm run history -- check` (`npm test` runs it) |
 | The sensitive-text check for any file | `npm run history -- scan <file>...` |
+| The same, and the words that make GitHub skip CI, for a commit message or the text of a PR | `npm run history -- scan --merge-message <file>...` |
 
 The script is `scripts/history.mjs`. It needs `gh` with a login for `export`, and nothing but
 Node for the other commands.
@@ -337,14 +338,15 @@ spec folder already holds needs none.
 ### Sensitive text
 
 The repo is public, and git keeps each commit for good. No secret and no private detail may
-reach a commit: not in a raw copy, an entry, a decision record, a built page or a PR body.
+reach a commit or GitHub: not in a raw copy, an entry, a decision record, a built page, a commit
+message, an issue, a comment or a PR.
 
 - A secret: a password, an API key, a token, a private key, a connection string, a signed URL, a
   session cookie, a value from an `.env` file.
 - A private detail: an email address, a phone number, a home folder path that holds a user
   name, a machine name, and a name or data of an employer, a customer or another project.
 
-Each text gets two checks before its commit, and a PR body before each create or edit: the
+Each text gets two checks before its commit, and before it is created or edited on GitHub: the
 pattern check (`npm run history -- scan`) and a read, because a plain password matches no
 pattern. The patterns are in `scripts/history.mjs`. The check reads UTF-8, and UTF-16 with its byte
 order mark. A file whose bytes are neither does not count as clean: the check says so and fails, and
@@ -352,13 +354,14 @@ you check that file by hand. It cannot see every other encoding: UTF-7, for exam
 UTF-8, so save such a file as UTF-8 first. A find stops the commit: replace the value
 with `[removed: <kind>]` and check again. Never print a found value; say its kind and its place.
 The owner is told about every find. A secret that is already public stops the work until the
-owner answers, because it must be revoked first. The steps, and the two local files that hold
-the private words and the finds that the owner was told about, are in "Sensitive text" in
+owner answers, because it must be revoked first. For a commit message and for the title and the body of a
+PR, `scan --merge-message` also finds the words that make GitHub skip the CI run. The steps, and the two local
+files that hold the private words and the finds that the owner was told about, are in "Sensitive text" in
 `.claude/skills/workflow-common/SENSITIVE-TEXT.md`.
 
 GitHub secret scanning and push protection are on for this repo. They find only the token forms
 of known providers, so they do not replace these checks. If GitHub blocks a push, stop and
-report. Never bypass the block.
+report. Never push again and never bypass the block.
 
 ## Spec Kit
 
@@ -454,9 +457,8 @@ Things to know:
   the issue exists, keep the slug for the whole ticket.
 - Commit the bug folder with the fix. Once the fix has merged, the folder is history.
 - The assess skill quotes the report in `assessment.md` and records any URL it was given exactly as
-  given. Give it the issue text, not a URL. Pasted logs can also hold secrets. Before you commit the
-  folder, check that it holds no token, password or signed URL; the constitution ("Development
-  workflow") keeps credentials out of the repo.
+  given. Give it the issue text, not a URL. Pasted logs can also hold secrets. The check of the
+  staged files in `workflow-commit` covers the folder ("Sensitive text", above).
 - Tickets that use bug triage need no `.specify/specs/` folder and no `.specify/feature.json`.
 - Write the Constitution Check by hand as its own section at the end of `assessment.md`, before the
   first fix. It is then committed with the notes.
