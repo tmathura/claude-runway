@@ -36,7 +36,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #78: Record the reviewer and the outcome of every review finding](issue-078.md), closed
 - [Issue #79: Give the spec review and the assessment review their own focus text](issue-079.md), closed
 - [Issue #80: Leave open requirements, drift and scope changes to the owner](issue-080.md), closed
-- [Issue #81: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-081.md), open
+- [Issue #81: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-081.md), closed
 - [Issue #82: Give resume a table of where each ticket state goes on](issue-082.md), open
 - [Issue #83: Add the failing test first, a way to the spec flow and the test.md order to bug triage](issue-083.md), open
 - [Issue #84: State each spec fact in one file, and keep operating steps out of a spec](issue-084.md), open
@@ -99,3 +99,4 @@ Built by `npm run history`. Do not edit.
 - [PR #161: [#80] Leave open requirements, drift and scope changes to the owner](pull-161.md), merged
 - [PR #163: [#78] Record every review round in one form](pull-163.md), merged
 - [PR #165: [#79] Give the spec review and the assessment review their own text](pull-165.md), merged
+- [PR #167: [#81] Run speckit-analyze until it is clean](pull-167.md), merged
