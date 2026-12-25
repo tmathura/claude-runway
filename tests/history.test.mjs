@@ -2705,6 +2705,8 @@ test("a value after a wide key name is replaced to its end, and no further", () 
     ["f(", `${TOK}=${VALUE}`, ")"],
     ["", `${TOK}: ${VALUE}.`, " Then"],
     ["", `${TOK}=${VALUE}.${"abc-".repeat(1_000)}`, "; x"],
+    ["", `${TOK}=${VALUE}.${"abc-".repeat(5_000)}`, "; x"], // longer than the limit
+    ["", `${TOK}=${VALUE}.${"abc-".repeat(5_000)}`, ",timeout=30000"],
     ["", `${TOK}="${VALUE} and more"`, ", x"],
     ["", `${TOK}="prefix ${VALUE}"`, " x"],
     ["", `${TOK}="short.${VALUE}"`, " x"],
@@ -2750,7 +2752,13 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     ["| ", `${AUTH} | \`${BEARER.trim()}\` _${VALUE}_`, " |"],
     ["| ", `${AUTH} | **${TOK}** \`${VALUE}`, "\` |"],
     ["<td>", `${AUTH}</td><td><strong>${BEARER.trim()}</strong> <code>${VALUE}`, "</code></td>"],
-    ['"', `${AUTH}: ${BEARER.trim()} \\"${VALUE}`, '\\""']
+    ['"', `${AUTH}: ${BEARER.trim()} \\"${VALUE}`, '\\""'],
+    ["| ", `${AUTH} | ${BEARER.trim()} | ${VALUE}`, " |"],
+    ["| _", `${AUTH}_ | ${BEARER}${VALUE}`, " |"],
+    ["| __", `${AUTH}__ | __${BEARER.trim()}__ | ${VALUE}`, " |"],
+    ['"', `${AUTH}": ["${BEARER.trim()}", "${VALUE}`, '"]'],
+    ["<b>", `${AUTH}</b>: <b>${BEARER.trim()}</b>\n  <code>${VALUE}`, "</code>"],
+    ["<td>\n", `${AUTH}\n${" ".repeat(26)}</td>\n<td>${BEARER.trim()}\n${" ".repeat(26)}<b>${VALUE}`, "</b>"]
   ]);
   assertReplaced(KEY_KIND, [
     ["", `${AUTH}: ${BASIC}${base64("user:pass")}`, " after"], // no `=` at the end
@@ -2758,6 +2766,11 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     ["", `${AUTH}: ${BASIC}${base64("user:hunter2!x")}`, " after"],
     ["", `${AUTH}: ${BASIC}${Buffer.from("user:p\u00e4ssword").toString("base64")}`, " after"],
     ["", `${AUTH}: ${BASIC}${base64(`:${ONE_CASE}`)}`, " after"], // no name, as in Azure DevOps
+    ["", `${AUTH}: ${BASIC}${base64("user:pass\n")}`, " after"], // from `echo`
+    ["", `${AUTH}: ${BASIC}${base64("user:pass\r\n")}`, " after"],
+    ["", `${AUTH}: ${BASIC}${" ".repeat(26)}${base64("user:pass")}`, " after"],
+    ["| ", `${AUTH} | ${BASIC}| ${base64("user:pass")}`, " |"],
+    ["<td>", `${AUTH}</td>\r\n<td><b>${BASIC.trim()}</b>\r\n  <code>${base64("user:pass")}`, "</code></td>"],
     ["| ", `${AUTH} | ${BASIC}${base64("user:pass")}`, " |"],
     ["| ", `${AUTH} | **${BASIC.trim()}** \`${base64("user:pass")}`, "\` |"],
     ["<td>", `${AUTH}</td><td><b>${BASIC.trim()}</b> <code>${base64("user:pass")}`, "</code></td>"],
@@ -2771,6 +2784,8 @@ test("a Basic value counts only when it is base64 of a name and a password", () 
     "bad base64": `${base64("user:pass")}A`,
     "bytes that are no text": base64("us\xff:\x00\x01pass"),
     "a control character": base64("user:\x01pass"),
+    "a line break in the text": base64("user:pa\nss"),
+    "two line breaks at the end": base64("user:pass\n\n"),
     "no colon": base64("username"),
     "no name and a short password": base64(":hunter2"),
     "a plain word": "authentication1"
@@ -2813,6 +2828,8 @@ test("names in code, templates and prose after a wide key name are no find", () 
     `| ${AUTH} | **${BEARER.trim()}** authentication-scheme-of-2026 |`,
     `| ${AUTH} | **${BASIC.trim()}** \`authentication\` |`,
     `| ${AUTH} | ${BEARER.trim()}${VALUE} |`, // nothing after the scheme
+    `| ${AUTH} | ${BEARER.trim()} | ${BASIC.trim()} | OAuth2 with PKCE and Es256 |`,
+    `${AUTH}\n: ${BEARER.trim()}\n${VALUE}`, // a line break with no tag next to it
     ["", "mnt", "c", "Users", "runner"].join("/")
   ]) {
     assert.deepEqual(findSensitive(text), [], text);
@@ -2836,7 +2853,19 @@ test("a random value with a space, a hyphen or a line break before or in it is f
     ["", `${TOK}: ${COMMIT}`],
     ["", `${TOK}: "see docs/a.md, ${ID}"`],
     ['"{\\"', `${TOK}\\": \\"${ID}\\`, '"}"'],
-    ["", `${TOK}: "${COMMIT}\\n"`]
+    ["", `${TOK}: "${COMMIT}\\n"`],
+    // In the query of a link and in a connection string, a hash and a UUID are a value.
+    ["", `${TOK}: "https://x.io/cb?key=${COMMIT}"`],
+    ["", `${TOK}: "https://x.io/cb?a=1&key=${ID}&b=2"`],
+    ["", `${TOK}: "Server=tcp://x.io,1433;Key=${COMMIT}"`],
+    // A written line break or tab makes no path.
+    ["", `${TOK}: "${COMMIT}\\nnext"`],
+    ["", `${TOK}: "first\\r\\n${COMMIT}"`],
+    ["", `${TOK}: "key:\\n${COMMIT}"`],
+    ['{"b":"', `${TOK}: '${ID}\\tabc'`, '"}'],
+    // Marks that no list or path has, so the groups between them can be short.
+    ["", `${TOK}: "${["Xk9", "mQ2", "pL7", "wR4", "tZ8vaB"].join("!")}"`],
+    ["", `${TOK}: ${["Xk9m", "Q2p-L7", "wR4+tZ", "8vaB"].join("#")}`]
   ]);
   assertReplaced("bearer token", [
     ["| ", `${AUTH} | ${BEARER}${["Xk9mQ2p", "L7wR4tZ8v_aB3dE"].join("-")}`, " |"],
@@ -2891,12 +2920,21 @@ test("paths, names, samples and dates after a wide key name are no find", () => 
     `${["private", "key"].join("_")}: "C:\\\\ProgramData\\\\keys\\\\${ID}.pem"`,
     `${TOK}: ghcr.io/acme/app@sha256:${COMMIT}`,
     `"${TOK}": "https%3A%2F%2Fgithub.com%2Facme%2Fapp%2Fblob%2F${COMMIT}"`,
+    // Also with a letter or a digit next to it.
+    `${TOK}: "https://x.io/a/v${COMMIT}"`,
+    `${TOK}: "https://x.io/img/${COMMIT}w200.png"`,
+    `${TOK}: "https://github.com/a/b/pull/12/files#diff-${COMMIT}${COMMIT.slice(0, 24)}R12"`,
+    `${TOK}: "/var/lib/keys/file${ID}w200.pem"`,
+    `${["private", "key"].join("_")}: "C:\\new\\${COMMIT}.pem"`,
+    `${["private", "key"].join("_")}: "keys\\Nginx\\${COMMIT}.pem"`,
     // Lists of short codes.
     `${TOK}: RS256/ES256/HS256-Jwt`,
     `${TOK}=Hs256/Hs384/Hs512`,
     `${TOK}: "x64/arm64/x86-Win10"`,
     `${TOK}: "Ctrl+Shift+F12/Cmd+F5"`,
     `${TOK}: "Q1/Q2/Q3/Q4-2026-Plan"`,
+    `${TOK}: "HS256-Jwt-RS256-Es384"`,
+    `${TOK}: ${["Xk9mQ2", "pL7wR4", "tZ8vaB"].join("-")}`, // reads as a list of versions
     `${TOK}: "%7B%22id%22%3A%22abc%22%7D"`,
     // A string that ends after the name, in prose.
     `the check of "${TOK}:" in ${COMMIT} and "${SECRET}" too`,
@@ -2918,6 +2956,12 @@ test("a marker of the script makes no find of the text after it", () => {
     const cleaned = redacted(`${TOK}="${home} ${VALUE}"`);
     assert.ok(cleaned.includes("[removed: "), cleaned);
     assert.deepEqual(findSensitive(cleaned), [], cleaned);
+  }
+  // In a path a marker is a part of the path.
+  for (const { kind } of PATTERNS) {
+    for (const text of [`ghcr.io/acme/[removed: ${kind}]@sha256:${hash}`, `https://x.io/[removed: ${kind}]-${ID}`]) {
+      assert.deepEqual(findSensitive(`${TOK}: "${text}"`), [], text);
+    }
   }
   // Any other marker hides nothing after it.
   for (const { kind } of PATTERNS.filter((pattern) => pattern.kind !== "home folder path")) {
@@ -2976,6 +3020,8 @@ test("a long line is checked in little time", () => {
   lines.push(...[header + BEARER.trim() + "<", `${header}${BEARER}<a>`, `${header}${BASIC}** `].map(long));
   lines.push(`${TOK}=aaaaaaaaaaaa:`.repeat(16_000));
   lines.push(...[`${TOK}: Xk9/`, `${TOK}="[removed: email address] `, `${AUTH}</td> `, `${AUTH}> |`].map(long));
+  lines.push(...[`${AUTH}_|`, `${header}${BEARER}|_`, `${header}${BASIC}<b>|`, `${TOK}="a?b=`, `${TOK}="\\n`].map(long));
+  lines.push(header + BEARER + long("|"), header + BEARER + long("_"));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");
