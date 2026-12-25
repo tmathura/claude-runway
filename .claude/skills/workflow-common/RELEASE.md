@@ -139,9 +139,10 @@ awk -v h='### X.Y.Z' '$0==h{f=1;next} /^##/{if(f)exit} f' plugins/runway/CHANGEL
 gh api repos/tmathura/claude-runway/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body
 ```
 
-Check the summary file and the preview, saved to a file, before you publish ("Each outgoing text" in
-`SENSITIVE-TEXT.md`). A find in the preview comes from the title of a merged PR: do not publish, and the
-release waits for the owner.
+Save the preview to a file. When its command fails, try once more. After a second failure, or with an empty
+file, do not publish: the release waits for the owner. Check the summary file and the preview before you
+publish ("Each outgoing text" in `SENSITIVE-TEXT.md`). A find in the preview comes from the title of a merged
+PR: do not publish, and the release waits for the owner.
 
 **Release list.** Before the tag check below, list the published releases (all pages, no drafts,
 no prereleases):

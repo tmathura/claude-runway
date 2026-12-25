@@ -22,7 +22,9 @@ planning folder.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch
    ("Find the PR" in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of
    the worktree has no such section, it is an older one that can edit a closed PR: follow
-   `$MAIN/.claude/skills/workflow-pr/SKILL.md` in its place, here and at each later step of the run. Go on
+   `$MAIN/.claude/skills/workflow-pr/SKILL.md` in its place, here and at each later step of the run,
+   and run its scan with `node "$MAIN/scripts/history.mjs" scan`, because the older script does not know
+   `--merge-message`. Go on
    with an open PR. With no open PR and a merged one, stop and report it. A closed PR counts as no PR: name
    it in the report. Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or
    contract change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file).

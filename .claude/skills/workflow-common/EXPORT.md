@@ -160,8 +160,8 @@ fails, the record stays open.
    ```
 
    A rejected push is a failed export, and the remote branch is not this run's. When push protection
-   refused it, here or in step 8 or 11, write `failed: push protection` in the record: no later step pushes
-   again ("Push protection" in `SENSITIVE-TEXT.md`).
+   refused it, here or in step 8 or 11, do what "Push protection" in `SENSITIVE-TEXT.md` says (it writes the hold
+   file first), then write `failed: push protection` in the record. No later step pushes again.
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below). Write its number
    to `pr:` in the record.
 9. **Run the PR review loop** ("PR review loop" in `PR-REVIEW-LOOP.md`), with these changes:

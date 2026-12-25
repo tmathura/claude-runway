@@ -38,7 +38,7 @@ create the issue.
 
    ```bash
    gh issue create -R tmathura/claude-runway \
-     --title '<title>' \
+     --title "$(cat '<scratchpad>/issue-title.txt')" \
      --body-file "<scratchpad>/issue-body.md" \
      --assignee "@me" \
      --label "<label>"
