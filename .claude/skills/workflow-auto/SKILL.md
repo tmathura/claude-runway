@@ -163,6 +163,7 @@ as before, and the same stop holds it again.
 | The export finds a secret that is public on GitHub (exit 4) | Follow "Sensitive text" in `SENSITIVE-TEXT.md`: post nothing on GitHub, remove the export worktree and branch, tell the owner at once in chat and with `PushNotification`, list it under "For you" (the kind and the place, never the value), and stop the run early, because every later export would stop on it too. A secret found before the ticket's merge, in the ticket's own work: Not done, with a comment that gives no place and no value. |
 | More than 3 hand-written files | Go on |
 | A test would need changing | Not done, unless the issue names it as changed on purpose |
+| Untracked files that this ticket did not create | At a push: go on, and list them under "For you" (check 4 of `workflow-pr`). Otherwise: Not done |
 | An unclear review finding, or a blind-plan difference that needs the owner's decision | Not done |
 | A review round changed no requirement and no contract (`REVIEW-LOOP.md` "No requirement or contract change") | End the loop, and list the findings of the round under "To verify" at once, before the next step. |
 | A review loop reaches its round limit | One more round. There is no cap. |

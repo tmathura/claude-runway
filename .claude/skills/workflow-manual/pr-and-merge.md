@@ -4,7 +4,11 @@ Steps 1 to 7 are in `SKILL.md`, next to this file.
 
 ## Step 8. Push and PR
 
-First do the page step ("Spec review page" in REFERENCE.md "Checking review findings"); its build runs in a
+First look for a change of this ticket that is not committed, by the rules of check 4 in `workflow-pr`. A
+`review.html` that the page step built does not count. When there is one, no review saw it. Then it is a new
+Step 4 change: go on at Step 5, and come back here after Step 7.
+
+Then do the page step ("Spec review page" in REFERENCE.md "Checking review findings"); its build runs in a
 `sonnet` subagent. Then invoke `workflow-pr`.
 
 A draft PR needs a check, because online reviewers skip drafts and Step 9 needs a PR that is not a
