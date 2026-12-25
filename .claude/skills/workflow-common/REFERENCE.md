@@ -163,7 +163,7 @@ already, the form of the report, and these rules:
   question or the failure with the output of the failed command. The one exception is the new test that must fail
   before the fix ("Failing test first" in `BUG-TRIAGE.md`).
 - `/speckit-bug-fix` and `/speckit-bug-test` still write their report file (`fix.md`, `test.md`) after a
-  failure, and change nothing else after it.
+  failure, and change nothing else after it, with the same exception.
 - Give the exit code and the last line of each command, and all output of the hooks test.
 
 **One at a time.** Start no subagent while another one or a local reviewer runs. The main session changes
