@@ -15,7 +15,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #53: Check every red CI run on main once and make at most one fix ticket](issue-053.md), open
 - [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), open
 - [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), open
-- [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), open
+- [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), closed
 - [Issue #61: End a review loop when no finding changes a requirement or a contract](issue-061.md), closed
 - [Issue #62: Print short test output in the ticket workflow](issue-062.md), closed
 - [Issue #63: Keep the spec review page out of what the local reviewers read](issue-063.md), closed
@@ -79,3 +79,4 @@ Built by `npm run history`. Do not edit.
 - [PR #120: [#70] Find more kinds of secrets in the sensitive-text check](pull-120.md), merged
 - [PR #124: [#71] Close the gaps in what the history export reads and checks](pull-124.md), merged
 - [PR #126: [#122] Find more forms of secrets in the sensitive-text check](pull-126.md), merged
+- [PR #129: [#60] Open a new PR when the only PR of the branch is closed](pull-129.md), merged
