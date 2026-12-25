@@ -387,7 +387,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "Never commit an untracked file when it is not clear that this ticket made it and needs it",
       "A file that is not the ticket's must leave the planning folder before the push"
     ]],
-    ["workflow-common/PR-REVIEW-LOOP.md", "\n6. ", ["and the list of the files that the round changed, new ones too"]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n6. ", ["and the list of the files that the round changed, new ones too", "With no change to commit, make no commit"]],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n7. ", ["go back to step 4 with it. It counts as a change there, so steps 5 to 7 run."]],
     ["workflow-auto/SKILL.md", "\n| Untracked files that this ticket did not create", ["At a push and its page commit: go on", "Otherwise: Not done"]],
     ["workflow-common/REFERENCE.md", "`<folder>` is the ticket's own planning folder", [
