@@ -371,15 +371,19 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "This skill never commits",
       "`git status --porcelain --untracked-files=all`",
       "A tracked change, staged or not, or an untracked file that this ticket made: stop, and name each file.",
+      "An untracked file in the ticket's planning folder, or one that you cannot place, counts as the ticket's.",
       "Any other untracked file: go on, and list it in the report"
     ]],
     ["workflow-pr/SKILL.md", "\n6. ", ["Not on an export branch: the page step"]],
     ["workflow-commit/SKILL.md", "- When `workflow-manual` passed a file list", [
       "For the page commit (the list is only the generated `review.html` of the page step), do not ask about untracked files"
     ]],
-    ["workflow-manual/pr-and-merge.md", "## Step 8. Push and PR", ["Then it is a new Step 4 change: go on at Step 5"]],
+    ["workflow-manual/pr-and-merge.md", "## Step 8. Push and PR", [
+      "Then it is a new Step 4 change: go on at Step 5",
+      "Never commit an untracked file when it is not clear that this ticket made it and needs it"
+    ]],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n7. ", ["go back to step 4 with it. It counts as a change there, so steps 5 to 7 run."]],
-    ["workflow-auto/SKILL.md", "\n| Untracked files that this ticket did not create", ["At a push: go on", "Otherwise: Not done"]],
+    ["workflow-auto/SKILL.md", "\n| Untracked files that this ticket did not create", ["At a push and its page commit: go on", "Otherwise: Not done"]],
     ["workflow-manual/resume.md", "\n3. ", [
       "With no open PR and a merged one, stop and report it.",
       "A closed PR counts as no PR"

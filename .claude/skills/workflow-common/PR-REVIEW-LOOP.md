@@ -64,7 +64,7 @@ Each round:
    `Address PR review round <k>` (`<k>` is the round of this loop). The body lists each finding and
    what happened to it. With no change to commit, pass `--allow-empty`, so that the record is kept.
 7. **Push and rewrite the PR body.** Not on an export branch: first look for a change of this ticket that is
-   not committed, as `workflow-manual` Step 8 does. When there is one, go back to step 4 with it. It counts
+   not committed, as `workflow-manual` Step 8 does, with its stop for an unclear file. When there is one, go back to step 4 with it. It counts
    as a change there, so steps 5 to 7 run. Then do the page step ("Spec review page" in "Checking review
    findings" in `REFERENCE.md`), and invoke `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
