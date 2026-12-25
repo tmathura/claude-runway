@@ -23,7 +23,8 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
 
 1. **Check the remote.** `git -C "$MAIN" remote get-url origin` must be the remote in REFERENCE.md.
    If not, stop.
-2. **Check the main checkout.** It must be on `main`, and
+2. **Check the hold file and the main checkout.** When `$WT_ROOT/history-hold.md` exists, stop: make no branch
+   and no worktree ("The hold file" in `SENSITIVE-TEXT.md`). The main checkout must be on `main`, and
    `git -C "$MAIN" status --porcelain --untracked-files=no` must be empty. If not, stop and report.
 3. **Fetch:** `git -C "$MAIN" fetch origin`.
 4. **Does the branch exist already?** Check `git -C "$MAIN" branch --list "<branch>"`,
@@ -35,8 +36,7 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
    - it is only on the remote:
      `git -C "$MAIN" worktree add --track -b "<branch>" "$WT_ROOT/<type>-<n>-<slug>" "origin/<branch>"`,
      then go to step 6.
-5. **Create the worktree** from the latest `origin/main`. When `$WT_ROOT/history-hold.md` exists, stop: make
-   no branch ("The hold file" in `SENSITIVE-TEXT.md`).
+5. **Create the worktree** from the latest `origin/main`.
 
    ```bash
    mkdir -p "$WT_ROOT"

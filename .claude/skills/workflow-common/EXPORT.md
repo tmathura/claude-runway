@@ -137,7 +137,8 @@ fails, the record stays open.
    `--acknowledged "$WT_ROOT/history-acknowledged.json"` for each of the two files that exists
    ("Sensitive text" in `SENSITIVE-TEXT.md`). Handle the exit code:
    - 0: go on. If it wrote the `--finds` file, see "Sensitive text" in `SENSITIVE-TEXT.md`.
-   - 4: a secret is public on GitHub, and no history file was written. Write
+   - 4: a secret is public on GitHub, and no history file was written. First make the copy and the entry
+     in the hold file that "Sensitive text" in `SENSITIVE-TEXT.md` gives for exit 4, then write
      `failed: secret (exit 4)` in the record, and stop the export: see "Sensitive text" in
      `SENSITIVE-TEXT.md`.
    - any other code: the export failed ("A failed export" in `EXPORT-RECOVERY.md`).
@@ -178,8 +179,9 @@ fails, the record stays open.
      - a secret (the patterns did not find it, or the export would have stopped): each later
        export would copy it again, with exit 0. So first add an entry to
        `$WT_ROOT/history-hold.md` ("The hold file" in `SENSITIVE-TEXT.md`); step 1 makes no export while that
-       file exists. Then handle the secret as "On exit 4" in "Sensitive text" in `SENSITIVE-TEXT.md` says. The
-       owner deletes the file when each entry is solved.
+       file exists. Then handle the
+       secret as "On exit 4" in "Sensitive text" in `SENSITIVE-TEXT.md` says, with no copy and no second
+       entry. The owner deletes the file when each entry is solved.
    - A finding on the command, or on a page or entry header that it builds, is checked as usual.
      When it is confirmed, the fix is a hand-written change. The export failed; create the ticket
      for the fix with `workflow-ticket`, and name it in the report.
@@ -199,8 +201,8 @@ fails, the record stays open.
     with the same `--terms` and `--acknowledged` options as in step 3. It must end with exit 0,
     and `git status --porcelain` must then be empty. If GitHub changed in the meantime, the
     status is not empty: do steps 5 to 9 again for the new files. Exit 4 and the `--finds` file
-    are handled as in step 3 (exit 4 writes `failed: secret (exit 4)` first). Exit 5, or any
-    other code, is a failed export.
+    are handled as in step 3 (exit 4 writes the hold entry and then `failed: secret (exit 4)` first). Exit 5,
+    or any other code, is a failed export.
 
     Only after exit 0 and an empty status, replace the `Not checked yet:` line of the PR body by
     "`npm run history -- export --export-base origin/main` ended with exit 0 and changed nothing."

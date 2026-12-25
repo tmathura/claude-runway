@@ -93,7 +93,8 @@ network error cannot block the local cleanup.
    2. The record says `no export needed`: remove this run's local pieces and close the record;
       do not start again.
    3. The record has `failed:`, or `$WT_ROOT/history-hold.md` exists (then write
-      `failed: secret (<kind from the hold file>)` when the record has no `failed:`): "A failed
+      `failed: secret (<kind from the hold file>)` when the record has no `failed:`, or
+      `failed: secret (exit 4)` when the newest entry of the file says `exit 4`): "A failed
       export". For a secret or a private detail, tell the owner again, as "Sensitive text" in
       `SENSITIVE-TEXT.md` says. For exit 4, the kind and the place are in the `--finds` file; when
       it is missing, say that exit 4 found a secret and that its kind and place are in the export's

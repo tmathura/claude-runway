@@ -403,7 +403,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "After each change of the text, do both checks again.",
       "A secret in a text that is on GitHub already is public: add it to the hold file, stop"
     ]],
-    ["workflow-common/SENSITIVE-TEXT.md", "**The hold file.**", ["or push protection refused a push. Start no ticket, go on with none, make no ticket branch, and push or merge no export.", "the case (`public secret` or `refused push`)", "never replace the file", "a public secret is revoked and its text is gone from GitHub"]],
+    ["workflow-common/SENSITIVE-TEXT.md", "**The hold file.**", ["or push protection refused a push. Start no ticket, go on with none, make no ticket branch, and push or merge no export.", "the case (`public secret`, `public secret (exit 4)` or `refused push`)", "never replace the file", "a public secret is revoked and its text is gone from GitHub; with `exit 4`, it is revoked, and a session that got this answer has added the finds of the copy to `history-acknowledged.json`"]],
     ["workflow-common/SENSITIVE-TEXT.md", "**Push protection.**", ["first add an entry to `$WT_ROOT/history-hold.md`", "Never push again, also not after a fix, and never bypass the block."]],
     ["workflow-common/SENSITIVE-TEXT.md", "**The prompt of a reviewer.**", ["Never put a session transcript or a memory file in it."]],
     ["workflow-common/REFERENCE.md", "- **Folder line:**", ["Before each edit of an issue, check the text", OUTGOING]],
@@ -415,6 +415,8 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/PR-REVIEW-LOOP.md", "\n8. ", ["the reply to a file, check it", OUTGOING]],
     ["workflow-common/RELEASE.md", "**Table.**", ["Check the text before a post and before an edit", OUTGOING, "Replace a find before the table goes to GitHub or into the record."]],
     ["workflow-common/RELEASE.md", "--jq .body\n```\n", ["After a second failure, or with an empty file, do not publish", "Check the summary file and the preview before you publish", OUTGOING]],
+    ["workflow-common/EXPORT-RECOVERY.md", "\n   3. The record has `failed:`", ["`failed: secret (exit 4)` when the newest entry of the file says `exit 4`"]],
+    ["workflow-common/EXPORT.md", "   - 4: a secret is public on GitHub", ["First make the copy and the entry in the hold file that \"Sensitive text\" in `SENSITIVE-TEXT.md` gives for exit 4, then write `failed: secret (exit 4)` in the record"]],
     ["workflow-common/EXPORT.md", "\n7. ", ["First look for the hold file again", "(it writes the hold file first), then write `failed: push protection` in the record. No later step pushes again."]],
     ["workflow-common/EXPORT.md", "Only after exit 0 and an empty status", ["on the body file, with `--merge-message`"]],
     ["workflow-common/EXPORT.md", "\n11. ", [
@@ -424,7 +426,8 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/EXPORT-RECOVERY.md", "**A failed export** (any", ["Check the text of the comment first", OUTGOING]],
     ["workflow-common/EXPORT-RECOVERY.md", '- For an "export in progress" line', ["With `failed: push protection`, tell the owner and stop the run early"]],
     ["workflow-common/BUG-TRIAGE.md", "- **Input:**", ["The check of the staged files in `workflow-commit` step 3 covers the bug folder too."]],
-    ["workflow-branch/SKILL.md", "\n5. ", ["When `$WT_ROOT/history-hold.md` exists, stop: make no branch"]],
+    ["workflow-branch/SKILL.md", "\n2. ", ["When `$WT_ROOT/history-hold.md` exists, stop: make no branch and no worktree"]],
+    ["workflow-common/SENSITIVE-TEXT.md", "- **On exit 4:**", ["copy the `--finds` file to `$WT_ROOT/history-finds-<n>.json`, add a `public secret (exit 4)` entry that names this copy to the hold file (below), stop, and tell the owner at once"]],
     ["workflow-ticket/SKILL.md", "\n1. ", ["the title to `<scratchpad>/issue-title.txt`. Check both files", OUTGOING, "A find stops the creation"]],
     ["workflow-ticket/SKILL.md", "- Set the folder line in the issue.", ["Only when you changed the body, check it", OUTGOING]],
     ["workflow-commit/SKILL.md", "**Check what is staged for sensitive text.**", ["After a find is removed, stage the file again (`git add -- <file>`) and run both checks again"]],
