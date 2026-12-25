@@ -482,7 +482,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-branch/SKILL.md", "\n3. `git -C \"$MAIN\" rev-list", [
       ' --left-right --count "<branch>...origin/<branch>"`',
       "Commits that are only here stay",
-      'merge --ff-only "origin/<branch>"`. When it refuses because of changes that are not committed, or of a merge that is not finished, stop and ask',
+      'merge --ff-only "origin/<branch>"`. When it refuses for any reason, such as changes that are not committed or a merge that is not finished, stop, show what git printed, and ask',
       "stop and ask, because the branch has diverged. Do not merge, rebase or reset it."
     ]],
     ["workflow-auto/SKILL.md", "\n| Resume stops", ["more than one branch of the ticket", "diverged from its remote branch or cannot be fast-forwarded", "| Not done |"]],

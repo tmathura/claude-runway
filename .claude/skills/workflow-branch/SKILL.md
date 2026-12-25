@@ -72,8 +72,9 @@ this. Stop and report when a command fails for another reason than the ones belo
 3. `git -C "$MAIN" rev-list --left-right --count "<branch>...origin/<branch>"` prints two numbers: the commits that
    are only here, then the commits that are only on the remote:
    - the second is 0: nothing to do. Commits that are only here stay;
-   - only the first is 0: `git -C "<worktree path>" merge --ff-only "origin/<branch>"`. When it refuses because of
-     changes that are not committed, or of a merge that is not finished, stop and ask;
+   - only the first is 0: `git -C "<worktree path>" merge --ff-only "origin/<branch>"`. When it refuses for any
+     reason, such as changes that are not committed or a merge that is not finished, stop, show what git printed,
+     and ask;
    - none is 0: stop and ask, because the branch has diverged. Do not merge, rebase or reset it.
 
 ## Cleanup
