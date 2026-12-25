@@ -177,7 +177,7 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
   no branch), and add the comparison to the issue (REFERENCE.md "Blind plan"). When the issue
   has a `## Plan comparison` already, take the plan from the planning folder, or else write it again from the
   issue. With a `Plan review:` line, the plan review has ended: do not run it again. With no such line and no
-  commit on the branch, run it until it ends.
+  commit with changes of the ticket other than its planning folder, run it until it ends.
 - The code and its tests are written in an `opus` subagent ("Subagents" in REFERENCE.md), with the plan in
   its prompt. The main session writes the spec, doc and rule text, decides the scope and checks the diff.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
