@@ -132,16 +132,21 @@ const GAP = `(?:${MARK}|(?!</(?:tr|p|li|div|table|h[1-6])\\b)(?:${SEPARATOR})){1
 // The parts of the pattern for a key name with a value that looks random. The limits for marks and spaces (up to 6 marks
 // after a name, up to 20 spaces before each) keep a long line with many key names fast. More marks or spaces are missed.
 const KEY_NAME = /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})/.source;
-// The marks that close the name. An end tag (`</b>`) is one too.
-const NAME_END = /(?:[ \t]{0,20}(?:["'`*_>)\]}\\]|<\/[a-z]\w{0,9}>)){0,6}[ \t]*/.source;
-// A type before the sign (`token?: string | null =`). The value itself can stand there (`token: <value> = x`), so it is a group.
-const TYPE = /\??:[ \t]{0,20}([A-Za-z][\w.<>[\]]{0,40}(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3})[ \t]{0,20}=(?![=>])/.source;
+// The marks that close the name. An end tag (`</b>`) is one too, but not the `>` of `token >= x`.
+const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>=)["'`*_>)\]}\\]|<\/[a-z]\w{0,9}>)){0,6}[ \t]*/.source;
+// A type before the sign (`token?: string | null =`). Only known type words count, because `token: commit=<hash>` looks the same.
+const TYPE_WORD = /(?:string|str|text|chars?|bytes?|any|unknown|null|undefined|None|SecretStr)\b/.source;
+const TYPE = `\\??:[ \\t]{0,20}(?:[a-z][a-z.]{0,40}[<[]){0,2}${TYPE_WORD}[\\w.<>[\\]]{0,40}(?:[ \\t]?\\|[ \\t]?[\\w.<>[\\]]{1,40}){0,3}[ \\t]{0,20}=(?![=>])`;
 // The start of a text block in YAML, down to its first line. After an empty block that line is the next key.
-const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}\r?\n[ \t]{1,100}(?![ \t]|\S*:(?:\s|$))/.source;
-const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|(?<=>))[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
+const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}\r?\n[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
+// The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
+// and not the end of an end tag after the name (`<b>token</b> x`).
+const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)`;
+const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|${TAG_END})[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
 const QUOTED = /(?:[([{][ \t]{0,20}){0,2}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})')/.source;
-// The text of a Markdown link (`[<hash>](address)`) is no value.
-const OPENING = /(?![$({]{0,2}\[[^\]\n]{0,200}\]\()["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
+// The text of a Markdown link (`[<hash>](address)`) is no value, also in quotes.
+const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\]\()/.source;
+const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
 // A value goes on after a `&`, `*` or `$`, but not into the next field of a query (`&name=`), an entity of HTML (`&amp;`)
 // or a hex number in code (`flags&0x9e37`).
 const VALUE_CHAR = /(?:[\w+/!@#%^~-]|[&*$](?=[\w+/!@#%^~-])(?!0x[\da-f]|[\w.-]{1,40}=|[a-z]{2,31}\d{0,2};))/.source;
@@ -153,7 +158,9 @@ const AFTER_DOTS = /((?:\.[\w+/!@#%^~-]+(?![\w+/!@#%^~(-]))*(?:\\[^\s"'`<>,;|(){
 // WSL under \\wsl$ or \\wsl.localhost.
 const SLASH = /[\\/]{1,4}/.source;
 const HOME_ROOT = /(?!(?<=\\)\\)(?:[\\/]{2,8}[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]{1,4}[\w.-]+)?/.source;
-const DRIVE = `(?:[A-Za-z]:|${HOME_ROOT}(?:${SLASH}mnt)?${SLASH}[a-z])`;
+const DRIVE = `(?:[A-Za-z]:|${HOME_ROOT}(?:(?:${SLASH}mnt)?${SLASH}[a-z])?)`;
+// Before a small `users`, a letter alone is most often a part of a web address (`/v/users/list`), so only `/c` counts.
+const SMALL_USERS = `(?:[A-Za-z]:|${HOME_ROOT}${SLASH}(?:mnt${SLASH}[a-z]|c))${SLASH}users`;
 
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
@@ -238,16 +245,14 @@ export const PATTERNS = [
   {
     kind: "password or key value",
     group: "secret",
-    re: new RegExp(`${KEY_NAME}${NAME_END}${SIGN}(?:${QUOTED}|${OPENING}${UNQUOTED}${AFTER_DOTS})`, "gi"),
+    re: new RegExp(`${KEY_NAME}${NAME_END}${SIGN}${NO_LINK}(?:${QUOTED}|${OPENING}${UNQUOTED}${AFTER_DOTS})`, "gi"),
     last: /./,
     stop: /[\s"'`<>,;|(){}[\]]/g,
-    ok: ([, type = "", double, single, plain, after]) => {
-      if (looksRandom(type)) {
-        return true;
-      }
+    ok: ([, double, single, plain, after]) => {
       if (plain) {
         // The parts between `&`, `*` and `$` are judged alone, so a value with only short parts is missed: as one, code such
         // as `a*b*c*d` or `$ONE$TWO` would be a find. A path after a mark makes no path of the text before it.
+        // In quotes `$` is not joined, because there it starts the name of a variable in code.
         return [plain, plain.split(/[*$]/, 1)[0], plain + after].some((text) => looksRandom(text));
       }
       const text = double ?? single;
@@ -257,8 +262,9 @@ export const PATTERNS = [
       return (
         looksRandom(code ? text.trimStart().match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text) ||
         // Text with only the characters of a password is no code, so its short parts are also read as one,
-        // but not when it is mostly words.
+        // but not when it is mostly words, or when each part is a word or a short code (`RS256&ES256`).
         (/^[\w+!@#%^~.&*-]+$/.test(text) &&
+          text.split(/[^A-Za-z\d]+/).some((part) => part && !/^(?:(?:[A-Z]?[a-z]+|[A-Z]+)\d*[A-Za-z]?|\d+)$/.test(part)) &&
           !isMostlyWords(text.replace(/[^A-Za-z\d]/g, "")) &&
           looksRandom(text.replace(/[&*]/g, "!")))
       );
@@ -298,7 +304,7 @@ export const PATTERNS = [
     // not start at the second of two backslashes: that is the middle of a path, as in
     // "src\\home\\Button.tsx".
     // A small `users` counts only after a drive: `/users/<name>` is most often a web address, as in the API of GitHub.
-    re: new RegExp(`(?<![\\w.])(?:${DRIVE}${SLASH}(?:[Uu]sers|home)|${HOME_ROOT}${SLASH}(?:Users|home))${SLASH}[^\\\\/\\s"'\`<>:|*?()[\\]{},;]+`, "g")
+    re: new RegExp(`(?<![\\w.])(?:${DRIVE}${SLASH}(?:Users|home)|${SMALL_USERS})${SLASH}[^\\\\/\\s"'\`<>:|*?()[\\]{},;]+`, "g")
   }
 ];
 

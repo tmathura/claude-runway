@@ -3091,6 +3091,11 @@ test("a random value with a mark in it is found, and a next field, an entity and
     `${TOK}: "Release2&Build"`,
     `${TOK}: "Test2*Runner.js"`,
     `${TOK}: "Build2*&Release3*"`,
+    `${TOK}: "RS256&ES256&PS256a"`,
+    `${TOK}: "RS256&256&PS256a"`,
+    `${TOK}: "RS256*ES384*PS512x"`,
+    `${TOK}: "Ctrl2&Alt3&Del4&F5x"`,
+    `${TOK}: "firstName2&lastName3"`,
     // A value in the query of a link looks the same as an id.
     `${TOK}: https://x.io/a?code=${COMMIT}`,
     `${TOK}: https://x.io/a?commit=${VALUE}`
@@ -3108,8 +3113,11 @@ test("a random value is found after the signs of code and in a YAML text block",
     ["let ", `${TOK}: string | undefined = "${VALUE}"`, ";"],
     ["let ", `${TOK}: Array<string>|null="${VALUE}"`, ";"],
     ["def f(", `${TOK}: str = ${VALUE}`, "):"],
+    ["", `${TOK}: Optional[str] = "${VALUE}"`],
+    ["", `${TOK}: Annotated[Optional[str]] = "${VALUE}"`],
+    ["char ", `${TOK}: char[64] = "${VALUE}"`, ";"],
     // Here the text at the place of the type is the value.
-    ["", `${TOK}: ${VALUE} = pageStateFallback`, " after"],
+    ["", `${TOK}: ${VALUE}`, " = pageStateFallback after"],
     ...["|", ">", "|-", ">+", "|2", "|2-", ">-2", "| "].map((sign) => ["", `${TOK}: ${sign}\n  ${VALUE}`, "\nnext: x"]),
     ["", `${TOK}: |\r\n\t${VALUE}`, "\r\nnext: x"],
     ["", `${TOK}: |\n  ${VALUE}:x`, "\nnext: x"]
@@ -3125,9 +3133,16 @@ test("a random value is found after the signs of code and in a YAML text block",
     `${TOK}: string = process.env.API2TokenName`,
     `${TOK}: Sha256Hash = createHash2(x)`,
     `${TOK}: Map<string, Sha256Value> = new Map()`,
+    // Only a type counts there.
+    `${TOK}: commit=${COMMIT}`,
+    `${TOK}: sha256=${COMMIT}`,
+    `${TOK}: id = ${COMMIT}`,
+    `${TOK}: commit = "${COMMIT}"`,
+    `${TOK}: textId = ${COMMIT}`,
     `${TOK}: |\n  see commit ${COMMIT}`,
     `${TOK}: |\n${COMMIT}`, // no space before it
     `${TOK}: |\n  ${COMMIT}: x`, // the next key
+    `${TOK}: |\n  ${COMMIT} : x`,
     `${TOK}: >-\n    ${COMMIT}:\n      x: 1`,
     `| ${TOK}: |\n| ${COMMIT} |`
   ]);
@@ -3146,6 +3161,9 @@ test("a random value is found in brackets, and after a name with spaces or tags 
     ["`", `${TOK} \`: ${VALUE}`, " after"],
     ["**", `${TOK} **: ${VALUE}`, " after"],
     ["<", `${TOK} >${VALUE}`, "</x>"],
+    ["<my-", `${TOK} >${VALUE}`, "</x>"],
+    ["<", `${TOK}>${VALUE}`, `</${TOK}>`],
+    ["</", `${TOK}>${VALUE}`, " after"],
     ["((", `${TOK} ) ): ${VALUE}`, " after"],
     ["<b>", `${TOK}</b>: ${VALUE}`, " after"],
     ["<b><code>", `${TOK} </code> </b> = ${VALUE}`, " after"]
@@ -3160,7 +3178,16 @@ test("a random value is found in brackets, and after a name with spaces or tags 
     `**${TOK}** : the first of 32 words`,
     `- \`${TOK}\` : \`base64ToUtf8String\``,
     `<b>${TOK} </b>: see base64ToUtf8String`,
-    `(the ${TOK} ) ${COMMIT}` // no sign
+    `(the ${TOK} ) ${COMMIT}`, // no sign
+    `if (${TOK} > ${COMMIT})`,
+    `if (${TOK} >= ${COMMIT})`,
+    `<b>${TOK}</b> ${COMMIT}`,
+    `<td>${TOK}</td> ${COMMIT}`,
+    // The text of a link.
+    `${TOK}: ["${VALUE}"](https://x.io)`,
+    `${TOK}: ['${VALUE}'](https://x.io)`,
+    `${TOK}: ( ["${VALUE}"](https://x.io)`,
+    `${TOK}: [${COMMIT} ${"more words ".repeat(23)}](https://x.io)`
   ]);
 });
 
@@ -3174,12 +3201,17 @@ test("a home folder path with a small users is found after a drive only", () => 
   const users = ["users", "janedoe"].join("/");
   assertReplaced("home folder path", [
     ["in ", ["C:", "users", "janedoe"].join("\\"), "\\work"],
+    ["in ", ["D:", "users", "janedoe"].join("\\"), "\\work"],
     ['"', ["c:", "users", "janedoe"].join("\\\\"), '\\\\work"'],
-    ...["c:/", "/c/", "/mnt/c/", "//wsl$/Ubuntu/mnt/c/"].map((drive) => ["in ", drive + users, "/work"])
+    ...["c:/", "/c/", "/mnt/c/", "/mnt/d/", "//wsl$/Ubuntu/mnt/c/"].map((drive) => ["in ", drive + users, "/work"])
   ]);
+  // A folder with a capital or `home` counts after each letter.
+  assertReplaced("home folder path", ["Users", "home"].map((folder) => ["in ", ["/d", folder, "janedoe"].join("/"), "/work"]));
   NONE([
     ...["/", "path:/", "GET:/", "GET /", "/api/", "/api/c/", "https://x.io/", "https://x.io/c1/", "https://x.io/c/"].map((start) => start + users),
-    ["c:", "users", "runner"].join("/")
+    ["c:", "users", "runner"].join("/"),
+    // One letter is a drive in Git Bash, but most often a part of a web address.
+    ...["curl /a/", "${base}/v/", "(/v/"].map((start) => start + users)
   ]);
 });
 
@@ -3298,6 +3330,8 @@ test("a long text that repeats one short part is checked in a second", () => {
   parts.push(`${["a", "b.co"].join("@")}\n`); // finds
   parts.push(...["a&", "a*", "a$", "aaaaaaaaaaaa&a", `${VALUE}&${TOK}=`, "[", "(\"", `[${VALUE}`].map((part) => `${TOK}=${part}`));
   parts.push(...[" ", " *", " )", "</b> ", "</", ": a|", ": a.b<c>[] ", ": |\n ", ": |\n a:", ":=", "=>"].map((part) => TOK + part));
+  parts.push(...[": Array<", ": a<a<string|", ": string|a", "?: text[", " >", ": [\"a", ": ([a ", ": |\n a "].map((part) => TOK + part));
+  parts.push(`<${TOK} >`, `</${TOK}>`, `<a-${TOK} > `, "/c/users/", "RS256&");
   parts.push("a&", "a*a", " *", "</b>", `${AUTH}: ${BASIC}a+R0`, "c:/users/", "/mnt/c/users/", "c:");
   // Each part is written before its check, so the last one is the slow one also when the time limit stops the run.
   const script =
