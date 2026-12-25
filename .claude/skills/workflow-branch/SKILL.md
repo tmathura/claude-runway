@@ -30,9 +30,9 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
 4. **Does the branch exist already?** Check `git -C "$MAIN" branch --list "<branch>"`,
    `git -C "$MAIN" ls-remote --heads origin "<branch>"` and `git -C "$MAIN" worktree list`. If it
    exists, say "Resuming existing branch <branch>." Then:
-   - it has a worktree: do step 7, then go to step 8;
+   - it has a worktree: do "Catch up" (below), then step 7, then go to step 8;
    - it is local and has no worktree, on the remote too or not: `git -C "$MAIN" worktree add "$WT_ROOT/<type>-<n>-<slug>" "<branch>"`, then
-     go to step 6;
+     do "Catch up" (below) and go to step 6;
    - it is only on the remote:
      `git -C "$MAIN" worktree add --track -b "<branch>" "$WT_ROOT/<type>-<n>-<slug>" "origin/<branch>"`,
      then go to step 6.
@@ -59,6 +59,22 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
     (`git -C "$MAIN" log -1 --oneline origin/main`), and what was moved, copied and installed.
 
 Do not push. `workflow-pr` pushes.
+
+## Catch up
+
+This brings a branch that is here already up to its branch on `origin`, which can have commits from another
+computer or from GitHub. A branch that was just made from `origin/main` or from `origin/<branch>` needs none of
+this. Stop and report when a command fails for another reason than the ones below.
+
+1. Run `git -C "$MAIN" fetch origin`, unless step 3 just did it.
+2. When `git -C "$MAIN" ls-remote --heads origin "refs/heads/<branch>"` prints nothing, the branch is not on the
+   remote: there is nothing to do, also when an old `origin/<branch>` is still here.
+3. `git -C "$MAIN" rev-list --left-right --count "<branch>...origin/<branch>"` prints two numbers: the commits that
+   are only here, then the commits that are only on the remote:
+   - the second is 0: nothing to do. Commits that are only here stay;
+   - only the first is 0: `git -C "<worktree path>" merge --ff-only "origin/<branch>"`. When it refuses because of
+     changes that are not committed, or of a merge that is not finished, stop and ask;
+   - none is 0: stop and ask, because the branch has diverged. Do not merge, rebase or reset it.
 
 ## Cleanup
 

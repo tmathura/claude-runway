@@ -471,6 +471,21 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/resume.md", "- **An export that merged already**", ["leave them, report them, and go on", "Leave out the rerun of that step"]],
     ["workflow-manual/resume.md", "- **An export that did not merge**", ["Report the PR, the branch and the worktree."]],
     ["workflow-auto/SKILL.md", "\nA ticket that only waited in the queue", ["A merged ticket gets none of them, except in the row for an open issue with a merged PR"]],
+    ["workflow-manual/resume.md", "\n1. Find the branch", [
+      "ls-remote --heads origin",
+      "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
+      "the branch of that PR is the one"
+    ]],
+    ["workflow-manual/resume.md", "\n2. Enter its worktree", ['do "Catch up" in `$MAIN/.claude/skills/workflow-branch/SKILL.md` before anything else']],
+    ["workflow-branch/SKILL.md", "\n4. **Does the branch exist already?**", ['it has a worktree: do "Catch up" (below)', 'then do "Catch up" (below) and go to step 6']],
+    ["workflow-branch/SKILL.md", "\n2. When `git -C \"$MAIN\" ls-remote", ["also when an old `origin/<branch>` is still here"]],
+    ["workflow-branch/SKILL.md", "\n3. `git -C \"$MAIN\" rev-list", [
+      ' --left-right --count "<branch>...origin/<branch>"`',
+      "Commits that are only here stay",
+      'merge --ff-only "origin/<branch>"`. When it refuses because of changes that are not committed, or of a merge that is not finished, stop and ask',
+      "stop and ask, because the branch has diverged. Do not merge, rebase or reset it."
+    ]],
+    ["workflow-auto/SKILL.md", "\n| Resume stops", ["more than one branch of the ticket", "diverged from its remote branch or cannot be fast-forwarded", "| Not done |"]],
     ["workflow-manual/resume.md", "## A merged ticket", ["Make no branch for the ticket. Do points 4 to 9"]],
     ["workflow-manual/resume.md", "- **Point 5:**", ["stop and ask: that work never merged", "reported and not deleted"]],
     ["workflow-manual/resume.md", "- **Point 8:**", ["the export starts at step 1, also when an export merged already"]],
