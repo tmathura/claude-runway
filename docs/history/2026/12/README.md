@@ -31,5 +31,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#49 Read every release with the tag in Setup and at the start of a run, drafts too](ticket-049.md). Commit `7ca4a10`, PR #138, merged, not a release.
 - 2026-12-25: [#14 Keep a feature.json file that is inside a bug folder](ticket-014.md). Commit `ca239e2`, PR #140, merged, not a release.
 - 2026-12-25: [#59 Count a CodeRabbit review that is carried forward in the review poll](ticket-059.md). Commit `a8d33bc`, PR #143, merged, not a release.
+- 2026-12-25: [#77 Report a dropped Copilot re-request, and keep polling through a short gh outage](ticket-077.md). Commit `02c6867`, PR #145, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
