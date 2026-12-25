@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T11:30:10Z
+- Newest event in the raw copies: 2026-12-25T11:56:04Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-25: [#48 Create the release so that a tag on another commit cannot win](2026/12/ticket-048.md), merged, not a release
 - 2026-12-25: [#72 Check every text before it becomes public or permanent](2026/12/ticket-072.md), merged, not a release
 - 2026-12-25: [#73 Stop workflow-pr from committing changes that no review round saw](2026/12/ticket-073.md), merged, not a release
 - 2026-12-25: [#60 Open a new PR when the only PR of the branch is closed](2026/12/ticket-060.md), merged, not a release
 - 2026-12-25: [#122 Find the forms of secrets that the sensitive-text check still misses](2026/12/ticket-122.md), merged, not a release
-- 2026-12-25: [#71 Close the gaps in what the history export reads and checks](2026/12/ticket-071.md), merged, not a release
 
-## Open issues (34)
+## Open issues (33)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
@@ -26,14 +26,14 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#48 Create the release so that a tag on another commit cannot win](github/2026/12/issue-048.md) (`enhancement`)
 - [#49 Read every release with the tag in Setup and at the start of a run, drafts too](github/2026/12/issue-049.md) (`enhancement`)
 - [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#74 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-074.md) (`enhancement`)
 - [#75 Catch up with the remote branch when a ticket is resumed](github/2026/12/issue-075.md) (`enhancement`)
-- and 19 more: [the full list](open.md)
+- [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](github/2026/12/issue-076.md) (`enhancement`)
+- and 18 more: [the full list](open.md)
 
 ## Open PRs (3)
 
