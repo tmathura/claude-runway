@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T20:28:04Z
+- Newest event in the raw copies: 2026-12-25T20:58:35Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-25: [#78 Record the reviewer and the outcome of every review finding](2026/12/ticket-078.md), merged, not a release
 - 2026-12-25: [#80 Leave open requirements, drift and scope changes to the owner](2026/12/ticket-080.md), merged, not a release
 - 2026-12-25: [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](2026/12/ticket-076.md), merged, not a release
 - 2026-12-25: [#58 Start the CodeQL scan of a PR when GitHub does not start it](2026/12/ticket-058.md), merged, not a release
 - 2026-12-25: [#53 Check every red CI run on main once and make at most one fix ticket](2026/12/ticket-053.md), merged, not a release
-- 2026-12-25: [#75 Catch up with the remote branch when a ticket is resumed](2026/12/ticket-075.md), merged, not a release
 
-## Open issues (22)
+## Open issues (21)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#16 Show the newest saved limits reading in every open session](github/2026/11/issue-016.md) (`enhancement`, `question`): waits for the owner
@@ -25,7 +25,6 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#78 Record the reviewer and the outcome of every review finding](github/2026/12/issue-078.md) (`enhancement`)
 - [#79 Give the spec review and the assessment review their own focus text](github/2026/12/issue-079.md) (`enhancement`)
 - [#81 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-081.md) (`enhancement`)
 - [#82 Give resume a table of where each ticket state goes on](github/2026/12/issue-082.md) (`enhancement`)
@@ -33,7 +32,8 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#84 State each spec fact in one file, and keep operating steps out of a spec](github/2026/12/issue-084.md) (`enhancement`)
 - [#85 Allow a refactor that a change needs, and reuse code first](github/2026/12/issue-085.md) (`enhancement`)
 - [#86 Let workflow-auto take an issue number with instructions from the owner](github/2026/12/issue-086.md) (`enhancement`)
-- and 7 more: [the full list](open.md)
+- [#87 Let workflow-auto start from a new task text](github/2026/12/issue-087.md) (`enhancement`)
+- and 6 more: [the full list](open.md)
 
 ## Open PRs (3)
 
