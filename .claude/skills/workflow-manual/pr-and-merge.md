@@ -37,14 +37,43 @@ The PR is ready when all of these are true:
 
 - Both review loops ended by their own rules, and every finding is fixed or rejected with its
   reason. Any reviewer marked unavailable is named as not available in the PR body.
-- `gh pr checks <n>` shows every check passed, or there are no checks. Wait for running checks in the
-  background with `gh pr checks <n> --watch --interval 30`.
-- `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid` shows `OPEN`, not a
-  draft, `MERGEABLE`, `CLEAN`, and a `headRefOid` equal to `git rev-parse HEAD`. Read it after the
+- `gh pr checks <n>` shows every check passed, or there are no checks ("The CI wait", below).
+- `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid,baseRefName` shows `OPEN`, not a
+  draft, the base `main`, `MERGEABLE`, `CLEAN`, and a `headRefOid` equal to `git rev-parse HEAD`. Read it after the
   checks have ended: while a required check runs, the state is `BLOCKED`. When it stays `BLOCKED` with every
   check passed and no open thread, look for the CodeQL scan and start a missing one ("A missing CodeQL scan" in
   REFERENCE.md). Then run these checks again on the new head.
 - The working tree is clean.
+
+Another base than `main`: do not merge. Stop and report it.
+
+**The CI wait.** Wait for running checks with a background `exec gh pr checks <n> --watch --interval 30` and a
+background `exec sleep 1800` timer ("Background calls" in `REVIEW-LOOP.md`):
+
+- The watch ends first: read `gh pr checks <n>`. When a check still runs, the watch ended on an error: start it again
+  under the same timer. Otherwise stop the timer.
+- The timer ends first: stop the watch, and read `gh pr checks <n>` once more. When a check still runs, the PR
+  is not ready, and the result is "CI did not end in 30 minutes". Ask: **Wait again (Recommended)** / **Stop**.
+
+This question and the one of "A failed check" take the place of the one for a PR that is not ready, below.
+
+**A failed check.** Find its cause before you change anything. A check whose link has no `/actions/runs/` has no run to
+read or to rerun. For `CodeQL`, read the alerts of the PR on GitHub: an alert is **Fix first**. The check of an online
+reviewer follows the file of that reviewer ("Reviewers" in REFERENCE.md). For each other check, read how each job of
+the run ended with `gh run view <run id> --json attempt,jobs`, and the log of a failed step with
+`gh run view <run id> --log-failed` (a job that got no runner has no log). Then take the first case that fits:
+
+1. This PR caused a failure, or the cause is not clear: the PR is not ready, and the answer is **Fix first**.
+2. Every failed job was cancelled, got no runner, or failed in a test or a step that this PR did not touch and
+   whose code it did not change, and `attempt` is `1`: rerun these jobs once with
+   `gh run rerun <run id> --failed`. Wait with a background `exec sleep 30` until `attempt` is higher, 20 times at
+   most, and only then do "The CI wait" again. When the command fails or `attempt` stays `1`, take case 3. Do not
+   start a second rerun.
+3. The same, and `attempt` is `2` or higher: the rerun is used up, also when an earlier session used it, and the
+   failure is real. The PR is not ready. Report it and ask: **Stop (Recommended)** / **Fix first**.
+
+A CodeQL scan that GitHub never starts is another case, because every listed check is green ("A missing CodeQL
+scan" in REFERENCE.md).
 
 **Bring the branch up to date.** The ruleset on `main` ("Branch rules" in REFERENCE.md) merges a PR
 only when its branch has the latest `main` and its CI passed on that code. When `mergeStateStatus`
@@ -76,9 +105,9 @@ Step 4) / **Stop**. On **Stop**, leave the PR open and keep the worktree.
 To merge:
 
 1. Keep the `headRefOid` that the readiness check saw; the user approved that commit. Run the
-   readiness checks above again. If `headRefOid` changed, or a check now fails, do not merge: report
-   it, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to date"),
-   and ask again.
+   readiness checks above again. If one of them does not hold, do not merge, and report it. When
+   `headRefOid` changed, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to
+   date"), and ask again. A check that fails or still runs follows "A failed check" and "The CI wait".
 
    Then check the title and the body of the PR as they are on GitHub now, because they become the squash
    commit and somebody can have edited them ("Each outgoing text" in `SENSITIVE-TEXT.md`, with
@@ -95,11 +124,13 @@ To merge:
    Do not edit the PR in these two cases: the owner decides that. When the only find is words that skip CI,
    correct the text in a file, check that file, and only then run `gh pr edit`. Then read and check the text on
    GitHub again. The head did not change, so this needs no new review round.
-2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid>`. GitHub
+2. Read `gh pr view <n> --json baseRefName --jq .baseRefName` once more: it must print `main`. Then run
+   `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid>`. GitHub
    then refuses the merge if anything was pushed after the approval. Pass no message: the squash
    commit must be the PR title and body ("Merge style" in REFERENCE.md).
-3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
-   shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
+3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus,baseRefName`
+   shows `MERGED` and the base `main`. When it merged into another base, stop and report it, and do none of the
+   points below. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
    Otherwise, if it is not `MERGED`, stop and report.
 
    For the ticket's own PR, not for an export PR, then check that the merge closed the issue:
