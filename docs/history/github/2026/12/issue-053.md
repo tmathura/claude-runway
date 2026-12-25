@@ -2,14 +2,14 @@
 kind: "issue"
 number: 53
 title: "Check every red CI run on main once and make at most one fix ticket"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-11T03:12:08Z"
-closed_at: null
+closed_at: "2026-12-25T19:04:55Z"
 url: "https://github.com/tmathura/claude-runway/issues/53"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #53: Check every red CI run on main once and make at most one fix ticket
@@ -70,3 +70,16 @@ fix ticket or one "For you" line, and never two issues for one defect.
 - [ ] A `workflow-ticket` failure for a CI fix ticket is not retried, and the run stops with each
       red run under "For you".
 - [ ] `npm test` passes.
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** one shared rule for a red CI run on `main` in `workflow-auto`, used after a merge and after a release run at the start of a run, also when Setup ended that run. "New tickets" leaves these runs out. A record that cannot be read gives no fix ticket, and a failed `workflow-ticket` call is not retried. No step of the release run changes.
+- **Taken from Codex:** the result of each check is noted in the report, so a run that goes on after a summary does not check the same commit again.
+- **Only in Claude's plan:** an open issue for the same failure is used as the fix ticket, in place of a second one.
+- **Not taken:** nothing.
+- **From the plan review (Codex):** the result of step 12 of the export is used too, so a commit is not checked twice; a release run of another session that is not finished also gives no fix ticket; before an early stop, all merge commits are checked, so each red run is listed. Nothing was rejected.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
