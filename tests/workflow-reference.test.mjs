@@ -471,6 +471,19 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/resume.md", "- **An export that merged already**", ["leave them, report them, and go on", "Leave out the rerun of that step"]],
     ["workflow-manual/resume.md", "- **An export that did not merge**", ["Report the PR, the branch and the worktree."]],
     ["workflow-auto/SKILL.md", "\nA ticket that only waited in the queue", ["A merged ticket gets none of them, except in the row for an open issue with a merged PR"]],
+    ["workflow-auto/SKILL.md", "\n4. After a release run that point 3 started", ["also one that Setup ended", "for its merge commit, before the first ticket and before an early stop"]],
+    ["workflow-auto/SKILL.md", "**New tickets.**", ["Leave out a red CI run on `main`"]],
+    ["workflow-auto/SKILL.md", "**A red CI run on `main`.**", [
+      "of the merge commit of its export PR, and of the merge commit of a release run at the start of the run",
+      "step 12 of `EXPORT.md` or the report has a result for the commit, take that result",
+      "also when Setup ended the release run before step 4",
+      "first check the other commits too"
+    ]],
+    ["workflow-auto/SKILL.md", "\n1. The PR's release run record", ["make no fix ticket", 'List each red run under "For you"']],
+    ["workflow-auto/SKILL.md", "\n2. The PR raised the mod version", ["cannot be found or read, or is the record of another session that is not finished: make no fix ticket", 'List each red run under "For you", and stop the run early.']],
+    ["workflow-auto/SKILL.md", "\n3. An open issue is already for the same failure", ["it is the fix ticket"]],
+    ["workflow-auto/SKILL.md", "\n4. Otherwise create the fix ticket", ["one for each defect", "do not retry it", 'List each red run under "For you", and stop the run early.']],
+    ["workflow-auto/SKILL.md", "\n| A step skill fails", ["never retry `workflow-ticket` for the fix ticket of a red CI run"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",

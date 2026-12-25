@@ -80,8 +80,8 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
    - PRs the owner holds (remove the `question` label when you have decided, also if you merge the PR
      yourself);
    - each failed history export, and each new sensitive find with its kind and exact place, never its value;
-   - each red CI run on `main` that the run made no new fix ticket for, with the release fix ticket or
-     `fix ticket: creating` ("Ready for the next ticket");
+   - each red CI run on `main` that the run made no new fix ticket for, with the release fix ticket,
+     `fix ticket: creating` or the reason ("A red CI run on `main`");
    - the issues this run skipped, with the reason; and review comments and `decision:` comments from other
      people.
 4. **Done:** (write the entry as soon as the ticket's PR is merged, and add the rest when it is
@@ -133,6 +133,8 @@ At the start, also check the mod version on `main`, so a release run that never 
    - No release but a record: the record rules above handle it, with the release found missing
      now: a record that the run table made finished at the first read is not finished any more,
      so report it and stop before the queue.
+4. After a release run that point 3 started, also one that Setup ended, do "A red CI run on `main`" (below)
+   for its merge commit, before the first ticket and before an early stop.
 
 ## Order
 
@@ -178,7 +180,7 @@ as before, and the same stop holds it again.
 | A review round changed no requirement and no contract (`REVIEW-LOOP.md` "No requirement or contract change") | End the loop, and list the findings of the round under "To verify" at once, before the next step. |
 | A review loop reaches its round limit | One more round. There is no cap. |
 | Push protection refuses a push ("Push protection" in `SENSITIVE-TEXT.md`) | Never retry and never bypass. Tell the owner at once in chat and with `PushNotification`: the kind and the place, never the value. The ticket is Not done, with a comment that gives no place and no value. In an export, it is a failed export, and the ticket stays under "Done". Both stop the run early. |
-| A step skill fails | Retry once, then Not done. Never retry after push protection refused a push (the row above) |
+| A step skill fails | Retry once, then Not done. Never retry after push protection refused a push (the row above), and never retry `workflow-ticket` for the fix ticket of a red CI run ("A red CI run on `main`") |
 | A subagent returns a question or a failure ("Subagents" in REFERENCE.md) | Answer it from the row of this table that fits, as if this session met it. Start a new call only when that answer lets the work go on, not for Not done |
 | "Subagents" in REFERENCE.md says stop and ask | Not done. In an export: a failed export |
 | Bug triage asks to overwrite `test.md` after a later fix, or in a run that the after-compaction hook asks for (`.claude/settings.json`) | Yes |
@@ -227,7 +229,8 @@ Both loops run in full, with these additions:
 ## After each merge
 
 **New tickets.** Look at findings left for their own ticket, real problems outside the ticket's
-scope, CI failures the PR did not cause, and docs that no longer match. For each one, search open
+scope, CI failures on the PR that it did not cause, and docs that no longer match. Leave out a red CI run on
+`main`: "A red CI run on `main`" (below) handles it. For each one, search open
 and closed issues for a duplicate. Add it to a related open ticket if one exists, after the check of the text
 ("Each outgoing text" in `SENSITIVE-TEXT.md`), or else draft a
 ticket in the ticket standard and create it with `workflow-ticket`. Pass the draft as approved. Put something only suspected under "Watch". In a backlog run, new tickets join
@@ -250,29 +253,43 @@ merge. In a one-ticket run, new tickets are created but not fixed.
   stop the run early;
 - `main` is pulled and clean;
 - the CI run on `main` for the merge commit ended with `success`, and so did the run for the
-  merge commit of the export PR when one merged. For a release, step 4 of its
-  release run already says so. Otherwise check it as that step ("Step 4, the CI run" in
-  `RELEASE-RECORD.md`) does, with its one rerun. A run that is missing or did not finish cannot be
-  fixed here;
+  merge commit of the export PR when one merged ("A red CI run on `main`", below). A run that is missing or
+  did not finish cannot be fixed here;
 - no review thread is open.
 
 Fix what is missing before the next ticket. Then:
 
 - An empty folder that the OS locks goes under "Leftover folders".
-- A CI run on `main` that is still red after its one rerun (on the PR's merge commit or on its
-  export merge commit) gets a fix ticket, unless the PR's release run record (the one that
-  names this PR and its merge commit) is `failed` and names a fix ticket, or still says
-  `fix ticket: creating` with no number. That release already stops the run or puts its fix
-  ticket next ("Publish the release" row), and a second ticket, or a new call to
-  `workflow-ticket`, could make two issues for one defect. Then make no fix ticket now. List each red run under "For you", with the release fix ticket or
-  `fix ticket: creating`, and say there that the owner makes a fix ticket for a red run that the
-  release fix does not cover. A release fix that leaves `main` red cannot pass CI on its own PR,
-  so it is Not done and the run stops; nothing is lost. When the run makes a fix ticket: in a
-  backlog run it runs next, and if it is Not done, the run stops. A one-ticket run creates it,
-  reports the red check and stops. A backlog run that already stops early (a release that
-  waits, for example) also creates it, reports the red check and stops.
+- A CI run on `main` that is still red: "A red CI run on `main`" (below).
 - Anything else that cannot be fixed goes under "Not done" as the blocking condition, and the run
   stops, because later tickets would start from a bad state.
+
+**A red CI run on `main`.** Check the CI run of the PR's merge commit, of the merge commit of its export PR,
+and of the merge commit of a release run at the start of the run ("The report"), each commit once. When step 4
+of the release run, step 12 of `EXPORT.md` or the report has a result for the commit, take that result.
+Otherwise, also when Setup ended the release run before step 4, check the commit as "Step 4, the CI run" in
+`RELEASE-RECORD.md` does, with its one rerun. Write each result in the report at once, in the "Done" entry of the ticket or under "For you".
+When a case below stops the run early, first check the other commits too, so that each red run is listed. For a
+run that is still red, take the first case that fits:
+
+1. The PR's release run record (the one that names this PR and its merge commit) is `failed` and names a fix
+   ticket, or still says `fix ticket: creating` with no number: make no fix ticket. That release already stops
+   the run or puts its fix ticket next ("Publish the release" row), and a second ticket could make two issues
+   for one defect. List each red run under "For you", with the release fix ticket or `fix ticket: creating`, and
+   say there that the owner makes a fix ticket for a red run that the release fix does not cover. A release fix
+   that leaves `main` red cannot pass CI on its own PR, so it is Not done and the run stops; nothing is lost.
+2. The PR raised the mod version, and its release run record cannot be found or read, or is the record of another
+   session that is not finished: make no fix ticket, because the record can name one, or that session can make
+   one. List each red run under "For you", and stop the run early.
+3. An open issue is already for the same failure ("New tickets", the search for a duplicate): it is the fix
+   ticket. Add the link of the red run to it.
+4. Otherwise create the fix ticket, one for each defect. When `workflow-ticket` fails, do not retry it, because
+   GitHub may have made the issue although the answer was lost. List each red run under "For you", and stop the
+   run early.
+
+In a backlog run the fix ticket of case 3 or 4 runs next, and if it cannot run or is Not done, the run stops. A
+one-ticket run, and a backlog run that already stops early (a release that waits, for example), reports the
+red check and the fix ticket, and stops.
 
 Before any early stop, list under "For you" each open export record, and each "Done" ticket with
 points of `workflow-manual` Step 9 left to do (name them). List every ticket left in the queue
