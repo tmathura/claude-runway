@@ -420,6 +420,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/EXPORT.md", "\n7. ", ["First look for the hold file again", "(it writes the hold file first), then write `failed: push protection` in the record. No later step pushes again."]],
     ["workflow-common/EXPORT.md", "Only after exit 0 and an empty status", ["on the body file, with `--merge-message`"]],
     ["workflow-common/EXPORT.md", "\n11. ", [
+      "A secret or a private detail that merge point 1 finds in the PR text is a failed export too: handle it as such a find of step 9, with the same `failed:` value and the same closing comment.",
       "do the title check of step 10 again. Look for the hold file too: when it exists, the export failed.",
       "as `workflow-commit` step 6 writes and checks it), look for the hold file once more"
     ]],
@@ -442,10 +443,13 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "check the title and the body of the PR as they are on GitHub now",
       "with `--merge-message`",
       "When the command fails or the file is empty, try once more. After a second failure, do not merge",
-      "check that file, and only then run `gh pr edit`",
+      "add the word to `$WT_ROOT/history-terms.txt`, so that no export copies it",
+      "Do not edit the PR in these two cases: the owner decides that.",
+      "When the only find is words that skip CI, correct the text in a file, check that file, and only then run `gh pr edit`",
       "A secret in that text is public already: add it to the hold file"
     ]],
     ["workflow-auto/SKILL.md", "Before the queue, and again before each ticket", ["look for the hold file", "stop the run before any branch is made"]],
+    ["workflow-auto/SKILL.md", "\n| Step 9 point 1: the text of the ticket's own PR on GitHub", ["has a secret or a private detail | Not done, and do not edit the PR text. Tell the owner at once in chat and with `PushNotification`", "For a secret, post no comment on GitHub other than `workflow-auto: made draft`"]],
     ["workflow-auto/SKILL.md", "\n| Push protection refuses a push", ["Never retry and never bypass.", "Both stop the run early."]],
     ["workflow-auto/SKILL.md", "\n| A step skill fails", ["Never retry after push protection refused a push"]],
     ["workflow-auto/SKILL.md", "\n| The export PR fails", ["except after a push that push protection refused"]],

@@ -218,7 +218,9 @@ fails, the record stays open.
     read or an edit fails twice, the export failed: there is no merge.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9
     (`pr-and-merge.md`), with no question. Just before the merge command, do the title check of step 10
-    again. Look for the hold file too: when it exists, the export failed. When the branch is behind `main` or
+    again. Look for the hold file too: when it exists, the export failed. A secret or a private detail that
+    merge point 1 finds in the PR text is a failed export too: handle it as such a find of step 9, with the
+    same `failed:` value and the same closing comment. When the branch is behind `main` or
     conflicts with it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
     (`git merge --no-commit --no-ff origin/main`), take `main`'s side for each conflicted file
     (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run the export again
