@@ -16,7 +16,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#74 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-074.md) (`enhancement`)
 - [#75 Catch up with the remote branch when a ticket is resumed](github/2026/12/issue-075.md) (`enhancement`)
 - [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](github/2026/12/issue-076.md) (`enhancement`)
-- [#77 Report a dropped Copilot re-request, and keep polling through a short gh outage](github/2026/12/issue-077.md) (`bug`)
 - [#78 Record the reviewer and the outcome of every review finding](github/2026/12/issue-078.md) (`enhancement`)
 - [#79 Give the spec review and the assessment review their own focus text](github/2026/12/issue-079.md) (`enhancement`)
 - [#80 Leave open requirements, drift and scope changes to the owner](github/2026/12/issue-080.md) (`enhancement`)

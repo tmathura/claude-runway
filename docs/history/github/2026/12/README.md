@@ -32,7 +32,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), open
 - [Issue #75: Catch up with the remote branch when a ticket is resumed](issue-075.md), open
 - [Issue #76: Limit the CI wait before a merge, and rerun an unrelated failed job once](issue-076.md), open
-- [Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage](issue-077.md), open
+- [Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage](issue-077.md), closed
 - [Issue #78: Record the reviewer and the outcome of every review finding](issue-078.md), open
 - [Issue #79: Give the spec review and the assessment review their own focus text](issue-079.md), open
 - [Issue #80: Leave open requirements, drift and scope changes to the owner](issue-080.md), open
@@ -88,3 +88,4 @@ Built by `npm run history`. Do not edit.
 - [PR #138: [#49] Read every release with the tag, drafts too](pull-138.md), merged
 - [PR #140: [#14] Keep a feature.json file that is inside a bug folder](pull-140.md), merged
 - [PR #143: [#59] Count a CodeRabbit review that is carried forward](pull-143.md), merged
+- [PR #145: [#77] Report a dropped Copilot re-request and outlast a gh outage](pull-145.md), merged

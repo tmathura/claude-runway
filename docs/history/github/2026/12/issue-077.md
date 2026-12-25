@@ -2,14 +2,14 @@
 kind: "issue"
 number: 77
 title: "Report a dropped Copilot re-request, and keep polling through a short gh outage"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:24Z"
-closed_at: null
+closed_at: "2026-12-25T13:30:08Z"
 url: "https://github.com/tmathura/claude-runway/issues/77"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage
@@ -49,3 +49,17 @@ A dropped re-request is reported as exit 4 about 2 minutes after it was made. A 
 - [ ] Tests: a dropped re-request gives exit 4 near 2 minutes; a review between the requests gives exit 0; without the option nothing changes.
 - [ ] Tests: one failed read and then a success goes on; 10 minutes of failures give exit 2 with the error; a call that hangs is cut off.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Blind plans by Codex and Copilot CLI, before they saw Claude's plan.
+
+- **Agree:** the root cause; `--requested-at` sets the request time and starts the 2-minute clock; without it nothing changes; reviews are read again before exit 4; a row of failures ends after a check that worked; exit 2 with the last error after 10 minutes or when the tries run out while `gh` fails; `execFileSync` stays, with a time limit; the texts in the review loop, the Copilot file and `workflow-auto`.
+- **Differ:** Copilot CLI takes the time just after the request, Claude and Codex just before it. Before is safer: a start that comes at once still counts.
+- **Differ:** Claude refuses `--requested-at` next to `--no-copilot`, because it would do nothing.
+- **Taken from them:** a hard kill (`SIGKILL`) for a call that hangs (Codex).
+- **Checked on a real PR:** on PR #143, a second request while Copilot was at work ended with exit 0 and left no `review_requested` event.
+- **From the plan review:** with the option, its time alone is the request time, because a check suite that is made late could hide a good start (Codex). A Copilot review found just before exit 4 does not end the wait for CodeRabbit (Codex). Rejected: cut each call so that exit 2 comes at exactly 10 minutes (Codex). The issue asks for exit 2 after 10 minutes, and one slow call more does no harm.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
