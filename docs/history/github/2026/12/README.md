@@ -13,7 +13,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), closed
 - [Issue #50: Resume a history export after a summary of the conversation](issue-050.md), closed
 - [Issue #53: Check every red CI run on main once and make at most one fix ticket](issue-053.md), closed
-- [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), open
+- [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), closed
 - [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), closed
 - [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), closed
 - [Issue #61: End a review loop when no finding changes a requirement or a contract](issue-061.md), closed
@@ -94,3 +94,4 @@ Built by `npm run history`. Do not edit.
 - [PR #151: [#74] Resume a merged ticket, and stop on a closed issue](pull-151.md), merged
 - [PR #153: [#75] Catch up with the remote branch when a ticket is resumed](pull-153.md), merged
 - [PR #155: [#53] Check each red CI run on main once, with one fix ticket at most](pull-155.md), merged
+- [PR #157: [#58] Start the CodeQL scan of a PR when GitHub does not start it](pull-157.md), merged
