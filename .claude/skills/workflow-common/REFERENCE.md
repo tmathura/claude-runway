@@ -9,7 +9,7 @@ it, in `.claude/skills/workflow-common/`:
 
 | File | Holds | Read at |
 | --- | --- | --- |
-| `BUG-TRIAGE.md` | "Bug triage" | Before bug triage is offered or used: `workflow-manual` Steps 1, 4, 5 and 7 of a ticket that uses it |
+| `BUG-TRIAGE.md` | "Bug triage" | Before bug triage is offered or used: `workflow-manual` Steps 1, 4, 5, 7 and 8b of a ticket that uses it |
 | `REVIEW-LOOP.md` | "Local review loop", "Background calls", "Code review round" | The blind plan and the plan review; `workflow-manual` Resume and Step 7; `PR-REVIEW-LOOP.md` steps 5 and 6 |
 | `PR-REVIEW-LOOP.md` | "PR review loop" | `workflow-manual` Step 8b; `EXPORT.md` step 9 |
 | `RELEASE-RECORD.md` | "Tag check", "Record", "Setup step 1", "Step 4, the CI run" | The start of `workflow-auto`, before each of its tickets and after each merge; `workflow-manual` Step 9 points 7 and 9; `EXPORT.md` step 12 |
@@ -155,14 +155,15 @@ text has no implementation call); `code-review` and the docs check; the calls of
 history commands; the band reading; a finding that one search or one file read can check.
 
 **The prompt** gives the path of the checkout, the task, the files to read, the answers that are known
-already (such as the overwrite of `test.md`), the form of the report, and these rules:
+already, the form of the report, and these rules:
 
 - Do not commit, stage, push, write to GitHub, ask the owner, decide a gate or the scope, or start a
   subagent.
 - When you need one of these, or a command or a test fails, stop, change nothing more, and return the
-  question or the failure with the output of the failed command.
+  question or the failure with the output of the failed command. The one exception is the new test that must fail
+  before the fix ("Failing test first" in `BUG-TRIAGE.md`).
 - `/speckit-bug-fix` and `/speckit-bug-test` still write their report file (`fix.md`, `test.md`) after a
-  failure, and change nothing else after it.
+  failure, and change nothing else after it, with the same exception.
 - Give the exit code and the last line of each command, and all output of the hooks test.
 
 **One at a time.** Start no subagent while another one or a local reviewer runs. The main session changes

@@ -109,9 +109,10 @@ test("the after-compaction hook prints its text from the root and from a subfold
   }
 });
 
-test("workflow-auto overwrites test.md in a run that the hook asks for", () => {
-  const row = read(".claude/skills/workflow-auto/SKILL.md").split("\n").find((line) => line.startsWith("| Bug triage asks to overwrite"));
-  assert.match(row, /the after-compaction hook asks for .*\| Yes \|$/);
+test("a new run of the bug test never meets an old test.md", () => {
+  const text = flat(read(".claude/skills/workflow-common/BUG-TRIAGE.md"));
+  assert.ok(text.includes("Before each new run of test, delete a `test.md` that is still there."));
+  assert.ok(!read(".claude/skills/workflow-auto/SKILL.md").includes("asks to overwrite"));
 });
 
 test("CLAUDE.md says when a check of a subagent counts", () => {
