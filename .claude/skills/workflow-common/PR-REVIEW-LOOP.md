@@ -55,8 +55,8 @@ Each round:
    there were none) and the PR body has no `not applied:` or `head moved:` line,
    skip steps 5 to 7: reply and resolve (step 8), update the PR body with
    `gh pr edit <n> --body-file "<file>"` (nothing to push; the body keeps every rejected finding and
-   is checked for sensitive text first, as "PR body" in `REFERENCE.md` says), and check the loop's
-   end rule below.
+   is checked for sensitive text first, as "PR body" in `REFERENCE.md` says), start a
+   missing CodeQL scan (step 9), and check the loop's end rule below.
 5. **Run local review rounds on the fixes** ("Local review loop" in `REVIEW-LOOP.md`): each ready local
    reviewer, with the working-tree call of its file and the findings as the focus. When
    `git status --porcelain` is empty, use the branch call. Check their findings too. If you fix any of
@@ -102,7 +102,8 @@ and retry" in its file), all its reviews have been read, and one of these is tru
 - No reviewer reported a new finding for that head, and no thread is open. "Nothing left" in each
   reviewer's file says what its clean review looks like.
 - Every finding left for that head was rejected with its reason, in this round or an earlier one,
-  each thread got a reply and is resolved, and nothing was pushed after that head.
+  each thread got a reply and is resolved, and nothing was pushed after that head, except an empty commit that
+  only started the CodeQL scan.
 
 Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding, for a
 question of the local review loop in step 5, or when 20 rounds have run: **One more round (Recommended)** / **Reject the open

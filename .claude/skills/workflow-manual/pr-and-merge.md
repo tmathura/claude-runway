@@ -42,7 +42,8 @@ The PR is ready when all of these are true:
 - `gh pr view <n> --json state,isDraft,mergeable,mergeStateStatus,headRefOid` shows `OPEN`, not a
   draft, `MERGEABLE`, `CLEAN`, and a `headRefOid` equal to `git rev-parse HEAD`. Read it after the
   checks have ended: while a required check runs, the state is `BLOCKED`. When it stays `BLOCKED` with every
-  check passed and no open thread, look for the scan ("A missing CodeQL scan" in REFERENCE.md).
+  check passed and no open thread, look for the CodeQL scan and start a missing one ("A missing CodeQL scan" in
+  REFERENCE.md). Then run these checks again on the new head.
 - The working tree is clean.
 
 **Bring the branch up to date.** The ruleset on `main` ("Branch rules" in REFERENCE.md) merges a PR

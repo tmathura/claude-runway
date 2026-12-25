@@ -452,8 +452,9 @@ and for an export PR.
    gh run list --workflow CodeQL --commit <head sha of the PR> --json databaseId --jq length
    ```
 
-   `0` still 2 minutes after the push means that the scan is missing. Any other number is a scan that started: wait
-   for it. A call that fails twice says nothing: look again in Step 9, and when it fails there too, stop and report.
+   `0` still 2 minutes after the push means that the scan is missing. Any other number is a scan that started:
+   `gh pr checks` shows how it ends, and it is handled as any other check. A call that fails twice
+   says nothing: look again in Step 9, and when it fails there too, stop and report.
 2. **Start it** only when the online reviewers are done with the present head, because a push can cancel a
    review. When the round pushes a fix, that push can start the scan: look again after it. Otherwise look once
    more, and when the scan is still missing, make an empty commit with the description
@@ -462,9 +463,14 @@ and for an export PR.
    reviewed head (or another such commit on it), and `git diff --quiet <reviewed head> HEAD` succeeds. It gets
    no new review round, and no online reviewer is waited for again, also after a resume. Before the merge, read
    the reviews, the comments and the threads that are there all the same, and answer each new finding.
-4. **Twice at most.** When the head with the empty commit has no scan 2 minutes after its push either, wait with a
-   background `exec sleep 1800`, and look again. When it is still missing, make one more empty commit. When that one
-   starts no scan either, the fault is at GitHub: stop and ask. Never merge around the ruleset.
+4. **Twice at most.** Before each empty commit, also after a resume, count the ones on top of the branch with
+   `git log -2 --format='%cI %s'`:
+   - none: make the first one;
+   - one: wait with a background `exec sleep` until it is 30 minutes old, look again, and make the second one;
+   - two: the fault is at GitHub. Stop and ask. When the owner answers to go on (for a ticket that was held, the
+     removed label), make one more.
+
+   Never merge around the ruleset.
 
 ## Release
 
