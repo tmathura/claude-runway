@@ -582,11 +582,15 @@ When the run passes, publish a GitHub release on that same merge commit:
 Before the command, do the release list check and then the tag check, as "Publishing" in
 `.claude/skills/workflow-common/RELEASE.md` says (from the main checkout, with `MAIN` set as
 "Shell and paths" in `REFERENCE.md` says). The release list adds `--latest=false` when a
-higher version has a release, and stops the publish when it fails twice. Run the command only when
-both checks allow it.
+higher version has a release, and stops the publish when it fails twice. When there is no tag, push it
+on the merge commit, never with force, and do the tag check again. So a tag that somebody makes on
+another commit stops the publish before a release exists. When the push fails, do not publish and
+do not push again. Run the command only when both checks allow it.
 
 ```bash
-gh release create vX.Y.Z --target <merge commit> --title "vX.Y.Z" --notes-file <entry> --generate-notes
+git -C "$MAIN" push --no-follow-tags origin "<merge commit>:refs/tags/vX.Y.Z"   # only when there is no tag
+# do the tag check again, then:
+gh release create vX.Y.Z --verify-tag --target <merge commit> --title "vX.Y.Z" --notes-file <entry> --generate-notes
 ```
 
 After the command, whether it worked or failed, do the checks in "After publishing" in
