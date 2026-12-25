@@ -367,6 +367,29 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "Never edit or reopen a closed or merged PR."
     ]],
     ["workflow-pr/SKILL.md", "## Create or update", ['Do "Find the PR" again just before you create or edit']],
+    ["workflow-pr/SKILL.md", "\n4. ", [
+      "This skill never commits",
+      "`git status --porcelain --untracked-files=all`",
+      "A tracked change, staged or not, or an untracked file that this ticket made: stop, and name each file.",
+      "An untracked file in the ticket's planning folder, or one that you cannot place, counts as the ticket's.",
+      "Any other untracked file: go on, and list it in the report"
+    ]],
+    ["workflow-pr/SKILL.md", "\n6. ", ["Not on an export branch: the page step"]],
+    ["workflow-commit/SKILL.md", "- When `workflow-manual` passed a file list", [
+      "For the page commit (the list is only the generated `review.html` of the page step), do not ask about untracked files"
+    ]],
+    ["workflow-manual/pr-and-merge.md", "## Step 8. Push and PR", [
+      "Then it is a new Step 4 change: go on at Step 5",
+      "Never commit an untracked file when it is not clear that this ticket made it and needs it",
+      "A file that is not the ticket's must leave the planning folder before the push"
+    ]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n6. ", ["and the list of the files that the round changed, new ones too"]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n7. ", ["go back to step 4 with it. It counts as a change there, so steps 5 to 7 run."]],
+    ["workflow-auto/SKILL.md", "\n| Untracked files that this ticket did not create", ["At a push and its page commit: go on", "Otherwise: Not done"]],
+    ["workflow-common/REFERENCE.md", "`<folder>` is the ticket's own planning folder", [
+      "every change of the folder's Markdown must be in a commit already",
+      "When one is not, do not commit it here: Step 8, or step 7 of the PR review loop, says where it goes."
+    ]],
     ["workflow-manual/resume.md", "\n3. ", [
       "With no open PR and a merged one, stop and report it.",
       "A closed PR counts as no PR"
@@ -378,6 +401,10 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       assert.ok(passage.includes(part), `${file}, ${start.trim()}: missing: ${part}`);
     }
   }
+});
+
+test("workflow-pr has no path that commits", () => {
+  assert.doesNotMatch(read(path.join(SKILLS, "workflow-pr/SKILL.md")), /workflow-commit|git commit/);
 });
 
 test("no workflow skill calls gh pr view without a number, which also returns a closed or merged PR", () => {

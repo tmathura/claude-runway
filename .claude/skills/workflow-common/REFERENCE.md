@@ -352,8 +352,9 @@ review round alone does not build the page.
 
 `<folder>` is the ticket's own planning folder, the one in the issue's `Spec:` or `Bug notes:` line,
 without the `/` at its end. Do nothing when the issue has no such line, on an export branch, and for the
-folder of a merged ticket. Otherwise, first put every change of the folder's Markdown in a commit, so that
-the page's snapshot is that commit, not `-wip`. Then take the first case that fits:
+folder of a merged ticket. Otherwise, every change of the folder's Markdown must be in a commit already,
+so that the page's snapshot is that commit, not `-wip`. When one is not, do not commit it here: Step 8, or
+step 7 of the PR review loop, says where it goes. Then take the first case that fits:
 
 - **A page that was written by hand:** leave it alone. It is one when the file, its staged copy
   (`git show ':<folder>/review.html'`) or its copy in `HEAD` has no marker of the skill (Step 1 of

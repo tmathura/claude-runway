@@ -29,7 +29,8 @@ any file is staged, changed or new, stop and report it. Skip step 3, and commit 
 3. **If nothing is staged:**
    - When `workflow-manual` passed a file list, stage those files by name
      (`git add -- <files>`). Leave any other changed or untracked files alone, and ask whether they
-     belong to this ticket.
+     belong to this ticket. For the page commit (the list is only the generated `review.html` of the page
+     step), do not ask about untracked files: check 4 of `workflow-pr` looks at them before the push.
    - Otherwise ask: **Stage tracked changes with `git add -u` (Recommended)** / **Pick files** /
      **Stop**.
    - If there is nothing to commit at all, say so and stop.

@@ -20,9 +20,14 @@ Stop and report if one of these fails:
    branch `export/<n>-history` (`EXPORT.md` "History export"). Take `<n>` from it.
 3. `gh auth status` shows a login, and `gh api repos/tmathura/claude-runway --jq .permissions.push`
    prints `true`.
-4. `git status --porcelain` is empty. If not, run `workflow-commit` first. But when it lists the
-   `review.html` of the ticket's planning folder, and that page was not written by hand ("Spec review
-   page" in REFERENCE.md says how to tell), a page step was cut off: commit nothing, and check 6 fails.
+4. No change of this ticket is left out of the commits. This skill never commits: no test and no review
+   would see that commit. Read `git status --porcelain --untracked-files=all`:
+   - A tracked change, staged or not, or an untracked file that this ticket made: stop, and name each file.
+     The caller commits it and runs a review round first. Under `workflow-auto`, the ticket is Not done.
+     When the only such file is the `review.html` of the ticket's planning folder, and it was not written by
+     hand ("Spec review page" in REFERENCE.md says how to tell), a page step was cut off: check 6 fails.
+   - An untracked file in the ticket's planning folder, or one that you cannot place, counts as the ticket's.
+   - Any other untracked file: go on, and list it in the report ("Output"). A push sends only commits.
 5. After `git fetch origin`, `git log origin/main..HEAD` shows at least one commit.
 6. Not on an export branch: the page step ("Spec review page" in REFERENCE.md "Checking review
    findings") has nothing left to do on this `HEAD`. Only check it, and build no page here. If this
@@ -85,8 +90,8 @@ On an export branch the title is `[#<n>] Export the history of #<n>`, exactly.
 
 ## Output
 
-Name each closed or merged PR that "Find the PR" gave, with its state. End the reply with two lines, the
-URL and then the number of the PR that was created or edited:
+Name each closed or merged PR that "Find the PR" gave, with its state, and each untracked file that check 4
+let pass. End the reply with two lines, the URL and then the number of the PR that was created or edited:
 
 ```
 https://github.com/tmathura/claude-runway/pull/<number>
