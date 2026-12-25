@@ -174,10 +174,10 @@ function allowed(kind, value, from) {
     // The value stops at a space and at a marker, and a template can hold both: then the rest of
     // the line tells. Else a private word that was replaced in a template would make a find.
     const start = value.indexOf("=") + 1;
-    return (
-      /^[${[]/.test(value.slice(start)) &&
-      isTemplate(from.slice(start).split("\n", 1)[0].split(OWN_MARKER), /^(?:$|[;\s"'`<>])/)
-    );
+    // The limit keeps a long line with many templates fast. The `~` keeps a cut from reading as the end
+    // of the line: else a template with a real value directly after the cut would pass.
+    const [line] = from.slice(start, start + 3000).split("\n", 1);
+    return /^[${[]/.test(line) && isTemplate((line.length < 3000 ? line : `${line}~`).split(OWN_MARKER), /^(?:$|[;\s"'`<>])/);
   }
   if (kind === "cookie") {
     // Each value is looked at. In a `Set-Cookie` header the first pair is the cookie; a pair

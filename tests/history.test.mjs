@@ -2260,6 +2260,8 @@ test("a quoted value with no closing quote is read as an unquoted one", () => {
 test("a value longer than the limit of its pattern is replaced to its end", () => {
   const long = "Ab1!".repeat(17_000);
   assert.equal(redacted(`Server=x;${PWD}${long};Port=1`), "Server=x;[removed: connection string];Port=1");
+  // The template ends where the text that `allowed` reads is cut.
+  assert.equal(redacted(`${PWD}{${"a".repeat(2_998)}}${VALUE};Port=1`), "[removed: connection string];Port=1");
   assert.equal(redacted(`${API_KEY}=${long}, then`), `[removed: ${KEY_KIND}], then`);
   // The outer value is let pass, and the inner one is a find.
   assert.equal(redacted(`${SECRET}: see(${API_KEY}=${long}, then`), `${SECRET}: see([removed: ${KEY_KIND}], then`);
@@ -2414,14 +2416,15 @@ test("a long line is checked in little time", () => {
   const long = (part) => part.repeat(Math.ceil(50_000 / part.length));
   const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
   lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
-  lines.push(`${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
+  lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");
   const terms = path.join(makeTempDir(), "terms.txt");
   fs.writeFileSync(file, lines.join("\n"));
   fs.writeFileSync(terms, "home\n");
   // A scan that is stopped at the time limit has no exit code.
-  assert.equal(run(process.execPath, [SCRIPT, "scan", "--terms", terms, file], { cwd: dir, timeout: 5000 }).status, 1);
+  const { status, stdout, stderr } = run(process.execPath, [SCRIPT, "scan", "--terms", terms, file], { cwd: dir, timeout: 5000 });
+  assert.deepEqual([status, stderr, stdout.trim().split("\n").at(-1)], [1, "", `${file}:${lines.length}: connection string`]);
 });
 
 // Bytes that are no UTF-8 and no UTF-16 with its mark.
