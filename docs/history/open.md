@@ -5,7 +5,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 ## Issues
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
-- [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
 - [#16 Show the newest saved limits reading in every open session](github/2026/11/issue-016.md) (`enhancement`, `question`): waits for the owner
 - [#17 Show the recent pace of the 5-hour limit in the band](github/2026/11/issue-017.md) (`enhancement`)
 - [#18 Burn the 5-hour share into its new value after a prompt](github/2026/11/issue-018.md) (`enhancement`)
@@ -36,6 +35,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#92 Post each plan review round as a comment on the issue](github/2026/12/issue-092.md) (`enhancement`)
 - [#123 Make the sensitive-text check fast on long repeated texts](github/2026/12/issue-123.md) (`bug`)
 - [#127 Find the forms of secrets that #122 left out of the sensitive-text check](github/2026/12/issue-127.md) (`bug`)
+- [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](github/2026/12/issue-141.md) (`enhancement`)
 
 ## PRs
 
