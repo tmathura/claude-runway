@@ -2629,10 +2629,223 @@ test("the markers of the script are no find, for a listed word or as a value", (
   }
 });
 
+const TOK = ["tok", "en"].join("");
+const BASIC = ["Ba", "sic "].join("");
+const base64 = (text) => Buffer.from(text, "latin1").toString("base64");
+// Each case is the text before the find, the find, and the text after it.
+const assertReplaced = (kind, cases) => {
+  for (const [before, value, after = ""] of cases) {
+    const cleaned = redacted(before + value + after);
+    assert.equal(cleaned, `${before}[removed: ${kind}]${after}`, before + value + after);
+    assert.deepEqual(findSensitive(cleaned), [], cleaned);
+  }
+};
+
+test("a value that looks random is found after more key names", () => {
+  assertReplaced(KEY_KIND, [
+    ["", `${TOK}=${VALUE}`, " after"],
+    ["", `${TOK}: ${VALUE}`, " after"],
+    ["", `${TOK.toUpperCase()}="${VALUE}"`, " after"],
+    ["", `${["private", "key"].join("_")}: ${VALUE}`],
+    ["", `${["access", "key"].join("_")}=${VALUE}`],
+    ["", `${["private", "Key"].join("")}: "${VALUE}"`, ","],
+    ["my-", `${TOK}: ${VALUE}`],
+    ["db", `${["Pass", "word"].join("")}=${VALUE}`],
+    ['"db', `${["Pass", "word"].join("")}": "${VALUE}"`, "}"],
+    // The kinds of random values: with a mark in it, letters of one case, a prefix, a UUID.
+    ["", `${TOK}=Abcdef1!ghijkl`],
+    ["", `${TOK}: ab12cd34ef56`],
+    ["", `${TOK}: AB12CD34EF56==`],
+    ["", `${TOK}: glpat-${VALUE}`],
+    ["", `${TOK}: ${["9f8c7b6a", "5e4d", "4321", "8765", "123456abcdef"].join("-")}`]
+  ]);
+});
+
+test("a value that looks random is found with marks around its name", () => {
+  assertReplaced(KEY_KIND, [
+    ["**", `${API_KEY}**: ${VALUE}`],
+    ['"see **', `${API_KEY}**: ${VALUE}`, '"'],
+    ["`", `${TOK}\`: \`${VALUE}`, "`"],
+    ['"see <', `${API_KEY}>${VALUE}`, '"'],
+    ["<", `${API_KEY}>${VALUE}`, `</${API_KEY}>`],
+    ["{", `${API_KEY}}: ${VALUE}`],
+    ["{{", `${API_KEY}}}: ${VALUE}`],
+    ['\\"', `${TOK}\\": \\"${VALUE}\\`, '"'] // JSON inside JSON
+  ]);
+});
+
+test("a value that looks random is found with a sign or a brace before it", () => {
+  assertReplaced(KEY_KIND, [
+    ["", `${API_KEY}=$${VALUE}!y`],
+    ["", `${PASS}: $${VALUE}!`],
+    ["", `${API_KEY}=(${VALUE}`, ")"],
+    ["", `${API_KEY}={${VALUE}`, "}"],
+    ["", `${API_KEY}={{${VALUE}`, "}}"],
+    ["", `${API_KEY}={{ ${VALUE}`, " }}"]
+  ]);
+});
+
+test("a key with a hyphen, in braces or after a colon is found", () => {
+  assertReplaced(KEY_KIND, [
+    ['"use ', `${API_KEY.replace("_", "-")}: ${VALUE}`, '"'],
+    ["'x-", `${API_KEY.replace("_", "-")}: ${VALUE}`, "'"],
+    ['"see {', `${API_KEY}: ${VALUE}`, '}"'],
+    ["", `${SECRET}: "x:${API_KEY}:${VALUE}"`],
+    ["{{", `${API_KEY}: ${VALUE}`, "}}"]
+  ]);
+});
+
+test("a value after a wide key name is replaced to its end, and no further", () => {
+  assertReplaced(KEY_KIND, [
+    ["", `${TOK}=${VALUE}`, ",timeout=30000"],
+    ["f(", `${TOK}=${VALUE}`, ")"],
+    ["", `${TOK}: ${VALUE}.`, " Then"],
+    ["", `${TOK}=${VALUE}.${"abc-".repeat(1_000)}`, "; x"],
+    ["", `${TOK}="${VALUE} and more"`, ", x"],
+    ["", `${TOK}="prefix ${VALUE}"`, " x"],
+    ["", `${TOK}="short.${VALUE}"`, " x"],
+    ["", `${TOK}: 'a \\' ${VALUE}'`, " x"],
+    ["", `${TOK}="${VALUE}`, " cut"]
+  ]);
+});
+
+test("a failed value does not hide a real one after it", () => {
+  assertReplaced(KEY_KIND, [
+    [`${TOK}=pageState2Fallback,`, `${TOK}=${VALUE}`],
+    [`${TOK}=aaaaaaaaaaaa:`, `${TOK}=${VALUE}`]
+  ]);
+  // The quoted text that fails ends at the opening quote of the real value.
+  assertReplaced(KEY_KIND, [[`${TOK}: "a `, `${TOK}: "${VALUE} b"`]]);
+  // The text in quotes is a find, and the value of the key in it goes on after its end.
+  assertReplaced(KEY_KIND, [["", `${TOK}="${VALUE} ${TOK}="${VALUE} b"`]]);
+});
+
+test("in JSON inside JSON, a value ends at its own escaped quote", () => {
+  for (const quote of ['"', "'"]) {
+    const mark = `\\${quote}`;
+    const field = (name, value) => `${mark}${name}${mark}: ${mark}${value}${mark}`;
+    const next = `, ${field("id", VALUE)}}${quote}`;
+    const text = `${quote}{${field(TOK, "x")}${next}`;
+    assert.deepEqual(findSensitive(text), [], text);
+    assertReplaced(KEY_KIND, [[`${quote}{${mark}`, `${TOK}${mark}: ${mark}${VALUE}\\`, `${quote}${next}`]]);
+  }
+});
+
+test("an authorization header is found in a table, in HTML, in a hash and with other schemes", () => {
+  assertReplaced("bearer token", [
+    ["", `${AUTH}: ${TOK} ${VALUE}`, " after"],
+    ["", `${AUTH}: ${BEARER}"${VALUE}`, '" after'],
+    ["| ", `${AUTH} | ${BEARER}${VALUE}`, " |"],
+    ["| `", `${AUTH}\` | \`${BEARER}${VALUE}`, "` |"],
+    ["|", `${AUTH}|${BEARER}${VALUE}`, "|"],
+    ["<td>", `${AUTH}</td><td>${BEARER}${VALUE}`, "</td>"],
+    ['<td class="x">', `${AUTH}</td> <td class="y"><code>${BEARER}${VALUE}`, "</code></td>"],
+    ['"', `${AUTH}" => "${BEARER}${VALUE}`, '"'],
+    ["", `${AUTH}: ${TOK} short.${VALUE}~x`, " after"]
+  ]);
+  assertReplaced(KEY_KIND, [
+    ["", `${AUTH}: ${BASIC}${base64("user:pass")}`, " after"], // no `=` at the end
+    ["", `${AUTH}: ${BASIC}${base64("user:hunter2")}`, " after"], // one or two `=` at the end
+    ["", `${AUTH}: ${BASIC}${base64("user:hunter2!x")}`, " after"],
+    ["", `${AUTH}: ${BASIC}${Buffer.from("user:p\u00e4ssword").toString("base64")}`, " after"],
+    ["| ", `${AUTH} | ${BASIC}${base64("user:pass")}`, " |"],
+    ["<td>", `${AUTH}</td><td>${BASIC}${base64("user:pass")}`, "</td>"],
+    ['"', `${AUTH}" => "${BASIC}${base64("user:pass")}`, '"']
+  ]);
+});
+
+test("a Basic value counts only when it is base64 of a name and a password", () => {
+  const failed = {
+    "bad base64": `${base64("user:pass")}A`,
+    "bytes that are no text": base64("us\xff:\x00\x01pass"),
+    "a control character": base64("user:\x01pass"),
+    "no colon": base64("username"),
+    "a plain word": "authentication1"
+  };
+  for (const [name, value] of Object.entries(failed)) {
+    const text = `${AUTH}: ${BASIC}${value}`;
+    assert.deepEqual(findSensitive(text), [], name);
+    assertReplaced(KEY_KIND, [[`${text} `, `${AUTH}: ${BASIC}${base64("user:pass")}`]]);
+  }
+  // The word that fails is the header name of the real value.
+  assertReplaced(KEY_KIND, [[`${AUTH}: ${BASIC}`, `${AUTH}: ${BASIC}${base64("user:pass")}`]]);
+});
+
+test("names in code, templates and prose after a wide key name are no find", () => {
+  for (const text of [
+    `const ${TOK} = OAuth2AccessToken;`,
+    `const ${TOK} = oauth2AccessTokenV2;`,
+    `${TOK}: Build20261115Notes`,
+    `${TOK} = pageState2Fallback`,
+    `${TOK}: pageState2Fallback!`,
+    `${TOK}: Deployment2026!`,
+    `${TOK}=$(getOAuth2AccessTokenV2)`,
+    `${TOK}: "see oauth2AccessTokenV2 in tests/history-2026.test.mjs"`,
+    `${TOK} = page.next_token2`,
+    `${TOK}: getToken(Abc123Def456)`,
+    `${TOK}: Abc123Def456(x)`,
+    `${TOK}: Abc123Def456==(x)`,
+    `${PASS}={{ dbPasswordV2 }}`,
+    `${TOK}=$dbPasswordV2`,
+    `${PASS}: "correct horse battery"`,
+    `${TOK}: history-2026-11-15-notes`,
+    `${TOK}=path/to/cache-v2/Files`,
+    `${TOK} = response2Data.accessTokenV2.value`,
+    `${AUTH} ${TOK} OAuth2AccessToken`,
+    `${AUTH} ${TOK} ${VALUE}`, // no separator after the header name
+    `${AUTH}: ${TOK} YOUR_ACCESS_TOKEN`,
+    `| ${AUTH} | ${BEARER}oauth2AccessTokenV2 |`,
+    `| ${AUTH} | ${BEARER}authentication-scheme-of-2026 |`,
+    `| ${AUTH} | The ${TOK} of the user, sent with each request |`,
+    ["", "mnt", "c", "Users", "runner"].join("/")
+  ]) {
+    assert.deepEqual(findSensitive(text), [], text);
+  }
+});
+
+const WSL_HOMES = [
+  ["", "mnt", "c", "Users", "janedoe"].join("/"),
+  ...["\\", "\\\\"].flatMap((slash) =>
+    ["wsl$", "wsl.localhost"].map((host) => slash + ["", host, "Ubuntu-24.04", "home", "janedoe"].join(slash))
+  )
+];
+
+test("a home folder path of WSL is found in both spellings", () => {
+  assertReplaced("home folder path", WSL_HOMES.map((home) => ["in ", home, `${home[0]}work`]));
+  assert.ok(WSL_HOMES.every((home) => findSensitive(home)[0].group === "private"));
+});
+
+test("a new form of a secret stops the export, and a home folder path of WSL is only replaced", () => {
+  for (const [kind, text] of [
+    [KEY_KIND, `my-${TOK}: ${VALUE}`],
+    [KEY_KIND, `| ${AUTH} | ${BASIC}${base64("user:pass")} |`],
+    ["bearer token", `| ${AUTH} | ${BEARER}${VALUE} |`]
+  ]) {
+    const root = makeRoot();
+    const finds = path.join(makeTempDir(), "finds.json");
+    const state = ONE();
+    state.issues[0].body = `## Problem\n\n${text}`;
+    assert.equal(runExport(root, state, { finds }).code, 4, kind);
+    assert.deepEqual(tree(root), []);
+    assert.deepEqual(JSON.parse(fs.readFileSync(finds, "utf8")).map((find) => find.kind), [kind]);
+  }
+  const root = makeRoot();
+  const state = ONE();
+  state.issues[0].body = `## Problem\n\n${WSL_HOMES.join("\n")}`;
+  assert.equal(runExport(root, state, { finds: path.join(makeTempDir(), "finds.json") }).code, 0);
+  const written = Object.values(snapshot(root)).join("\n");
+  assert.ok(written.includes("[removed: home folder path]") && !written.includes("janedoe"));
+});
+
 test("a long line is checked in little time", () => {
   const long = (part) => part.repeat(Math.ceil(50_000 / part.length));
   const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
   lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
+  const header = `${AUTH}: `;
+  lines.push(...[TOK, `${TOK}={`, `${TOK}="${VALUE} `, `${AUTH}<`, `${AUTH}|`, `${header}<a>`, header + BASIC].map(long));
+  lines.push(...[`${TOK}=${VALUE} `, `${TOK}="${VALUE}" `, `${TOK}=${VALUE}:`, `${header}${BEARER}${VALUE} `].map(long)); // finds
+  lines.push(...[`${TOK}=pageState2Fallback:`, `${TOK}="page state ${TOK}:' `, `${header}${BASIC}dXNlcg== `].map(long)); // failed values
+  lines.push(...["/mnt/c/", "/mnt", "\\\\wsl$\\", "\\\\wsl$\\a\\"].map(long));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");

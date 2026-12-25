@@ -53,9 +53,33 @@ const COOKIE_ATTRIBUTE = /^(?:Expires|Max-Age|Domain|Path|SameSite|Priority)$/i;
 // What ends a value that is longer than the limit in its pattern.
 const LONG_END = /[;\s"'`<>]|\[removed:/g;
 
+const UUID = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/i;
+// More names are read than in the first key patterns, and code uses them a lot. A name in code can have
+// a small letter, a capital and a digit too (`pageState2Fallback`), but it changes less often from one kind of
+// character to the next than a random value does. The parts are looked at one by one, because a
+// branch name or a date with words has many short ones.
+const looksRandom = (text) =>
+  UUID.test(text) ||
+  text.split(/[-_]/).some((part) => {
+    if (part.length < 12) {
+      return false;
+    }
+    if (/^(?:[a-z\d]+|[A-Z\d]+)$/.test(part)) {
+      return part.match(/\d+/g)?.length > 2;
+    }
+    const changes = part.match(/[a-z]+|[A-Z]+|\d+|[^A-Za-z\d]+/g).length - 1;
+    // A mark at the end can be the end of a sentence.
+    const marked = /[^\w+/=-]/.test(part.replace(/\W+$/, ""));
+    return /[a-z]/.test(part) && /[A-Z]/.test(part) && /\d/.test(part) && (marked || changes / (part.length - 1) >= 0.45);
+  });
+
+// What stands between the name of an authorization header and its scheme, also in a table, in HTML
+// and in code. The limits keep a long line fast.
+const HEADER = /(?<![A-Za-z0-9])authorization(?:[ \t"'`*\\[\]]|<[^<>\n]{0,100}>){0,40}(?:[|:=,>]|<[^<>\n]{0,100}>)(?:[ \t"'`*\\[\]|:=,>]|<[^<>\n]{0,100}>){0,40}/.source;
+
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
-// as its last character.
+// as its last character. `ok` tells that the value of a match is a find, in place of `allowed`.
 export const PATTERNS = [
   // The whole block, so the key itself is replaced and its hash names this one key. A block with
   // no end line is taken to the end of the text: a key line can have any form (indented, quoted,
@@ -121,6 +145,36 @@ export const PATTERNS = [
     group: "secret",
     re: /(?<![A-Za-z0-9])authorization[ \t"'`*\\[\]]{0,200}[:=,][ \t"'`*\\[\]]{0,200}bearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi
   },
+  // The name can be the end of another one (`dbPassword`, `my-token`). A text in quotes is read whole, so a
+  // space or a dot in it hides nothing. Any other value is no call, and it ends before a next field.
+  // An escaped quote opens no such text: in JSON inside JSON that text would hold the next fields too.
+  {
+    kind: "password or key value",
+    group: "secret",
+    re: /(?:password|passwd|secret|token|(?:api|private|access|secret)[_-]?key)["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t*_\\]{0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}[ \t]?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]*)/gi,
+    ok: (match) => {
+      const text = match[1] ?? match[2] ?? match[3];
+      // After a string that ends at the name, only the run directly after the quote counts, as in `allowed`.
+      const read = AFTER_STRING.test(text) ? text.match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text;
+      return read.split(/[^\w+/!@#%^~-]+/).some(looksRandom);
+    }
+  },
+  {
+    kind: "bearer token",
+    group: "secret",
+    re: new RegExp(`${HEADER}(?:bearer|token)[ \\t]+["'\`]?([A-Za-z0-9._~+/-]{16,}=*)`, "gi"),
+    ok: (match) => match[1].split(/[.~=]/).some(looksRandom)
+  },
+  {
+    kind: "password or key value",
+    group: "secret",
+    re: new RegExp(`${HEADER}basic[ \\t]+["'\`]?([A-Za-z0-9+/]{8,}={0,2})(?![A-Za-z0-9+/=])`, "gi"),
+    // Prose and words in code can read as base64, but not as base64 of a name, a colon and a password.
+    ok: (match) => {
+      const text = Buffer.from(match[1], "base64").toString();
+      return /^[^\p{C}:]*:\P{C}*$/u.test(text) && Buffer.from(text).toString("base64") === match[1];
+    }
+  },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
@@ -129,7 +183,8 @@ export const PATTERNS = [
     // A separator is doubled in JSON text, and doubled again in JSON inside JSON. So a path does
     // not start at the second of two backslashes: that is the middle of a path, as in
     // "src\\home\\Button.tsx".
-    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:[\\/]{1,4}[a-z])?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
+    // WSL has the drives of Windows under /mnt, and Windows has the files of WSL under \\wsl$ or \\wsl.localhost.
+    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:(?:[\\/]{1,4}mnt)?[\\/]{1,4}[a-z]|[\\/]{2,8}wsl(?:\$|\.localhost)[\\/]{1,4}[\w.-]+)?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
   }
 ];
 
@@ -254,7 +309,7 @@ export function sha256(value) {
 // The finds in a text, in the order of the text. Finds that overlap become one find.
 export function findSensitive(text, terms = []) {
   const finds = [];
-  for (const { kind, group, re, trim, last } of PATTERNS) {
+  for (const { kind, group, re, trim, last, ok } of PATTERNS) {
     const search = new RegExp(re.source, re.flags);
     // A value that starts inside a long value ends where that one ends, so the end is looked for once.
     let longEnd = 0;
@@ -270,13 +325,13 @@ export function findSensitive(text, terms = []) {
           longEnd -= 1;
         }
       }
-      const passed = allowed(kind, value, text.slice(match.index));
+      const passed = ok ? !ok(match) : allowed(kind, value, text.slice(match.index));
       if (!passed) {
         finds.push({ kind, group, index: match.index, value: text.slice(match.index, Math.max(end, longEnd)) });
       }
       // A value can hold another key, also one whose own value goes on after the end of this one.
       // In a "connection string" both values end at the same place, so a find covers the inner key.
-      if (kind === "password or key value" || (kind === "connection string" && passed)) {
+      if (ok || kind === "password or key value" || (kind === "connection string" && passed)) {
         search.lastIndex = match.index + 1;
       }
     }
