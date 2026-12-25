@@ -58,8 +58,14 @@ Step 9 for this PR. A run that ended early can have done some of them, so:
   A branch that is still on the remote is reported and not deleted: GitHub deletes it at the merge, so somebody
   can have pushed to it since.
 - **An export that merged already** (`export/<n>-history` is `MERGED` in the list): remove its worktree and its
-  local branch when they are still there, with the same two checks. Check the CI run on `main` for its merge
-  commit too ("Step 4, the CI run" in `RELEASE-RECORD.md`), because the run can have ended before that check.
+  local branch when they are still there and pass the same two checks. Pieces that do not pass belong to a later
+  export: leave them, report them, and go on. Also wait for the CI run on `main` for its merge commit and report
+  its result, because the run can have ended before that check. Start no rerun: the earlier session can have
+  used it.
+- **An export that did not merge** (an open PR, or only a branch or a worktree): point 8 leaves it alone, as the
+  pieces of another run. Report the PR, the branch and the worktree. When no other session works on them, the
+  owner closes the PR and deletes them, and a new run then makes the export. The next export of any ticket
+  holds this history too.
 - **Point 7:** the PR raised the mod version when `package.json` has another version at the merge commit than at
   its first parent (`git show <merge commit>^:package.json`). "Record" and "Setup step 1" in
   `RELEASE-RECORD.md` say whether a run is still due, so that it never runs twice.

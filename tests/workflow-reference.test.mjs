@@ -465,13 +465,18 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/SKILL.md", "\n| closed | none is merged", ["Stop and report", "Change nothing: no edit, no assignment, no branch"]],
     ["workflow-manual/SKILL.md", "\n| open | none is merged", ["Go on below"]],
     ["workflow-manual/SKILL.md", "\n| open | one is merged", ["ask (below)"]],
-    ["workflow-manual/SKILL.md", "- **New work on this ticket:**", ["leaves out the branch of a merged PR"]],
+    ["workflow-manual/SKILL.md", "- **New work on this ticket:**", ["leaves out the branch of a merged PR", "The plan of the merged PR does not count for the new work"]],
+    ["workflow-manual/SKILL.md", "\nAsk: **Finish the merged PR", ["shows that new work has started, recommend **New work on this ticket** instead"]],
+    ["workflow-manual/resume.md", "- **An export that merged already**", ["leave them, report them, and go on", "Start no rerun"]],
+    ["workflow-manual/resume.md", "- **An export that did not merge**", ["Report the PR, the branch and the worktree."]],
+    ["workflow-auto/SKILL.md", "\nA ticket that only waited in the queue", ["A ticket that this run merged gets none of them"]],
     ["workflow-manual/resume.md", "## A merged ticket", ["Make no branch for the ticket. Do points 4 to 9"]],
     ["workflow-manual/resume.md", "- **Point 5:**", ["stop and ask: that work never merged", "reported and not deleted"]],
     ["workflow-manual/resume.md", "- **Point 8:**", ["the export starts at step 1, also when an export merged already"]],
     ["workflow-manual/pr-and-merge.md", "\n3. Whatever exit code point 2 gave", [
       "For the ticket's own PR, not for an export PR, then check that the merge closed the issue",
-      "close it with a comment that names the PR", OUTGOING, "read the state again, whatever the command gave"
+      "wait 10 seconds and read it again", "close it with a comment that names the PR", OUTGOING,
+      "only when that worked, run `gh issue close <issue>` and read the state again, whatever the command gave"
     ]],
     ["workflow-auto/SKILL.md", "\n| The issue is open and a PR of it has merged", ["Not done, because only the owner knows"]],
     ["workflow-manual/resume.md", "# workflow: manual, resume", ["A worktree that is older than the rules of point 3 (below) uses the file of `$MAIN` instead"]],

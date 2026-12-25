@@ -184,7 +184,7 @@ as before, and the same stop holds it again.
 | Bug triage asks to overwrite `test.md` after a later fix, or in a run that the after-compaction hook asks for (`.claude/settings.json`) | Yes |
 | The poll of an online reviewer times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. A poll exit code that belongs to one reviewer is not a timeout. Exit 2 is not one either: after a `gh` failure run the poll once more, and when it ends with exit 2 again, the ticket is Not done (an export: a failed export). A reviewer that this marks not available for the head never counts toward the 3 timeouts and never stops the run. |
 | A local reviewer becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done |
-| The issue is open and a PR of it has merged ("The state of the ticket" in `workflow-manual`) | Not done, because only the owner knows whether the ticket was reopened. A `decision:` comment gives the answer. |
+| The issue is open and a PR of it has merged ("The state of the ticket" in `workflow-manual`) | Not done, because only the owner knows whether the ticket was reopened. The comment goes on the issue. A `decision:` comment of the owner that answers this question and is newer than the merge stays valid, also after a later hold. |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
 | Any other choice | The (Recommended) option, logged under "To verify" |
 
@@ -206,8 +206,8 @@ For the ticket this run was working on:
 5. Add it to the report, then go on with the next ticket that does not depend on it.
 
 A ticket that only waited in the queue, or that waits for another issue ("Depends on"), is only listed in
-the report. A ticket that this run worked on gets the steps above even when it has no branch yet. A merged
-ticket gets none of them: the report says which cleanup is left and which step to retry.
+the report. A ticket that this run worked on gets the steps above even when it has no branch yet. A ticket
+that this run merged gets none of them: the report says which cleanup is left and which step to retry.
 
 ## Reviews
 

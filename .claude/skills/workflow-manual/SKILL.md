@@ -74,13 +74,17 @@ when the list has 1000 PRs and can be cut off, stop and report. Then take the ca
 | open | none is merged | Go on below |
 | open | one is merged | The ticket can be a reopened one: ask (below), and name an open PR in the question |
 
-Ask: **Finish the merged PR (Recommended)** / **New work on this ticket** / **Stop**.
+Ask: **Finish the merged PR (Recommended)** / **New work on this ticket** / **Stop**. When an open PR of the
+ticket, or a branch of it with another name than the merged one, shows that new work has started,
+recommend **New work on this ticket** instead.
 
 - **Finish the merged PR:** close the issue as point 3 of "To merge" in Step 9 does, then do "A merged ticket".
   An open PR stays as it is, and the report names it.
-- **New work on this ticket:** do "A merged ticket" and leave the issue open. Then go on below, with the open PR
-  and its branch, or else on a branch with another slug than the merged one. Each later search for the branch
-  leaves out the branch of a merged PR.
+- **New work on this ticket:** leave the issue open. When no new work has started, do "A merged ticket" first.
+  Then go on below, with the open PR and its branch, or else on a branch with another slug than the merged one.
+  Each later search for the branch leaves out the branch of a merged PR. The plan of the merged PR does not
+  count for the new work: when no new work has started, take `## Plan comparison` and the `Bug notes:` or `Spec:`
+  line out of the issue, and plan it as a ticket with no plan, with a planning folder of another slug.
 
 ### Start or resume
 
