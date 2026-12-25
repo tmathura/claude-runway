@@ -268,10 +268,13 @@ Fix what is missing before the next ticket. Then:
 and of the merge commit of a release run at the start of the run ("The report"), each commit once. When step 4
 of the release run, step 12 of `EXPORT.md` or the report has a result for the commit, take that result.
 Otherwise, also when Setup ended the release run before step 4, check the commit as "Step 4, the CI run" in
-`RELEASE-RECORD.md` does, with its one rerun. But while a release run of another session for this commit is not finished, only read
-the CI run and do not rerun it, because that session can do it. Write each result in the report at once, in the "Done" entry of the ticket or under "For you".
-When a case below stops the run early, first check the other commits too, so that each red run is listed. For a
-run that is still red, take the first case that fits:
+`RELEASE-RECORD.md` does, with its one rerun. But while a release run of another
+session for this commit is not finished, only read the CI run and do not rerun it, because that session can do
+it. Write each result in the report at once, in the "Done" entry of the ticket or under "For you".
+When a case below stops the run early, first check the other commits and do the other defects too, so that each one
+is listed. For a run that is still red, take the first case that fits, from case 4 on for each defect on its own. When
+a read or a search that a case needs fails twice, make no fix ticket, list the red run under "For you", and stop
+the run early.
 
 1. The PR's release run record (the one that names this PR and its merge commit) is `failed`, with a fix ticket,
    with `fix ticket: creating` and no number, or with neither: make no fix ticket. That release already stops
@@ -282,15 +285,19 @@ run that is still red, take the first case that fits:
 2. The PR raised the mod version, and its release run record cannot be found or read, or is the record of another
    session that is not finished: make no fix ticket, because the record can name one, or that session can make
    one. List each red run under "For you", and stop the run early.
-3. The failure has a ticket already ("New tickets", the search for a duplicate). An open one that "Input" takes
-   is the fix ticket: add the link of the red run to it, after the check of the text ("Each outgoing text" in
-   `SENSITIVE-TEXT.md`). When it is closed, and a later CI run on `main` ended with `success`, the failure is
-   fixed: make no fix ticket, and list the red run under "For you". Any other issue does not count here.
-4. Otherwise create the fix ticket, one for each defect. When `workflow-ticket` fails, do not retry it, because
-   GitHub may have made the issue although the answer was lost. List each red run under "For you", and stop the
+3. The newest commit on `main` whose CI run has finished is a later one than this commit, and its run ended with
+   `success`: `main` is good again. Make no fix ticket, and list the red run under "For you".
+4. The owner has an open ticket for the same failure ("New tickets", the search for a duplicate), and "Input"
+   takes it: it is the fix ticket. Add the link of the red run to it, after the check of the text ("Each outgoing
+   text" in `SENSITIVE-TEXT.md`).
+5. The owner has another ticket for the same failure, closed or with a label that "Input" skips: make no second
+   one, because the owner decides what comes next. List the red run with that ticket under "For you", and stop the
+   run early. An issue from anyone else does not count here and in case 4.
+6. Otherwise create the fix ticket, one for each defect. When `workflow-ticket` fails, do not retry it, and make
+   no other ticket for this defect, because GitHub may have made the issue although the answer was lost. List each red run under "For you", and stop the
    run early.
 
-In a backlog run the fix ticket of case 3 or 4 runs next, and if it cannot run or is Not done, the run stops. A
+In a backlog run the fix ticket of case 4 or 6 runs next, and if it cannot run or is Not done, the run stops. A
 one-ticket run, and a backlog run that already stops early (a release that waits, for example), reports the
 red check and the fix ticket, and stops.
 

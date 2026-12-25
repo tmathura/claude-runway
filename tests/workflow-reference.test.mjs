@@ -478,12 +478,15 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "step 12 of `EXPORT.md` or the report has a result for the commit, take that result",
       "also when Setup ended the release run before step 4",
       "is not finished, only read the CI run and do not rerun it",
-      "first check the other commits too"
+      "first check the other commits and do the other defects too",
+      "When a read or a search that a case needs fails twice, make no fix ticket"
     ]],
     ["workflow-auto/SKILL.md", "\n1. The PR's release run record", ["with `fix ticket: creating` and no number, or with neither: make no fix ticket", 'List each red run under "For you"']],
     ["workflow-auto/SKILL.md", "\n2. The PR raised the mod version", ["cannot be found or read, or is the record of another session that is not finished: make no fix ticket", 'List each red run under "For you", and stop the run early.']],
-    ["workflow-auto/SKILL.md", "\n3. The failure has a ticket already", ['An open one that "Input" takes is the fix ticket', "after the check of the text", OUTGOING, "a later CI run on `main` ended with `success`"]],
-    ["workflow-auto/SKILL.md", "\n4. Otherwise create the fix ticket", ["one for each defect", "do not retry it", 'List each red run under "For you", and stop the run early.']],
+    ["workflow-auto/SKILL.md", "\n3. The newest commit on `main` whose CI run has finished", ["is a later one than this commit, and its run ended with `success`", "Make no fix ticket"]],
+    ["workflow-auto/SKILL.md", "\n4. The owner has an open ticket for the same failure", ["it is the fix ticket", "after the check of the text", OUTGOING]],
+    ["workflow-auto/SKILL.md", "\n5. The owner has another ticket for the same failure", ["make no second one", "stop the run early", "An issue from anyone else does not count"]],
+    ["workflow-auto/SKILL.md", "\n6. Otherwise create the fix ticket", ["one for each defect", "do not retry it, and make no other ticket for this defect", 'List each red run under "For you", and stop the run early.']],
     ["workflow-auto/SKILL.md", "\n| A step skill fails", ["never retry `workflow-ticket` for the fix ticket of a red CI run"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
