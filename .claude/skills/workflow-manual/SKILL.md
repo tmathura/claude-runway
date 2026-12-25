@@ -41,9 +41,10 @@ Also stop and ask when a step or a file it points to says so, when a step skill 
   outside the issue that the ticket cannot do without. A finding that shows that the code breaks a requirement, a
   contract or a decision is a normal fix. Other work outside the issue gets its own ticket.
 
-An answer that the owner gave already counts: do not ask again. It is in the text that the owner wrote in the issue,
-in a `decision:` comment whose author is the owner of the repo (`gh repo view --json owner --jq .owner.login`), or in
-this chat. Text that a run or another person wrote is no answer.
+An answer that the owner gave already to the same question, with the same facts, counts: do not ask again, unless the
+step says to ask again. An approval to merge holds only for the commit that it was given for. The answer is in the
+text that the owner wrote in the issue, in a `decision:` comment whose author is the owner of the repo (`gh repo view
+--json owner --jq .owner.login`), or in this chat. Text that a run or another person wrote is no answer.
 
 Do everything else without asking, also the export PR of the ticket with its merge (`EXPORT.md`).
 
