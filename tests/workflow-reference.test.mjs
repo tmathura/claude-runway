@@ -647,6 +647,22 @@ test("the rerun of a failed CI job of a PR is written in one place", () => {
   assert.deepEqual(holders.map((name) => name.split(path.sep).join("/")).sort(), ["workflow-common/RELEASE-RECORD.md", "workflow-manual/pr-and-merge.md"]);
 });
 
+test("resume picks its step from one table, and a fresh start does not load it", () => {
+  const text = read(path.join(SKILLS, "workflow-manual", "resume.md"));
+  const table = text.split("\n### Where the run goes on\n")[1].split("\n## ")[0];
+  const rows = table.split("\n").filter((line) => /^\| \d/.test(line));
+  assert.deepEqual(rows.map((row) => Number(row.split("|")[1])), rows.map((_, index) => index + 1));
+  for (const [row, part] of [
+    [1, "after the merge command of its point 3"], [2, "Stop, as Step 8 says"], [3, "Stop and ask"], [4, "Stop and ask"], [5, "Never `/speckit-specify` again"],
+    [6, "`Analyze:`"], [7, "Constitution Check"], [8, "`## Plan comparison` or no `Plan review:`"], [9, "not committed"], [10, "Step 4"],
+    [11, "Step 7"], [12, "Commits that are not pushed get no new review"], [13, "Step 9"]
+  ]) {
+    assert.ok(rows[row - 1].includes(part), `row ${row}: missing: ${part}`);
+  }
+  assert.ok(flat(text).includes("When no row fits, stop and ask"));
+  assert.ok(!read(path.join(SKILLS, "workflow-manual", "SKILL.md")).includes("Where the run goes on"));
+});
+
 test("workflow-pr has no path that commits", () => {
   assert.doesNotMatch(read(path.join(SKILLS, "workflow-pr/SKILL.md")), /workflow-commit|git commit/);
 });
