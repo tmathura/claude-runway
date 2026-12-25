@@ -81,7 +81,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
     enforces the checks: a PR merges only when the jobs `CI (ubuntu-latest)` and
     `CI (windows-latest)` passed, CodeQL found no error alert and no security alert of high or
     critical level, every review thread is resolved, and its branch has the latest `main`. CodeQL
-    runs through GitHub's default setup, with no workflow file. When `main` has moved on,
+    runs through GitHub's default setup, with no workflow file. When GitHub does not start it for a
+    PR, an empty commit does ("A missing CodeQL scan" in
+    `.claude/skills/workflow-common/REFERENCE.md`). When `main` has moved on,
     merge `origin/main` into the branch, test, review, push, and wait for the reviews and CI again.
 11. Check that the merge closed the issue, and close it with a comment that names the PR when it did not.
     Remove the worktree and the branch, and pull `main`. When a run ends after the merge,

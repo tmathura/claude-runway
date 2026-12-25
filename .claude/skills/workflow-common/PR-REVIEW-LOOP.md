@@ -7,8 +7,9 @@ The online reviewers review a PR that is not a draft. They are in the second tab
 
 Each round:
 
-1. **Request.** Get the head SHA (`git rev-parse HEAD`) and the PR number. For each online reviewer, read
-   its file, and do what "Request" there says for this head.
+1. **Request.** Get the head SHA (`git rev-parse HEAD`) and the PR number. When the head is an empty commit that
+   counts as reviewed ("A missing CodeQL scan" in `REFERENCE.md`), go on at step 3 with what is there. For
+   each online reviewer, read its file, and do what "Request" there says for this head.
 2. **Wait for every online reviewer on the current head.** Read "Wait and retry" in the file of each one
    first: it can skip that reviewer for this head and give flags for the poll. One poll waits for all the
    others, in the background (`run_in_background: true`). You are called again when it ends:
@@ -22,6 +23,8 @@ Each round:
    failed for 10 minutes or until the last try; it prints the last error. That is no timeout of a reviewer.
    After a `gh` failure, run the same poll once more. When it ends with exit 2 again, stop and report. Any
    other exit code belongs to one reviewer: "Wait and retry" in its file says what to do.
+
+   While the poll runs, look for the CodeQL scan of the head ("A missing CodeQL scan" in `REFERENCE.md`).
 
    Never push while a reviewer is still working, also between a poll that ended early and the next one:
    a push can cancel its review.
@@ -79,7 +82,8 @@ Each round:
    gh api graphql -f query='mutation($id:ID!){ resolveReviewThread(input:{threadId:$id}){ thread{ isResolved } } }' -F id=<thread id>
    ```
 
-9. If you pushed, the push starts new reviews: go back to step 1.
+9. If you pushed, the push starts new reviews: go back to step 1. When nothing was pushed and the CodeQL scan is
+   missing, start it now ("A missing CodeQL scan" in `REFERENCE.md`). That push alone starts no new round.
 
 If the poll times out (exit 1), first read "Wait and retry" in the file of each pending reviewer. Then
 trigger each one that is still pending again once ("Request" in its file, which can give a flag for the poll)
@@ -90,7 +94,8 @@ allows the merge only when the PR says so. Each time a reviewer becomes not avai
 of each reviewer that was skipped for this head again, because the skip can depend on the other one.
 A reviewer that the user marked unavailable stays so.
 
-The loop ends only when each reviewer is done with the current head (a poll that waited for it exits 0, or
+The loop ends only when each reviewer is done with the current head, or with the head before an empty commit
+that only started the CodeQL scan ("A missing CodeQL scan" in `REFERENCE.md`) (a poll that waited for it exits 0, or
 exits 1 and does not name it as pending) or is marked not available for that head (by the user or by "Wait
 and retry" in its file), all its reviews have been read, and one of these is true:
 

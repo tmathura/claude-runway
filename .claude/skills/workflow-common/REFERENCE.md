@@ -437,6 +437,35 @@ see Claude's plan. Run it once per ticket, in every planning mode.
    has not ended has no such line, and a resume goes on with it. When the ticket is planned again, take the
    old line out first.
 
+## A missing CodeQL scan
+
+GitHub starts the CodeQL scan of a PR by itself (its default setup, with no workflow file here). A fault at GitHub
+can stop that: on 2026-12-22 PR #56 and PR #57 got no scan
+(https://www.githubstatus.com/incidents/m2td10j57zfm). Such a PR stays `BLOCKED` with every listed check green.
+Closing and reopening the PR does not start the scan. An empty commit does. This section holds for a ticket PR
+and for an export PR.
+
+1. **Look** after the PR is opened and after each push to it, while the online reviewers work, and in Step 9 when
+   the state is `BLOCKED` with every listed check green and no open thread:
+
+   ```bash
+   gh run list --workflow CodeQL --commit <head sha of the PR> --json databaseId --jq length
+   ```
+
+   `0` still 2 minutes after the push means that the scan is missing. Any other number is a scan that started: wait
+   for it. A call that fails twice says nothing: look again in Step 9, and when it fails there too, stop and report.
+2. **Start it** only when the online reviewers are done with the present head, because a push can cancel a
+   review. When the round pushes a fix, that push can start the scan: look again after it. Otherwise look once
+   more, and when the scan is still missing, make an empty commit with the description
+   `Start the CodeQL scan of the PR` (`workflow-commit` with `--allow-empty`), and push it as each other commit.
+3. **The reviews stay valid.** A head counts as reviewed when it is such an empty commit, its only parent is a
+   reviewed head (or another such commit on it), and `git diff --quiet <reviewed head> HEAD` succeeds. It gets
+   no new review round, and no online reviewer is waited for again, also after a resume. Before the merge, read
+   the reviews, the comments and the threads that are there all the same, and answer each new finding.
+4. **Twice at most.** When the head with the empty commit has no scan 2 minutes after its push either, wait with a
+   background `exec sleep 1800`, and look again. When it is still missing, make one more empty commit. When that one
+   starts no scan either, the fault is at GitHub: stop and ask. Never merge around the ruleset.
+
 ## Release
 
 ### Is this ticket a release?

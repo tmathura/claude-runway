@@ -10,6 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = path.join(ROOT, ".claude", "skills");
 const COMMON = path.join(SKILLS, "workflow-common");
 const read = (file) => fs.readFileSync(file, "utf8");
+const SCAN = '"A missing CodeQL scan" in `REFERENCE.md`';
 const OUTGOING = '"Each outgoing text" in `SENSITIVE-TEXT.md`';
 const flat = (text) => text.replace(/^\/\/ ?/gm, "").replace(/\s+/g, " ");
 
@@ -488,6 +489,17 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-auto/SKILL.md", "\n5. The owner has another ticket for the same failure", ["make no second one", "stop the run early", "An issue from anyone else does not count"]],
     ["workflow-auto/SKILL.md", "\n6. Otherwise create the fix ticket", ["one for each defect", "do not retry it, and make no other ticket for this defect", 'List each red run under "For you", and stop the run early.']],
     ["workflow-auto/SKILL.md", "\n| A step skill fails", ["never retry `workflow-ticket` for the fix ticket of a red CI run"]],
+    ["workflow-common/REFERENCE.md", "\n1. **Look** after the PR is opened and after each push to it", ["--json databaseId --jq length", "still 2 minutes after the push means that the scan is missing"]],
+    ["workflow-common/REFERENCE.md", "\n2. **Start it** only when the online reviewers are done", ["`Start the CodeQL scan of the PR`"]],
+    ["workflow-common/REFERENCE.md", "\n3. **The reviews stay valid.**", ["its only parent is a reviewed head", "git diff --quiet <reviewed head> HEAD", "also after a resume"]],
+    ["workflow-common/REFERENCE.md", "\n4. **Twice at most.**", ["stop and ask. Never merge around the ruleset."]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n1. **Request.**", ["an empty commit that counts as reviewed", "go on at step 3"]],
+    ["workflow-commit/SKILL.md", "\n`--allow-empty` as the first word", ["the commit that starts a missing CodeQL scan"]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n9. If you pushed", [SCAN, "That push alone starts no new round."]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\nThe loop ends only when", [SCAN]],
+    ["workflow-manual/pr-and-merge.md", "When it stays `BLOCKED` with every", ['"A missing CodeQL scan" in REFERENCE.md']],
+    ["workflow-common/EXPORT.md", "- The commit that starts a missing CodeQL scan", ["Write its SHA to `commits:` before the push", "the export failed"]],
+    ["workflow-auto/SKILL.md", "\n| Step 9, the PR is not ready", ["only when both empty commits of that section start no scan"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
