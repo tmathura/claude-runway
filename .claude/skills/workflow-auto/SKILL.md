@@ -114,8 +114,9 @@ At the start, also check the mod version on `main`, so a release run that never 
    another. Find its PR: `gh api repos/tmathura/claude-runway/commits/<sha>/pulls` must return
    exactly one merged PR whose `merge_commit_sha` is that commit (this repo only squash-merges).
    If there is no such commit or PR, or a `gh` call fails twice, stop and report it.
-3. Run `gh release view vX.Y.Z`. "Release not found" means no release (the branches below). Any
-   other failure: try once more, then stop and report it.
+3. Read every release with the tag `vX.Y.Z`, drafts too, as point 1 of "Setup step 1" in
+   `RELEASE-RECORD.md` does. No line means no release (the branches below). A read that fails twice:
+   stop and report it.
    - A release exists: apply the "A release exists" case of "Setup step 1" in `RELEASE-RECORD.md`,
      with this commit as the merge commit and the PR from point 2 as its PR. When it says the
      release waits for the owner, keep the hold as it says, report it, and stop the run. When it

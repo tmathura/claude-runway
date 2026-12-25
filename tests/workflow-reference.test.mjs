@@ -489,6 +489,29 @@ test("a release is created only after its tag is on the merge commit", () => {
   assert.ok(flat(read(path.join(SKILLS, "workflow-auto/SKILL.md"))).includes('the release list, the tag check, the tag push, or "After publishing"'), "workflow-auto");
 });
 
+test("each check for a release reads all releases with the tag, so that a draft hides nothing", () => {
+  const files = fs.readdirSync(SKILLS, { recursive: true }).filter((file) => /^workflow-.*\.md$/.test(file));
+  const texts = files.map((file) => [file, flat(read(path.join(SKILLS, file)))]);
+  assert.deepEqual(texts.filter(([, text]) => /gh release view vX/.test(text)).map(([file]) => file), []);
+  const command = `gh api --paginate repos/tmathura/claude-runway/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | .draft'`;
+  assert.equal(texts.reduce((sum, [, text]) => sum + text.split(command).length - 1, 0), 1);
+  const record = flat(read(path.join(COMMON, "RELEASE-RECORD.md")));
+  const setup = record.split("**Setup step 1.**")[1];
+  for (const part of [
+    "Read every release with this tag, drafts too, by the command in \"Before a run, read every record\" (above)",
+    "No line means no release, one or more lines mean that a release exists, and a `false` line means that one is published, also next to a draft",
+    "The read fails, also after it printed some lines: do not use its output, and run it once more. If it fails again, stop and report the version",
+    "there is nothing to run when a line is `false`"
+  ]) assert.ok(setup.includes(part), `Setup step 1: missing: ${part}`);
+  assert.ok(record.includes("prints a `false` line (a published release, also next to a draft), and the tag check shows"), "finished record");
+  assert.ok(record.includes("Do not use the output of a read that failed, also when it printed a `false` line: run it once more."), "finished record, a failed read");
+  const start = flat(read(path.join(SKILLS, "workflow-auto/SKILL.md"))).split("## Order")[0];
+  for (const part of [
+    "Read every release with the tag `vX.Y.Z`, drafts too, as point 1 of \"Setup step 1\" in `RELEASE-RECORD.md` does",
+    "No line means no release (the branches below). A read that fails twice: stop and report it."
+  ]) assert.ok(start.includes(part), `workflow-auto: missing: ${part}`);
+});
+
 test("workflow-pr has no path that commits", () => {
   assert.doesNotMatch(read(path.join(SKILLS, "workflow-pr/SKILL.md")), /workflow-commit|git commit/);
 });
