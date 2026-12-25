@@ -47,13 +47,14 @@ Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json num
 
 1. Read `git log origin/main..HEAD` (subjects and bodies), `git diff origin/main...HEAD --stat`, the
    diff, and the issue (`gh issue view <n>`). If the PR is open already, also read its present
-   body (`gh pr view <number> --json body --jq .body`).
+   body (`gh pr view <number> --json body --jq .body`). With no open PR and a closed one, read the body of
+   the newest closed one in the same way: it can be the only place of a rejected finding.
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md. On an
    export branch, use the shape of "The export PR body" in `EXPORT.md` instead.
 3. **Review rounds** must hold each rejected finding of both loops with its reason, from the three
    sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`, the bodies
-   of the PR review loop commits, and the present PR body. Compare the new body with those three before you
-   go on. A rejected finding that is in a source and not in the new body is a mistake.
+   of the PR review loop commits, and the PR body that point 1 read. Compare the new body with those three
+   before you go on. A rejected finding that is in a source and not in the new body is a mistake.
 4. **Check the body for sensitive text**, as "PR body" in REFERENCE.md and "Sensitive text" in
    `SENSITIVE-TEXT.md` say: `npm run history -- scan "<scratchpad>/pr-body-<n>.md"` (with `--terms`
    when the list exists), and a read. On a find, stop: do not create or edit the PR. Replace the
@@ -62,8 +63,9 @@ Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json num
 
 ## Create or update
 
-Do "Find the PR" again just before you create or edit, because the PR can be closed or merged while the
-body is written. When the case or the number changed, do "Body" again.
+Do "Find the PR" again just before you create or edit. When the PR that was open is closed or merged now,
+stop and report: somebody did that while the body was written. When another PR is open now, do "Body" and
+this check again.
 
 **No PR yet:**
 
