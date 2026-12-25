@@ -35,8 +35,8 @@ Stop and report if one of these fails:
 
 ## Push
 
-On an export branch, first look for the hold file ("The hold file" in `SENSITIVE-TEXT.md`): when it exists,
-stop and report.
+First look for the hold file ("The hold file" in `SENSITIVE-TEXT.md`), on each branch: when it exists, stop
+and report.
 
 Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force. When push
 protection refused it, never push again, also not after a fix: do what "Push protection" in
@@ -92,7 +92,7 @@ Add `--draft` only when `$ARGUMENTS` says `draft` or the user asked for it. The 
 the PR is marked ready.
 
 **PR already open:** `gh pr edit <number> --body-file "<scratchpad>/pr-body-<n>.md"`. Change the title
-only if the scope changed, also from the checked file.
+only if the scope changed or the check corrected it: `--title "$(cat '<scratchpad>/pr-title-<n>.txt')"`.
 
 On an export branch the title is `[#<n>] Export the history of #<n>`, exactly.
 

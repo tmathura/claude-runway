@@ -185,11 +185,10 @@ read fails twice, the tag check fails, only drafts, no release, no tag, or a tag
 merge commit), it waits for the owner, with what you found. A resumed record ("Record" in
 `RELEASE-RECORD.md`) uses the same checks.
 
-**Waits.** Each wait in "Publishing" (the release list that fails twice, the tag check that does
-not allow publishing, and "After publishing" that does not show the release published): the
-session that does this release run sets the result of its own record to `waits`, with what it
-found. Only the record of its run, which names this PR and this merge commit, and only when its
-result is not set yet or is `ready` (never over `failed` or `published`). Nobody else sets
-`waits` here.
+**Waits.** Each wait in "Publishing" (the notes preview that fails twice, is empty or has a find, the release
+list that fails twice, the tag check that does not allow publishing, and "After publishing" that does not show
+the release published): the session that does this release run sets the result of its own record to `waits`,
+with what it found. Only the record of its run, which names this PR and this merge commit, and only when its
+result is not set yet or is `ready` (never over `failed` or `published`). Nobody else sets `waits` here.
 
 Known issues go in tickets and the README, not in the release notes.

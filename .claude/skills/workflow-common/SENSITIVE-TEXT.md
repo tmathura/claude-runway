@@ -60,12 +60,16 @@ checks again. A text that a skill gives word for word, such as `workflow-auto: m
 
 **The hold file.** While `$WT_ROOT/history-hold.md` exists, a secret that no pattern finds is still on
 GitHub, or push protection refused a push. Start no ticket, go on with none, make no ticket branch, and push
-or merge no export. Report the hold and stop. The owner deletes the file.
+or merge no export. Report the hold and stop.
+Each entry of the file says which of the two it is. Tell the owner that, also where another file calls it a
+public secret. Add a new entry below the ones that are there, and never replace the file. The owner deletes it
+when each entry is solved.
 
-**Push protection.** When GitHub refuses a push because it found a secret in it, first write
-`$WT_ROOT/history-hold.md` with the date, the kind of the secret and the branch (never the value), so that no
-later session pushes the same commits. Then stop. Never push again, also not after a fix, and never bypass the
-block. Tell the owner the kind and the place, never the value. The owner decides how the secret leaves the
-commits. In an export, the secret is in text that was copied from GitHub, so it is public already: say that too.
+**Push protection.** When GitHub refuses a push because it found a secret in it, first add an entry to
+`$WT_ROOT/history-hold.md`: a refused push, the date, the kind of the secret and the branch (never the value),
+so that no later session pushes the same commits. Then stop. Never push again, also not after a fix, and never
+bypass the block. Tell the owner the kind and the place, never the value. The owner decides how the secret
+leaves the commits. In an export, the secret is in text that was copied from GitHub, so it is public already:
+say that too.
 
 **The prompt of a reviewer.** Never put a session transcript or a memory file in it.

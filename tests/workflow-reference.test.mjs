@@ -367,6 +367,8 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "Leave out each PR from a fork (`isCrossRepository` true).",
       "Never edit or reopen a closed or merged PR."
     ]],
+    ["workflow-pr/SKILL.md", "**PR already open:**", ["only if the scope changed or the check corrected it"]],
+    ["workflow-common/RELEASE.md", "**Waits.**", ["the notes preview that fails twice, is empty or has a find"]],
     ["workflow-pr/SKILL.md", "## Create or update", ['Do "Find the PR" again just before you create or edit']],
     ["workflow-pr/SKILL.md", "\n4. ", [
       "This skill never commits",
@@ -400,8 +402,8 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "Exit 2 means that the check did not run to its end. Both stop the write.",
       "After each change of the text, do both checks again."
     ]],
-    ["workflow-common/SENSITIVE-TEXT.md", "**The hold file.**", ["or push protection refused a push. Start no ticket, go on with none, make no ticket branch, and push or merge no export."]],
-    ["workflow-common/SENSITIVE-TEXT.md", "**Push protection.**", ["first write `$WT_ROOT/history-hold.md`", "Never push again, also not after a fix, and never bypass the block."]],
+    ["workflow-common/SENSITIVE-TEXT.md", "**The hold file.**", ["or push protection refused a push. Start no ticket, go on with none, make no ticket branch, and push or merge no export.", "never replace the file"]],
+    ["workflow-common/SENSITIVE-TEXT.md", "**Push protection.**", ["first add an entry to `$WT_ROOT/history-hold.md`", "Never push again, also not after a fix, and never bypass the block."]],
     ["workflow-common/SENSITIVE-TEXT.md", "**The prompt of a reviewer.**", ["Never put a session transcript or a memory file in it."]],
     ["workflow-common/REFERENCE.md", "- **Folder line:**", ["Before each edit of an issue, check the text", OUTGOING]],
     ["workflow-common/REFERENCE.md", "## Questions to the user", ["Never offer these for a push that push protection refused"]],
@@ -425,7 +427,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-ticket/SKILL.md", "- Set the folder line in the issue.", ["Only when you changed the body, check it", OUTGOING]],
     ["workflow-commit/SKILL.md", "**Check what is staged for sensitive text.**", ["After a find is removed, stage the file again (`git add -- <file>`) and run both checks again"]],
     ["workflow-commit/SKILL.md", "\n6. ", ["Check this file", OUTGOING, "with `--merge-message`"]],
-    ["workflow-pr/SKILL.md", "## Push", ["On an export branch, first look for the hold file", "never push again, also not after a fix"]],
+    ["workflow-pr/SKILL.md", "## Push", ["First look for the hold file", "on each branch: when it exists, stop and report.", "never push again, also not after a fix"]],
     ["workflow-pr/SKILL.md", "\n4. **Check the body", ["for an open PR whose title stays, the present one", "`npm run history -- scan --merge-message", "and read both"]],
     ["workflow-manual/SKILL.md", "## Input", ["First look for the hold file", "tell the owner and stop, before any plan or branch"]],
     ["workflow-manual/SKILL.md", "- **A ticket id with no branch:**", ["Check the new title and body before the edit", OUTGOING]],
@@ -436,7 +438,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "with `--merge-message`",
       "When the command fails or the file is empty, try once more. After a second failure, do not merge",
       "check that file, and only then run `gh pr edit`",
-      "A secret in that text is public already: stop"
+      "A secret in that text is public already: add it to the hold file"
     ]],
     ["workflow-auto/SKILL.md", "Before the queue, and again before each ticket", ["look for the hold file", "stop the run before any branch is made"]],
     ["workflow-auto/SKILL.md", "\n| Push protection refuses a push", ["Never retry and never bypass.", "Both stop the run early."]],
@@ -445,7 +447,8 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-auto/SKILL.md", "\n3. Comment `workflow-auto: waits for the owner`", ["Check the text before you post it", OUTGOING]],
     ["workflow-auto/SKILL.md", "**New tickets.**", ["after the check of the text", OUTGOING]],
     ["workflow-manual/resume.md", "\n3. ", [
-      "run its scan with `node \"$MAIN/scripts/history.mjs\" scan`",
+      "or its `SENSITIVE-TEXT.md` has no \"Each outgoing text\"",
+      "use these files of `$MAIN` in place of its own, here and at each later step of the run",
       "With no open PR and a merged one, stop and report it.",
       "A closed PR counts as no PR"
     ]]

@@ -89,7 +89,8 @@ To merge:
    When the command fails or the file is empty, try once more. After a second failure, do not merge: stop and
    report. For a find, correct the text in a file, check that file, and only then run `gh pr edit`. Then read
    and check the text on GitHub again. The head did not change, so this needs no new review
-   round. A secret in that text is public already: stop, and tell the owner at once.
+   round. A secret in that text is public already: add it to the hold file ("The hold file" in
+   `SENSITIVE-TEXT.md`), stop, and tell the owner at once.
 2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid>`. GitHub
    then refuses the merge if anything was pushed after the approval. Pass no message: the squash
    commit must be the PR title and body ("Merge style" in REFERENCE.md).
