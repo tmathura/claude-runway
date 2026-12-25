@@ -100,18 +100,19 @@ export const PATTERNS = [
   {
     kind: "connection string",
     group: "secret",
-    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>]){6,65536}/gi,
+    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>]){6,3000}/gi,
     last: /./
   },
   // `_` is a word character, so `\b` would miss a name with a part before it (`DB_PASSWORD`).
   // A quoted value with no closing quote on its line is cut text: it is read as an unquoted one.
   // An unquoted value ends with no punctuation, so the comma after it in prose is not part of it.
-  // Its length has a limit, as in "connection string", because the search looks again from each key
-  // name inside a value.
+  // Its length has a small limit, as in "connection string", because the search looks again from each
+  // key name inside a value, and each time it reads up to the limit. `findSensitive` extends a find
+  // to the real end of its value, but `allowed` sees only the text up to the limit.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,65536}[^\s"'`<>${}[\]()|,;])/gi,
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,3000}[^\s"'`<>${}[\]()|,;])/gi,
     last: /[^${}[\]()|,]/
   },
   // Only with the header name: in prose and in code, `bearer` is a plain word.
@@ -219,11 +220,12 @@ function allowed(kind, value, from) {
     // because a sentence can start with a template, a list or a quoted file name. The `~` keeps the
     // rest of a word that was replaced in part from passing as a whole word. With no quote, the text
     // after the first word is most often code, such as the arguments of a call. So it counts only in
-    // the form `name=value`, and not when the first word is a call.
+    // the form `name=value`, and not when the first word is a call. There a comma can start the next
+    // assignment (`next_token=page.next_token,timeout=30000`), which is no part of the value.
     const first = parts[0].match(/^[^\s"'`<>${}[\]()|,;]+/) ?? [];
     const words = /\s/.test(parts.join(""))
       ? parts.join("~").split(/[\s()[\]"'`\\]+/).filter((word) => /^[\w+/=]{12,}[.,:;!?]*$/.test(word))
-      : parts;
+      : parts.map((part) => (match[3] === "" ? part.replace(/,[A-Za-z_$][\w$]*=[^=].*/, "") : part));
     const all = match[3] !== "" || (match[0] === "=" && !parts[0].startsWith("(", first[0]?.length));
     const keyLike = [...first, ...(all ? words : [])].some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
     // Other `_token` names are common in code: `next_token=page.next_token`.

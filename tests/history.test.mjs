@@ -2276,6 +2276,11 @@ test("templates, placeholders, prose and GitHub's own addresses are no find", ()
     "client_token=uuid.uuid4(16).hex",
     "list(next_token=resp.next_token)",
     "pad_token=tokenizer.eos_token",
+    "const next_token=resp.next_token,timeout=30000;",
+    "const next_token=resp.next_token,$timeout=30000;",
+    "const next_token=resp.next_token, timeout=30000;",
+    "const pad_token=tokenizer.eos_token,max_length=2048;",
+    "const pad_token=tokenizer.eos_token, max_length=2048;",
     "csrf_token=get_csrf_token()",
     `the ${SECRET}: "was rotated on 2026-11-15T10:00:00Z by the owner"`,
     `"${SECRET}": "see tests/history-2026.test.mjs for it"`,
@@ -2323,7 +2328,8 @@ test("a value does not hide another key in it", () => {
     // The value of the inner key goes on after the end of an unquoted outer value.
     [`${PASS}=abcdefgh,${API_KEY}="correct horse battery"`, `[removed: connection string]`],
     [`${PASS}=hunter22xx,${SECRET}: ${VALUE}`, `[removed: connection string]`],
-    // A second assignment after an escaped quote.
+    // A second assignment after a comma, and after an escaped quote.
+    [`next_token=x,${API_KEY}=${VALUE}`, `next_token=x,[removed: ${KEY_KIND}]`],
     [`${SECRET}: "a \\" ${API_KEY}="${VALUE}" end`, `${SECRET}: "a \\" [removed: ${KEY_KIND}] end`]
   ];
   for (const [text, cleaned] of cases) {
@@ -2354,7 +2360,7 @@ test("a long line is checked in little time", () => {
   const long = (part) => part.repeat(Math.ceil(50_000 / part.length));
   const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
   lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
-  lines.push(`${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(9_286), PWD.repeat(16_250));
+  lines.push(`${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");
   const terms = path.join(makeTempDir(), "terms.txt");
