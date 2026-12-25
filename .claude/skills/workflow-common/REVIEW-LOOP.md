@@ -23,10 +23,13 @@ told the fix that its file gives.
   | Committed code (the branch call) | `node "<script>" adversarial-review --wait --scope branch --base origin/main '<focus text>'` |
 
   `task` without `--write` is read-only, and it starts a fresh thread, so it cannot see this session.
-- Branch scope reads commits only. Commit first.
+- Branch scope reads commits only. Commit first. Run `git fetch origin main` once at the start of each round that
+  reads `origin/main`, before any review of the round starts, also when only `code-review` and the docs check run,
+  so that the base is not old. When it fails twice, stop and report.
 - Write a plan-mode plan, or a bug triage plan, and the request into the prompt file.
-- The focus text names the agreed plan. It asks to check that the work does what the plan says and nothing
-  more, and to look for failure paths that have no test.
+- The review of a Spec Kit spec or of an assessment has its own text ("The text of a spec or assessment review",
+  below). Each other focus text names the agreed plan. It asks to check that the work does what the plan says and
+  nothing more, and to look for failure paths that have no test.
 - It also says to skip the spec review page ("The spec review page is not reviewed", below).
 - Each round: run the reviewers, then check the findings of all of them ("Checking review findings"
   in `REFERENCE.md`). Tag each finding with the record name of its reviewer. When more than one finds the
@@ -49,6 +52,33 @@ question for an unclear finding or for one that changes the scope ("Checking rev
 when 10 rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its reason** /
 **Stop**. No finding is open at the merge: the constitution allows a merge only when each one is fixed or rejected
 with a reason.
+
+### The text of a spec or assessment review
+
+Copy the text word for word, with the path of the planning folder for `<folder>`. Name each Markdown file that the
+folder and its subfolders have now. The spec text is the focus text of the working-tree call. The assessment text
+goes in the prompt file, above `assessment.md` and the issue text.
+
+**Spec text:**
+
+```text
+Review the spec in <folder>. Read these files directly, by their path: <folder>/spec.md, <folder>/plan.md,
+<folder>/tasks.md, <each other Markdown file of the folder>. The review context can leave out a file that is not
+committed. Look for: a requirement with no task, or a task with no requirement; files that contradict each other;
+an acceptance criterion that no test can prove; a contract change that the spec does not name (a setting or an
+option, the state types in plugins/runway/types/index.d.ts, a file format, or what the band shows); scope that is
+accepted only because the code works that way today. Report only defects that matter in practice.
+```
+
+**Assessment text:**
+
+```text
+Review the bug assessment in <folder>. Read <folder>/assessment.md and each code file that it names directly, by
+their path. Do not change any file. Check that: the cause is shown in the code; the fix is the smallest one that
+removes the cause; the named tests would fail before the fix; the listed files are the ones that must change; the
+Constitution Check is honest. Report only defects that matter in practice. End with a line Verdict: approve or
+Verdict: needs-attention.
+```
 
 ### The spec review page is not reviewed
 

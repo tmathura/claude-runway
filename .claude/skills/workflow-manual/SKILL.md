@@ -147,9 +147,10 @@ plan (Spec Kit files by hand). Show the comparison with the plan for approval.
 
 The planning files stay untracked; `workflow-branch` moves them into the worktree.
 
-Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read REFERENCE.md "Checking
-review findings". Apply confirmed findings to the plan, but ask first about one that changes the scope. Correct Spec
-Kit files by hand. When the loop ends, add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
+Run the local review loop on the approved plan (`REVIEW-LOOP.md`; a spec and an assessment have their own text there).
+Before each round, read REFERENCE.md "Checking review findings". Apply confirmed findings to the plan, but ask first
+about one that changes the scope. Correct Spec Kit files by hand. When the loop ends, add the `Plan review:` line
+(REFERENCE.md "Blind plan", point 5).
 
 Draft the ticket from the plan: its title, body and one type label, as "Tickets" in `docs/development.md` says, with the `## Plan comparison` section.
 

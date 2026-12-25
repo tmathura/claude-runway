@@ -532,6 +532,17 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/REVIEW-LOOP.md", "It reads the old form too", ["Exit 3 is no failure"]],
     ["workflow-common/PR-REVIEW-LOOP.md", "(nothing to push and no commit", ["the body keeps the record of this round"]],
     ["workflow-common/REFERENCE.md", "- **Review rounds** gives one line for each round", ["is `unknown`", "is only in **State**, never here"]],
+    ["workflow-common/REVIEW-LOOP.md", "- Branch scope reads commits only.", ["Run `git fetch origin main` once at the start of each round", "before any review of the round starts"]],
+    ["workflow-common/REVIEW-LOOP.md", "- The review of a Spec Kit spec or of an assessment", ['"The text of a spec or assessment review"']],
+    ["workflow-common/REVIEW-LOOP.md", "Review the spec in <folder>.", [
+      "Read these files directly, by their path", "a requirement with no task, or a task with no requirement", "files that contradict each other",
+      "an acceptance criterion that no test can prove", "a contract change that the spec does not name", "only because the code works that way today"
+    ]],
+    ["workflow-common/REVIEW-LOOP.md", "Review the bug assessment in <folder>.", [
+      "directly, by their path", "the cause is shown in the code", "the fix is the smallest one that removes the cause", "the named tests would fail before the fix",
+      "the listed files are the ones that must change", "the Constitution Check is honest"
+    ]],
+    ["workflow-common/BUG-TRIAGE.md", "- **Review of the assessment:**", ["the assessment text"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
