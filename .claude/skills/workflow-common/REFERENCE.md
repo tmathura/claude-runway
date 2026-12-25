@@ -336,9 +336,10 @@ Mark each finding:
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
 
-A rejected finding that comes back in a later round with the same point (by its meaning, not its words) and
-the same evidence is rejected again with the earlier reason, with no new check. One with new evidence is
-checked again: the text it points at changed, it names a new case, or the issue now asks for the change.
+A rejected finding that comes back in a later round with the same point (by its meaning, not its words) and the same
+evidence is rejected again with the earlier reason, with no new check. The same holds for a choice that the owner
+made: do not ask it again. One with new evidence is checked again: the text it points at changed, it names a new case,
+or the issue now asks for the change.
 
 **A requirement or a contract.** A finding changes one of these when its fix changes a requirement, an
 acceptance criterion, a decision, the scope, or a published contract: a setting or an option, the state
@@ -516,8 +517,12 @@ owner tried. Then "Not checked:" with each thing that was not.
 The issue's `## Plan comparison` section, copied.
 
 ## Review rounds
-Review round (`code-review`, <the record name of each local reviewer>): <n> rounds, last result <result per reviewer>. Rejected findings: <reviewer: finding: reason>.
-PR review: <n> rounds, <state> (per reviewer). Rejected findings: <reviewer: finding: reason>.
+Review round (`code-review`, <the record name of each local reviewer>): <n> rounds, last result <result per reviewer>.
+- Round 1: <verdict of each reviewer>; <n> fixed, <n> rejected.
+- Rejected: <reviewer>: <finding>: <class>: <reason>
+PR review: <n> rounds, <state> (per reviewer). The last online review that closed the loop: <reviewer>, on <short sha>.
+- Round 1: <verdict of each reviewer>; <n> fixed, <n> rejected.
+- Rejected: <reviewer>: <finding>: <class>: <reason>
 
 ## State
 What is left open: a finding left for its own ticket, a known limit, the next useful step. "Nothing is
@@ -532,12 +537,15 @@ The squash commit on `main` is this body, and the history entry of the ticket po
 - Keep the headings as they are above. The history export finds a section by its heading.
 - Keep facts apart from what is only expected: "The build passed" is not "the owner tried it", and "CI
   covers it" is not "it ran". A check that did not run goes under "Not checked:".
-- **Review rounds** holds each rejected finding of both loops, with its reviewer and its reason. A
-  rewrite of the body reads all three sources of the findings and drops none: `collect-rejected.mjs` (the
+- **Review rounds** gives one line for each round, from the first line and the entries of its record. A count that an
+  old record does not give is `unknown`. A `not applied:` line is only in **State**, never here, because the loops
+  read it as work that is still open. It also holds each rejected finding of both loops, with its reviewer and its
+  reason. A rewrite of the body reads all three sources of the findings and drops none: `collect-rejected.mjs` (the
   round commits of `workflow-manual` Step 7), the bodies of the PR review loop commits on the branch
-  (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a PR review
-  round that only rejects).
-- Leave out **Plan comparison** when the issue has none.
+  (`git log origin/main..HEAD`), and the present PR body (the only place for the findings of a PR review round that
+  only rejects).
+- **Plan comparison** also names each option of the plan that was dropped after the planning, with the reason. Leave
+  it out when the issue has none.
 - Leave out **Review rounds** until there is something to report. Add no "Generated with Claude Code" footer.
 - Each push to an open PR rewrites the body so it describes the branch as it is now, with no change log.
 - **Check for sensitive text** before each `gh pr create` and each `gh pr edit` of a body, also

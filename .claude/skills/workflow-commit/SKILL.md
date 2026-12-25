@@ -56,7 +56,8 @@ any file is staged, changed or new, stop and report it. Skip step 3, and commit 
 4. **Write the message.**
    - Subject: `[#<n>] <Imperative description>` (see "Naming" in REFERENCE.md). If no description was
      passed, write one from the staged diff.
-   - Body: the text after `--`, wrapped at 72 characters. It is optional.
+   - Body: the text after `--`, wrapped at 72 characters. It is optional. Do not wrap the lines
+     of a round record ("The record" in `REVIEW-LOOP.md`).
    - Trailer: from "Naming" in REFERENCE.md.
 5. **Ask only if you wrote the description yourself.** Show the message and ask: **Commit
    (Recommended)** / **Edit the subject** / **Stop**. A description that was passed in needs no

@@ -61,10 +61,10 @@ Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json num
    the newest closed one in the same way: it can be the only place of a rejected finding.
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md. On an
    export branch, use the shape of "The export PR body" in `EXPORT.md` instead.
-3. **Review rounds** must hold each rejected finding of both loops with its reason, from the three
-   sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`, the bodies
-   of the PR review loop commits, and the PR body that point 1 read. Compare the new body with those three
-   before you go on. A rejected finding that is in a source and not in the new body is a mistake.
+3. **Review rounds** must hold each rejected finding of both loops with its reason, from the three sources that "PR
+   body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>` (exit 3 is no failure: it still printed
+   the whole list), the bodies of the PR review loop commits, and the PR body that point 1 read. Compare the new body
+   with those three before you go on. A rejected finding that is in a source and not in the new body is a mistake.
 4. **Check the body and the title for sensitive text**, as "PR body" in REFERENCE.md and "Each outgoing
    text" in `SENSITIVE-TEXT.md` say. Write the title to `<scratchpad>/pr-title-<n>.txt` (for an open PR
    whose title stays, the present one), then run

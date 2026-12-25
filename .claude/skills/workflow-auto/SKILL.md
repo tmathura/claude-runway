@@ -65,7 +65,8 @@ its checks are not lost. Update the report after each ticket. Sections, in this 
 1. **Not done:** for each ticket, the number, title and link; where it stopped, with its branch,
    worktree and PR; why, in one or two sentences; the decision the owner must make, the options and
    the recommendation; and the ticket it waits for.
-2. **To verify:** each choice the run made for the owner, with the ticket and the reason; and the
+2. **To verify:** each choice the run made for the owner, with the ticket and the reason; each record entry in
+   another form that the collector names (exit 3, "Code review round" in `REVIEW-LOOP.md`); and the
    findings, applied and rejected, of each round that ended a loop because no finding changed a
    requirement or a contract.
 3. **For you:**
