@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T09:35:26Z
+- Newest event in the raw copies: 2026-12-25T11:30:10Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-25: [#72 Check every text before it becomes public or permanent](2026/12/ticket-072.md), merged, not a release
 - 2026-12-25: [#73 Stop workflow-pr from committing changes that no review round saw](2026/12/ticket-073.md), merged, not a release
 - 2026-12-25: [#60 Open a new PR when the only PR of the branch is closed](2026/12/ticket-060.md), merged, not a release
 - 2026-12-25: [#122 Find the forms of secrets that the sensitive-text check still misses](2026/12/ticket-122.md), merged, not a release
 - 2026-12-25: [#71 Close the gaps in what the history export reads and checks](2026/12/ticket-071.md), merged, not a release
-- 2026-12-25: [#70 Find more kinds of secrets in the sensitive-text check](2026/12/ticket-070.md), merged, not a release
 
-## Open issues (35)
+## Open issues (34)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
@@ -31,11 +31,12 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
-- [#72 Check every text before it becomes public or permanent](github/2026/12/issue-072.md) (`enhancement`)
 - [#74 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-074.md) (`enhancement`)
-- and 20 more: [the full list](open.md)
+- [#75 Catch up with the remote branch when a ticket is resumed](github/2026/12/issue-075.md) (`enhancement`)
+- and 19 more: [the full list](open.md)
 
-## Open PRs (2)
+## Open PRs (3)
 
 - [#54 build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](github/2026/12/pull-054.md) (`dependencies`, `github_actions`)
 - [#55 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](github/2026/12/pull-055.md) (`dependencies`, `javascript`)
+- [#133 build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](github/2026/12/pull-133.md) (`dependencies`, `javascript`)

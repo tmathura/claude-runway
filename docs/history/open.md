@@ -17,7 +17,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
-- [#72 Check every text before it becomes public or permanent](github/2026/12/issue-072.md) (`enhancement`)
 - [#74 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-074.md) (`enhancement`)
 - [#75 Catch up with the remote branch when a ticket is resumed](github/2026/12/issue-075.md) (`enhancement`)
 - [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](github/2026/12/issue-076.md) (`enhancement`)
@@ -44,3 +43,4 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 - [#54 build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](github/2026/12/pull-054.md) (`dependencies`, `github_actions`)
 - [#55 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](github/2026/12/pull-055.md) (`dependencies`, `javascript`)
+- [#133 build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](github/2026/12/pull-133.md) (`dependencies`, `javascript`)

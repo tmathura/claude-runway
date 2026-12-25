@@ -27,7 +27,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #69: Remove rules for rare cases from the workflow skills](issue-069.md), closed
 - [Issue #70: Find more kinds of secrets in the sensitive-text check](issue-070.md), closed
 - [Issue #71: Close the gaps in what the history export reads and checks](issue-071.md), closed
-- [Issue #72: Check every text before it becomes public or permanent](issue-072.md), open
+- [Issue #72: Check every text before it becomes public or permanent](issue-072.md), closed
 - [Issue #73: Stop workflow-pr from committing changes that no review round saw](issue-073.md), closed
 - [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), open
 - [Issue #75: Catch up with the remote branch when a ticket is resumed](issue-075.md), open
@@ -81,3 +81,5 @@ Built by `npm run history`. Do not edit.
 - [PR #126: [#122] Find more forms of secrets in the sensitive-text check](pull-126.md), merged
 - [PR #129: [#60] Open a new PR when the only PR of the branch is closed](pull-129.md), merged
 - [PR #131: [#73] Stop workflow-pr from committing unreviewed changes](pull-131.md), merged
+- [PR #133: build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](pull-133.md), open
+- [PR #134: [#72] Check every text before it becomes public or permanent](pull-134.md), merged
