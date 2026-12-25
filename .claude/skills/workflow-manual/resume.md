@@ -20,11 +20,12 @@ planning folder.
    Leave out the branch of a merged PR. The same name here and on `origin` is one branch. When more than one
    branch is left, stop and ask which one to resume, and change none of them. After the answer to go on with an
    open PR ("The state of the ticket" in `SKILL.md`), the branch of that PR is the one.
-2. Enter its worktree (see "Worktrees" in REFERENCE.md). When `git rev-parse -q --verify MERGE_HEAD` prints a commit
-   that `git merge-base --is-ancestor MERGE_HEAD origin/main` finds on `main`, a merge of `origin/main` is not
-   committed: go to row 1 of "Where the run goes on" now, because the next points need a clean tree. Otherwise do
-   "Catch up" in `$MAIN/.claude/skills/workflow-branch/SKILL.md` before anything else, because the worktree can be
-   older than that section. If it has no worktree, invoke `workflow-branch` to add one: it does the same.
+2. Enter its worktree (see "Worktrees" in REFERENCE.md), then do "Catch up" in
+   `$MAIN/.claude/skills/workflow-branch/SKILL.md` before anything else, because the worktree can be older than
+   that section. If it has no worktree, invoke `workflow-branch` to add one: it does the same. Then, when `git
+   rev-parse -q --verify MERGE_HEAD` prints a commit that `git merge-base --is-ancestor MERGE_HEAD origin/main` finds
+   on `main`, a merge of `origin/main` is not committed: go to row 1 of "Where the run goes on" now, because the next
+   points need a clean tree.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch
    ("Find the PR" in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of
    the worktree has no such section, or its `SENSITIVE-TEXT.md` has no "Each outgoing text", the worktree is
@@ -47,30 +48,31 @@ planning folder.
      `git merge --abort`, then stop and report.
    - Check that both files now exist. If not, stop and report.
 5. Take the first row that fits in "Where the run goes on" (below). Say in one line the row and the step, for example
-   "Resuming #12 at Step 7 (row 11): 2 commits, no PR yet." Then go on from that step. When no row fits, stop and
-   ask, with the state that you found.
+   "Resuming #12 at Step 7 (row 11): 2 commits, no PR yet." Then go on from that step. After the work of a row
+   from 5 to 8, read the table again from the top. When no row fits, stop and ask, with the state that you found.
 
 ### Where the run goes on
 
 Read `git status`, `git log origin/main..HEAD`, the planning folder, the issue body and the PR first. A merged ticket
 never gets here ("The state of the ticket" in `SKILL.md`). In a spec ticket, first write `.specify/feature.json`
 (`{"feature_directory": ".specify/specs/NNN-<name>"}`), because a new worktree has none. "The work" below is a commit
-with changes of the ticket other than its planning folder.
+with changes of the ticket other than its planning folder. A planning file that still holds the placeholders of its
+template counts as not there.
 
 | Row | State | Go on at |
 | --- | --- | --- |
 | 1 | A merge of `origin/main` is not committed (point 2 of "Resume") | "Bring the branch up to date" (`pr-and-merge.md`), after the merge command of its point 3: solve the conflicts that are left, then point 4 |
 | 2 | The open PR is a draft that the owner made (the draft check of Step 8) | Stop, as Step 8 says |
 | 3 | A changed or new file that nobody can place | Stop and ask |
-| 4 | The work touches the mod, and the branch has no planning folder | Stop and ask (REFERENCE.md "Planning mode") |
+| 4 | The work, or a change that is not committed, touches the mod, and the branch has no planning folder | Stop and ask (REFERENCE.md "Planning mode") |
 | 5 | `spec.md` is there, and `plan.md` or `tasks.md` is not | The next skill of the order in REFERENCE.md "Spec Kit". Never `/speckit-specify` again: it writes over the spec |
 | 6 | A spec with `tasks.md`, and no `Analyze:` line in the issue | "The analyze passes" (REFERENCE.md) |
-| 7 | `assessment.md` has no Constitution Check | Write it (`BUG-TRIAGE.md`), then the plan review |
+| 7 | `assessment.md` has no Constitution Check | `BUG-TRIAGE.md`: first the stops of "Results" for its verdict, then write the check |
 | 8 | No commit has the work, and the issue has no `## Plan comparison` or no `Plan review:` line in it | The part of the planning that is missing (the start of Step 4). Keep the planning files that are there |
 | 9 | Changes of the ticket are not committed | When the loop of Step 7 has ended and the PR is open and no draft: "Resume" in `REVIEW-LOOP.md`, its part for the PR review loop. Otherwise Step 4: compare them with the plan, finish them, then Step 5 |
-| 10 | No commit has the work | Step 4 |
+| 10 | No commit has the work, or the loop of Step 7 has not ended and a part of the work is missing: an open task in `tasks.md`, no `fix.md`, no `test.md`, or another part of the plan | Step 4, or Step 5 when only `test.md` is missing |
 | 11 | The review loop of Step 7 has not ended ("Resume" in `REVIEW-LOOP.md`) | Step 7 |
-| 12 | There is no open PR, or it is a draft, or point 3 of "Resume" put a `review.html` back | Step 8, with its page step and its draft check. Commits that are not pushed get no new review |
+| 12 | There is no open PR, or it is a draft, or the newest `Address review round` commit is not on `origin`, or point 3 of "Resume" put a `review.html` back | Step 8, with its page step and its draft check. Commits that are not pushed get no new review |
 | 13 | An open PR | "Resume" in `REVIEW-LOOP.md`, its part for the PR review loop: it says whether to push first. When that loop has ended for the head of the branch: Step 9 |
 
 ## A merged ticket

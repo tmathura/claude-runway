@@ -653,13 +653,15 @@ test("resume picks its step from one table, and a fresh start does not load it",
   const rows = table.split("\n").filter((line) => /^\| \d/.test(line));
   assert.deepEqual(rows.map((row) => Number(row.split("|")[1])), rows.map((_, index) => index + 1));
   for (const [row, part] of [
-    [1, "after the merge command of its point 3"], [2, "Stop, as Step 8 says"], [3, "Stop and ask"], [4, "Stop and ask"], [5, "Never `/speckit-specify` again"],
-    [6, "`Analyze:`"], [7, "Constitution Check"], [8, "`## Plan comparison` or no `Plan review:`"], [9, "not committed"], [10, "Step 4"],
-    [11, "Step 7"], [12, "Commits that are not pushed get no new review"], [13, "Step 9"]
+    [1, "after the merge command of its point 3"], [2, "Stop, as Step 8 says"], [3, "Stop and ask"], [4, "a change that is not committed, touches the mod"], [5, "Never `/speckit-specify` again"],
+    [6, "`Analyze:`"], [7, "first the stops of \"Results\""], [8, "`## Plan comparison` or no `Plan review:`"], [9, "not committed"], [10, "a part of the work is missing"],
+    [11, "Step 7"], [12, "commit is not on `origin`"], [12, "Commits that are not pushed get no new review"], [13, "Step 9"]
   ]) {
     assert.ok(rows[row - 1].includes(part), `row ${row}: missing: ${part}`);
   }
-  assert.ok(flat(text).includes("When no row fits, stop and ask"));
+  assert.ok(flat(text).includes("After the work of a row from 5 to 8, read the table again from the top. When no row fits, stop and ask"));
+  assert.ok(flat(text).includes("placeholders of its template counts as not there"));
+  assert.ok(text.indexOf('then do "Catch up"') < text.indexOf("--verify MERGE_HEAD"));
   assert.ok(!read(path.join(SKILLS, "workflow-manual", "SKILL.md")).includes("Where the run goes on"));
 });
 
