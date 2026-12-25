@@ -1,0 +1,3 @@
+# .specify/.gitignore (a managed file) ignores every feature.json below .specify/.
+# A bug folder can hold a file with that name, for example a saved sample, so keep it inside a bug folder.
+!*/**/feature.json
