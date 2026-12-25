@@ -2633,6 +2633,8 @@ test("the markers of the script are no find, for a listed word or as a value", (
 const TOK = ["tok", "en"].join("");
 const BASIC = ["Ba", "sic "].join("");
 const COMMIT = ["05378362cf8aa74cc1ae", "a0b7a0ac05f99458f51e"].join("");
+const ID = ["3f9a1b2c", "4d5e", "4a6b", "8c7d", "9e0f1a2b3c4d"].join("-");
+const ONE_CASE = ["q7w2m9x4k1v8", "n3b6t5z0r2y9", "c4h1j7d3"].join("");
 const base64 = (text) => Buffer.from(text, "latin1").toString("base64");
 // Each case is the text before the find, the find, and the text after it.
 const assertReplaced = (kind, cases) => {
@@ -2743,14 +2745,22 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     ["<td>", `${AUTH}</td><td>${BEARER}${VALUE}`, "</td>"],
     ['<td class="x">', `${AUTH}</td> <td class="y"><code>${BEARER}${VALUE}`, "</code></td>"],
     ['"', `${AUTH}" => "${BEARER}${VALUE}`, '"'],
-    ["", `${AUTH}: ${TOK} short.${VALUE}~x`, " after"]
+    ["", `${AUTH}: ${TOK} short.${VALUE}~x`, " after"],
+    ["| ", `${AUTH} | **${BEARER.trim()}** ${VALUE}`, " |"],
+    ["| ", `${AUTH} | \`${BEARER.trim()}\` _${VALUE}_`, " |"],
+    ["| ", `${AUTH} | **${TOK}** \`${VALUE}`, "\` |"],
+    ["<td>", `${AUTH}</td><td><strong>${BEARER.trim()}</strong> <code>${VALUE}`, "</code></td>"],
+    ['"', `${AUTH}: ${BEARER.trim()} \\"${VALUE}`, '\\""']
   ]);
   assertReplaced(KEY_KIND, [
     ["", `${AUTH}: ${BASIC}${base64("user:pass")}`, " after"], // no `=` at the end
     ["", `${AUTH}: ${BASIC}${base64("user:hunter2")}`, " after"], // one or two `=` at the end
     ["", `${AUTH}: ${BASIC}${base64("user:hunter2!x")}`, " after"],
     ["", `${AUTH}: ${BASIC}${Buffer.from("user:p\u00e4ssword").toString("base64")}`, " after"],
+    ["", `${AUTH}: ${BASIC}${base64(`:${ONE_CASE}`)}`, " after"], // no name, as in Azure DevOps
     ["| ", `${AUTH} | ${BASIC}${base64("user:pass")}`, " |"],
+    ["| ", `${AUTH} | **${BASIC.trim()}** \`${base64("user:pass")}`, "\` |"],
+    ["<td>", `${AUTH}</td><td><b>${BASIC.trim()}</b> <code>${base64("user:pass")}`, "</code></td>"],
     ["<td>", `${AUTH}</td><td>${BASIC}${base64("user:pass")}`, "</td>"],
     ['"', `${AUTH}" => "${BASIC}${base64("user:pass")}`, '"']
   ]);
@@ -2762,6 +2772,7 @@ test("a Basic value counts only when it is base64 of a name and a password", () 
     "bytes that are no text": base64("us\xff:\x00\x01pass"),
     "a control character": base64("user:\x01pass"),
     "no colon": base64("username"),
+    "no name and a short password": base64(":hunter2"),
     "a plain word": "authentication1"
   };
   for (const [name, value] of Object.entries(failed)) {
@@ -2799,6 +2810,9 @@ test("names in code, templates and prose after a wide key name are no find", () 
     `| ${AUTH} | ${BEARER}oauth2AccessTokenV2 |`,
     `| ${AUTH} | ${BEARER}authentication-scheme-of-2026 |`,
     `| ${AUTH} | The ${TOK} of the user, sent with each request |`,
+    `| ${AUTH} | **${BEARER.trim()}** authentication-scheme-of-2026 |`,
+    `| ${AUTH} | **${BASIC.trim()}** \`authentication\` |`,
+    `| ${AUTH} | ${BEARER.trim()}${VALUE} |`, // nothing after the scheme
     ["", "mnt", "c", "Users", "runner"].join("/")
   ]) {
     assert.deepEqual(findSensitive(text), [], text);
@@ -2813,7 +2827,16 @@ test("a random value with a space, a hyphen or a line break before or in it is f
     ["my-", `${TOK}={{ ${["Xk9mQ2p", "L7wR4tZ"].join("")}`, " }}"],
     ["", `${["private", "key"].join("_")}: ${["Xk9mQ2p", "L7wR4t+Z8vaB3dE", "xQ"].join("/")}`],
     ["db", `${["Pass", "word"].join("")}=${["Xk9m", "Q2pL7#wR4tZ8v"].join("@")}`],
-    ["", `${AUTH}: ${BASIC}${base64("u:p")}`]
+    ["", `${AUTH}: ${BASIC}${base64("u:p")}`],
+    // In a path only a UUID and a hash are no secret, and outside a path both are.
+    ["", `${TOK}: "https://x.io/hook/${ONE_CASE}"`],
+    ["", `${TOK}: acme/${ONE_CASE}`],
+    ["", `${TOK}: "https://x.io/hook/${VALUE}"`],
+    ["", `${TOK}: ${ID}`],
+    ["", `${TOK}: ${COMMIT}`],
+    ["", `${TOK}: "see docs/a.md, ${ID}"`],
+    ['"{\\"', `${TOK}\\": \\"${ID}\\`, '"}"'],
+    ["", `${TOK}: "${COMMIT}\\n"`]
   ]);
   assertReplaced("bearer token", [
     ["| ", `${AUTH} | ${BEARER}${["Xk9mQ2p", "L7wR4tZ8v_aB3dE"].join("-")}`, " |"],
@@ -2859,6 +2882,22 @@ test("paths, names, samples and dates after a wide key name are no find", () => 
     `${TOK}: ${["a1b2c3d4e5", "f6a7b8c9d0"].join("")}`,
     `${TOK}=${"a1b2c3d4e5f6".repeat(2)}`,
     `${TOK}: ${["1a2b3c4d5e", "6f7a8b9c0d"].join("")}`,
+    // The name of a file and a commit, in a path or a link.
+    `"${TOK}": "https://github.com/acme/app/blob/${COMMIT}/README.md"`,
+    `${TOK}: acme/app/blob/${COMMIT}/src/App.ts`,
+    `"${TOK}": "/static/js/main.${COMMIT}.js"`,
+    `${["private", "key"].join("_")}: /var/lib/keys/${ID}.pem`,
+    `${["private", "key"].join("_")}: "C:\\ProgramData\\keys\\${COMMIT.slice(0, 12)}.pem"`,
+    `${["private", "key"].join("_")}: "C:\\\\ProgramData\\\\keys\\\\${ID}.pem"`,
+    `${TOK}: ghcr.io/acme/app@sha256:${COMMIT}`,
+    `"${TOK}": "https%3A%2F%2Fgithub.com%2Facme%2Fapp%2Fblob%2F${COMMIT}"`,
+    // Lists of short codes.
+    `${TOK}: RS256/ES256/HS256-Jwt`,
+    `${TOK}=Hs256/Hs384/Hs512`,
+    `${TOK}: "x64/arm64/x86-Win10"`,
+    `${TOK}: "Ctrl+Shift+F12/Cmd+F5"`,
+    `${TOK}: "Q1/Q2/Q3/Q4-2026-Plan"`,
+    `${TOK}: "%7B%22id%22%3A%22abc%22%7D"`,
     // A string that ends after the name, in prose.
     `the check of "${TOK}:" in ${COMMIT} and "${SECRET}" too`,
     `"${TOK}=" was added in ${COMMIT}, "x"`,
@@ -2888,6 +2927,8 @@ test("a marker of the script makes no find of the text after it", () => {
 
 const WSL_HOMES = [
   ["", "mnt", "c", "Users", "janedoe"].join("/"),
+  ["", "", "wsl.localhost", "Ubuntu", "mnt", "c", "Users", "janedoe"].join("\\"),
+  ["", "", "wsl$", "Ubuntu", "mnt", "c", "Users", "janedoe"].join("/"),
   ...["\\", "\\\\"].flatMap((slash) =>
     ["wsl$", "wsl.localhost", "WSL.LOCALHOST"].map((host) => slash + ["", host, "Ubuntu-24.04", "home", "janedoe"].join(slash))
   )
@@ -2932,6 +2973,8 @@ test("a long line is checked in little time", () => {
   // Shorter, because the email pattern is slow on these.
   lines.push(...["a-", "A1-"].map((part) => `${TOK}=${long(part).slice(0, 10_000)}`));
   lines.push(...["/mnt/c/", "/mnt", "\\\\wsl$\\", "\\\\wsl$\\a\\"].map(long));
+  lines.push(...[header + BEARER.trim() + "<", `${header}${BEARER}<a>`, `${header}${BASIC}** `].map(long));
+  lines.push(`${TOK}=aaaaaaaaaaaa:`.repeat(16_000));
   lines.push(...[`${TOK}: Xk9/`, `${TOK}="[removed: email address] `, `${AUTH}</td> `, `${AUTH}> |`].map(long));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();

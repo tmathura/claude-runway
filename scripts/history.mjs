@@ -67,29 +67,38 @@ const isMixedCase = (part) => /[a-z]/.test(part) && /[A-Z]/.test(part) && /\d/.t
 const changeRate = (part, pieces) => (part.match(pieces).length - 1) / (part.length - 1);
 // A name in code has a small letter, a capital and a digit too (`base64ToUtf8String`), but it is mostly made
 // of short words with a vowel. A random value is not.
-const hasFewWords = (part) => {
+const isMostlyWords = (part) => {
   const words = part.match(/[A-Z]?[a-z]{2,}|[A-Z]{3,}/g) ?? [];
-  const inWords = words.filter((word) => word.length > 2 && /[aeiou]/i.test(word)).join("").length;
-  return part.length >= 14 && inWords / part.length < 0.4 && changeRate(part, /[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+/g) >= 0.3;
+  return words.filter((word) => word.length > 2 && /[aeiou]/i.test(word)).join("").length / part.length >= 0.4;
 };
+const hasFewWords = (part) =>
+  part.length >= 14 && !isMostlyWords(part) && changeRate(part, /[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+/g) >= 0.3;
 // More names are read than in the first key patterns, and code uses them a lot, so the value has to look
-// random. A random value can have marks in it, so its parts are also read as one.
+// random.
 const looksRandom = (text) =>
-  (text.match(UUID) ?? []).some((id) => !isSample(id)) ||
-  text.split(/[^\w!^/+#@%~-]+/).some((run) => {
-    const joined = run.replace(/[^A-Za-z\d]/g, "");
+  text.split(/\\*[\s"'`<>()[\]{}]+/).some((piece) => {
+    // In a path or a link, a UUID or a hash is the name of a file or a commit. A `\n` at the end makes no path.
+    const rest = /\/|\\[^\\]{2}|%2F/i.test(piece) ? piece.replace(/(?<![A-Za-z\d])[\da-f]+(?![A-Za-z\d])/gi, "") : piece;
     return (
-      (isMixedCase(joined) && hasFewWords(joined)) ||
-      run.split(/[^A-Za-z\d!^]+/).some(
-        (part) =>
-          // A path can have the hash of a file in it.
-          (!run.includes("/") && isOneCaseRandom(part)) ||
-          (isMixedCase(part) &&
-            // A mark at the end can be the end of a sentence.
-            ((part.length >= 12 && /[!^]+[A-Za-z\d]/.test(part)) ||
-              hasFewWords(part) ||
-              (part.length >= 24 && changeRate(part, /[a-z]+|[A-Z]+|\d+/g) >= 0.45)))
-      )
+      (rest.match(UUID) ?? []).some((id) => !isSample(id)) ||
+      rest.split(/[^\w!^/+#@%~-]+/).some((run) => {
+        // A random value can have marks in it, so its parts are also read as one. A list of short codes
+        // (`RS256/ES256`) has no part that looks random itself.
+        const joined = run.replace(/[^A-Za-z\d]/g, "");
+        const isOne = run.split(/[^A-Za-z\d]+/).some((part) => part.length >= 7 && isMixedCase(part) && !isMostlyWords(part));
+        return (
+          (isOne && isMixedCase(joined) && hasFewWords(joined)) ||
+          run.split(/[^A-Za-z\d!^]+/).some(
+            (part) =>
+              isOneCaseRandom(part) ||
+              (isMixedCase(part) &&
+                // A mark at the end can be the end of a sentence.
+                ((part.length >= 12 && /[!^]+[A-Za-z\d]/.test(part)) ||
+                  hasFewWords(part) ||
+                  (part.length >= 24 && changeRate(part, /[a-z]+|[A-Z]+|\d+/g) >= 0.45)))
+          )
+        );
+      })
     );
   });
 
@@ -100,6 +109,8 @@ const TAG = /<[^<>\n]{0,100}>/.source;
 const MARK = /[ \t"'`*\\[\]]|(?=(?<=>\s{0,20})|\s{1,20}<)[\r\n]/.source;
 const SEPARATOR = `[|:=,>]|${TAG}`;
 const HEADER = `(?<![A-Za-z0-9])authorization(?:${MARK}|${TAG}){0,100}(?:${SEPARATOR})(?:${MARK}|${SEPARATOR}){0,100}`;
+// What stands between the scheme and its value.
+const GAP = `(?:[ \\t*_\`"'\\\\]|${TAG}){1,20}`;
 
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
@@ -173,10 +184,11 @@ export const PATTERNS = [
   // space or a dot in it hides nothing. Any other value is no call, and it ends before a next field.
   // A name inside a marker of this script is no key, and a PublicKeyToken is the public id of a .NET library.
   // An escaped quote opens no such text: in JSON inside JSON that text would hold the next fields too.
+  // The limit at the end keeps a long line with many key names fast.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t*_\\]{0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}[ \t]?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]*)/gi,
+    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t*_\\]{0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}[ \t]?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]{0,4500})/gi,
     ok: (match) => {
       const text = match[1] ?? match[2] ?? match[3];
       // After a string that ends at the name, only the run directly after the quote counts, as in `allowed`.
@@ -188,17 +200,18 @@ export const PATTERNS = [
   {
     kind: "bearer token",
     group: "secret",
-    re: new RegExp(`${HEADER}(?:bearer|token)[ \\t]+["'\`]?([A-Za-z0-9._~+/-]{16,}=*)`, "gi"),
+    re: new RegExp(`${HEADER}(?:bearer|token)${GAP}([A-Za-z0-9._~+/-]{16,}=*)`, "gi"),
     ok: (match) => looksRandom(match[1])
   },
   {
     kind: "password or key value",
     group: "secret",
-    re: new RegExp(`${HEADER}basic[ \\t]+["'\`]?([A-Za-z0-9+/]{4,}={0,2})(?![A-Za-z0-9+/=])`, "gi"),
+    re: new RegExp(`${HEADER}basic${GAP}([A-Za-z0-9+/]{4,}={0,2})(?![A-Za-z0-9+/=])`, "gi"),
     // Prose and words in code can read as base64, but not as base64 of a name, a colon and a password.
+    // A token of Azure DevOps has no name before the colon.
     ok: (match) => {
       const text = Buffer.from(match[1], "base64").toString();
-      return /^[^\p{C}:]+:\P{C}*$/u.test(text) && Buffer.from(text).toString("base64") === match[1];
+      return /^(?:[^\p{C}:]+:\P{C}*|:\P{C}{8,})$/u.test(text) && Buffer.from(text).toString("base64") === match[1];
     }
   },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
@@ -210,7 +223,7 @@ export const PATTERNS = [
     // not start at the second of two backslashes: that is the middle of a path, as in
     // "src\\home\\Button.tsx".
     // WSL has the drives of Windows under /mnt, and Windows has the files of WSL under \\wsl$ or \\wsl.localhost.
-    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:(?:[\\/]{1,4}mnt)?[\\/]{1,4}[a-z]|[\\/]{2,8}[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]{1,4}[\w.-]+)?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
+    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:[\\/]{2,8}[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]{1,4}[\w.-]+)?(?:(?:[\\/]{1,4}mnt)?[\\/]{1,4}[a-z])?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
   }
 ];
 
