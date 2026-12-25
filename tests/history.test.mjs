@@ -2263,6 +2263,11 @@ test("templates, placeholders, prose and GitHub's own addresses are no find", ()
     `the ${SECRET}: "was rotated on 2026-11-15T10:00:00Z by the owner"`,
     `"${SECRET}": "see tests/history-2026.test.mjs for it"`,
     ...["C:\\docs\\history-2026-11-15", "(2026-11-15T10)", "[bugfix-70-find-more]"].map((word) => `${SECRET}: "see ${word} for it"`),
+    `${API_KEY}: "\${API_KEY_V2} comes from the env"`,
+    ...[
+      "<your-api-key-v2> goes here", "step1,step2,step3 are done", "`history-2026.mjs` has it",
+      "(2026-11-15T10) is the date", "[bugfix-70-find-more] is it"
+    ].map((value) => `${SECRET}: "${value}"`),
     `${PWD}\${databasePassword1};`,
     `${PWD}$env:databasePassword1;`,
     `${AUTH}:\n${BEARER}${VALUE}`,

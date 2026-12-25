@@ -209,9 +209,10 @@ function allowed(kind, value, from) {
       return true;
     }
     // A sentence can hold a date or a file name, so its words have a stricter rule. The first word
-    // does not: a password can have a space after it. The `~` keeps the rest of a word that was
-    // replaced in part from passing as a whole word.
-    const first = parts[0].split(/\s/, 1);
+    // does not: a password can have a space after it. But it ends at a quote, a bracket or a comma,
+    // because a sentence can start with a template, a list or a quoted file name. The `~` keeps the
+    // rest of a word that was replaced in part from passing as a whole word.
+    const first = parts[0].match(/^[^\s"'`<>${}[\]()|,;]+/) ?? [];
     const words = /\s/.test(parts.join(""))
       ? parts.join("~").split(/[\s()[\]"'`\\]+/).filter((word) => /^[\w+/=]{12,}[.,:;!?]*$/.test(word))
       : parts;
