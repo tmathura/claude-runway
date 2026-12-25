@@ -138,10 +138,11 @@ const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>[>=])["'`*_>)\]}\\]|<\/[a-z]\w{
 // hash or an id (`token: trace_id = "<hash>"`), so a type that ends in such a word (`Guid`) is missed. A mark or a short
 // word can stand around it (`&'static str`, `*string`, `String?`). The value itself can stand there
 // (`token: <value> = "x"`), so it is a group.
+// Another name than `string` and `str` needs a space before the `=`: a log field (`token: session="<hash>"`) has none.
 // Before any other value only `string` and `str` count, because `token: text=<hash>` looks the same.
 const UNION = /(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3}/.source;
-const LABEL = /[\w.<>[\]]{0,40}(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version)(?![\w.<>[\]])/.source;
-const QUOTED_TYPE = `(?:\\*|&(?:'[a-z]\\w{0,20}[ \\t]{1,4})?)?(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})\\??(?=[ \\t]{0,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
+const LABEL = /[\w.<>[\]]{0,40}(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version|fingerprint)(?![\w.<>[\]])/.source;
+const QUOTED_TYPE = `(?:\\*|&(?:'[a-z]\\w{0,20}[ \\t]{1,4})?)?(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})\\??(?=[ \\t]{1,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
 const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0,20}=(?![=>])`;
 // The start of a text block in YAML, down to its first line. A comment can stand after the sign. After an empty block
 // that line is the next key.
