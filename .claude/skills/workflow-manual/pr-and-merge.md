@@ -50,21 +50,27 @@ Another base than `main`: do not merge. Stop and report it.
 **The CI wait.** Wait for running checks with a background `exec gh pr checks <n> --watch --interval 30` and a
 background `exec sleep 1800` timer ("Background calls" in `REVIEW-LOOP.md`):
 
-- The watch ends first: stop the timer, and read `gh pr checks <n>`.
+- The watch ends first: read `gh pr checks <n>`. When a check still runs, the watch ended on an error: start it again
+  under the same timer. Otherwise stop the timer.
 - The timer ends first: stop the watch, and read `gh pr checks <n>` once more. When a check still runs, the PR
   is not ready, and the result is "CI did not end in 30 minutes". Ask: **Wait again (Recommended)** / **Stop**.
 
-**A failed check.** Find its cause before you change anything. Read how each job of the run ended with
-`gh run view <run id> --json attempt,jobs`, and the log of a failed step with `gh run view <run id> --log-failed`
-(a job that got no runner has no log). Then take the first case that fits:
+This question and the one of "A failed check" take the place of the one for a PR that is not ready, below.
+
+**A failed check.** Find its cause before you change anything. A check whose link has no `/actions/runs/` has no run to
+read or to rerun. For `CodeQL`, read the alerts of the PR on GitHub: an alert is **Fix first**. The check of an online
+reviewer follows the file of that reviewer ("Reviewers" in REFERENCE.md). For each other check, read how each job of
+the run ended with `gh run view <run id> --json attempt,jobs`, and the log of a failed step with
+`gh run view <run id> --log-failed` (a job that got no runner has no log). Then take the first case that fits:
 
 1. This PR caused a failure, or the cause is not clear: the PR is not ready, and the answer is **Fix first**.
 2. Every failed job was cancelled, got no runner, or failed in a test or a step that this PR did not touch and
    whose code it did not change, and `attempt` is `1`: rerun these jobs once with
    `gh run rerun <run id> --failed`. Wait with a background `exec sleep 30` until `attempt` is higher, 20 times at
-   most, and do "The CI wait" again.
+   most, and only then do "The CI wait" again. When the command fails or `attempt` stays `1`, take case 3. Do not
+   start a second rerun.
 3. The same, and `attempt` is `2` or higher: the rerun is used up, also when an earlier session used it, and the
-   failure is real. Report it and ask: **Stop (Recommended)** / **Fix first**.
+   failure is real. The PR is not ready. Report it and ask: **Stop (Recommended)** / **Fix first**.
 
 A CodeQL scan that GitHub never starts is another case, because every listed check is green ("A missing CodeQL
 scan" in REFERENCE.md).
@@ -99,9 +105,9 @@ Step 4) / **Stop**. On **Stop**, leave the PR open and keep the worktree.
 To merge:
 
 1. Keep the `headRefOid` that the readiness check saw; the user approved that commit. Run the
-   readiness checks above again. If `headRefOid` changed, or a check now fails, do not merge: report
-   it, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to date"),
-   and ask again.
+   readiness checks above again. If one of them does not hold, do not merge, and report it. When
+   `headRefOid` changed, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to
+   date"), and ask again. A check that fails or still runs follows "A failed check" and "The CI wait".
 
    Then check the title and the body of the PR as they are on GitHub now, because they become the squash
    commit and somebody can have edited them ("Each outgoing text" in `SENSITIVE-TEXT.md`, with
