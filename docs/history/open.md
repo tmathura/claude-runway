@@ -18,7 +18,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#72 Check every text before it becomes public or permanent](github/2026/12/issue-072.md) (`enhancement`)
-- [#73 Stop workflow-pr from committing changes that no review round saw](github/2026/12/issue-073.md) (`bug`)
 - [#74 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-074.md) (`enhancement`)
 - [#75 Catch up with the remote branch when a ticket is resumed](github/2026/12/issue-075.md) (`enhancement`)
 - [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](github/2026/12/issue-076.md) (`enhancement`)
