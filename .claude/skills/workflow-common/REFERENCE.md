@@ -9,7 +9,7 @@ it, in `.claude/skills/workflow-common/`:
 
 | File | Holds | Read at |
 | --- | --- | --- |
-| `BUG-TRIAGE.md` | "Bug triage" | Before bug triage is offered or used: `workflow-manual` Steps 1, 4, 5 and 7 of a ticket that uses it |
+| `BUG-TRIAGE.md` | "Bug triage" | Before bug triage is offered or used: `workflow-manual` Steps 1, 4, 5, 7 and 8b of a ticket that uses it |
 | `REVIEW-LOOP.md` | "Local review loop", "Background calls", "Code review round" | The blind plan and the plan review; `workflow-manual` Resume and Step 7; `PR-REVIEW-LOOP.md` steps 5 and 6 |
 | `PR-REVIEW-LOOP.md` | "PR review loop" | `workflow-manual` Step 8b; `EXPORT.md` step 9 |
 | `RELEASE-RECORD.md` | "Tag check", "Record", "Setup step 1", "Step 4, the CI run" | The start of `workflow-auto`, before each of its tickets and after each merge; `workflow-manual` Step 9 points 7 and 9; `EXPORT.md` step 12 |

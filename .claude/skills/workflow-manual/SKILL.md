@@ -181,8 +181,9 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
 - The code and its tests are written in an `opus` subagent ("Subagents" in REFERENCE.md), with the plan in
   its prompt. The main session writes the spec, doc and rule text, decides the scope and checks the diff.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
-- With bug triage, run `/speckit-bug-fix slug=NNN-<slug>` in an `opus` subagent, then handle its result
-  (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it again, but follow "A later fix" there.
+- With bug triage, run `/speckit-bug-fix slug=NNN-<slug>` in an `opus` subagent, with "Failing test first"
+  (`BUG-TRIAGE.md`) in its prompt, then handle its result (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it
+  again, but follow "A later fix" there.
 - When the work drifts, ask first ("When to ask the user"). When a decision, a count, the scope, the approach or the
   shape of a test departs from the spec, do the sweep in `docs/development.md` ("Keeping the spec current") before you
   commit.

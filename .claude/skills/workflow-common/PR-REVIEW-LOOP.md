@@ -50,7 +50,8 @@ Each round:
    "<file>"`) that says what happened to it. Check its text first ("Each outgoing text" in `SENSITIVE-TEXT.md`).
 
 4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, code in an `opus`
-   subagent and text by hand. Run the commands from "Commands" in `REFERENCE.md` in one `sonnet` subagent. When the
+   subagent and text by hand. With bug triage, follow "A later fix" in `BUG-TRIAGE.md`, with its new run of the bug
+   test. Run the commands from "Commands" in `REFERENCE.md` in one `sonnet` subagent. When the
    fixes changed the spec folder, do "The analyze passes" (`REFERENCE.md`) before these commands. All of this holds in
    steps 5 and 6 too. If nothing was changed (every finding was rejected, or there were none) and the PR body has no
    `not applied:` or `head moved:` line, skip steps 5 to 7: reply and resolve (step 8), update the PR body with
