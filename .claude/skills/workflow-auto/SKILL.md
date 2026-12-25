@@ -190,6 +190,9 @@ as before, and the same stop holds it again.
 | Resume stops: more than one branch of the ticket ("Resume" in `resume.md`), or a branch that has diverged from its remote branch or cannot be fast-forwarded ("Catch up" in `workflow-branch`) | Not done |
 | The issue is open and a PR of it has merged ("The state of the ticket" in `workflow-manual`) | With an open PR of the ticket: go on with it. With none: Not done, because only the owner knows why the issue is open. The comment goes on the issue. |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
+| An open requirement ("When to ask the user" in `workflow-manual`): a question of `/speckit-clarify`, a requirement that the issue leaves open, an issue that says too little to plan | Not done. The comment names the question, its options and the recommendation |
+| Drift ("When to ask the user"): less scope, another approach, a wrong acceptance criterion | Not done. The comment names the question, its options and the recommendation |
+| A finding changes the scope ("When to ask the user") | Not done. The comment names the finding, the question, its options and the recommendation |
 | Any other choice | The (Recommended) option, logged under "To verify" |
 
 ## Not done

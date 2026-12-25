@@ -156,8 +156,9 @@ hand) is made to match before its branch is made.
   - `good first issue`, `help wanted`, `accessibility`: as GitHub defines them.
 
   Never create a new label.
-- **Scope change:** when the scope changes during the work, edit the issue body and add a dated line
-  that says what changed and why. Put it above the folder line, if there is one.
+- **Scope change:** when the scope has to change during the work, the owner decides it. Then edit the issue body, with
+  the acceptance criteria that change, and add a dated line that says what changed and why. Put it above the folder
+  line, if there is one.
 - **Closing:** for an issue with its own change, the PR body has `Closes #n`, so the merge closes the
   issue. Do not tick the acceptance boxes; the PR body ("Change" and "Testing") says what was done
   and how it was checked. Close an issue with no change of its own (`duplicate`, `invalid`,

@@ -105,7 +105,7 @@ and retry" in its file), all its reviews have been read, and one of these is tru
   each thread got a reply and is resolved, and nothing was pushed after that head, except an empty commit that
   only started the CodeQL scan.
 
-Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding, for a
-question of the local review loop in step 5, or when 20 rounds have run: **One more round (Recommended)** / **Reject the open
-findings, each with its reason** / **Stop**. A finding is never left open ("Local review loop" in
-`REVIEW-LOOP.md`).
+Keep going without asking while every finding is confirmed and fixed. Ask only for an unclear finding, for a finding
+that changes the scope, for a question of the local review loop in step 5, or when 20 rounds have run: **One more
+round (Recommended)** / **Reject the open findings, each with its reason** / **Stop**. A finding is never left open
+("Local review loop" in `REVIEW-LOOP.md`).

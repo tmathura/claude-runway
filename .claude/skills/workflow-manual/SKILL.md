@@ -31,7 +31,17 @@ Also stop and ask when a step or a file it points to says so, when a step skill 
 - in a review that end condition 3 covers (`REVIEW-LOOP.md`), a fix changes a test that is on
   `main`, and the issue does not name that test as changed on purpose;
 - a sensitive-text check finds a secret that is already public (`SENSITIVE-TEXT.md`):
-  stop, and tell the owner at once.
+  stop, and tell the owner at once;
+- **an open requirement** comes up: a question of `/speckit-clarify`, a requirement that the issue leaves open, or
+  an issue that says too little to plan. Never answer it with a guess;
+- **drift:** the work needs less scope, or another approach than the issue or the approved plan names, or an
+  acceptance criterion turns out to be wrong;
+- **a finding changes the scope:** its fix adds a dependency, changes a requirement or a contract ("A requirement or
+  a contract" in "Checking review findings" in REFERENCE.md), needs a change of the constitution, or asks for work
+  outside the issue. A finding that shows that the code breaks a requirement is a normal fix.
+
+An answer that the owner gave already, in the issue, in a `decision:` comment or in this chat, counts: do not ask
+again.
 
 Do everything else without asking, also the export PR of the ticket with its merge (`EXPORT.md`).
 
@@ -88,19 +98,18 @@ so in the question, and name each branch of the ticket that has no merged PR (po
 ### Start or resume
 
 - **A ticket id with a branch:** resume it (`resume.md`).
-- **A ticket id with no branch:** read the issue with `gh issue view <n>`, assign it with
-  `gh issue edit <n> -R tmathura/claude-runway --add-assignee @me`. Classify it with
-  REFERENCE.md "Planning mode". Before the branch, check the issue against "Tickets" in
-  `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title, the
-  sections (keep the author's text), and exactly one type label (remove any other type label).
-  Check the new title and body before the edit ("Each outgoing text" in `SENSITIVE-TEXT.md`).
-  When the planning in Step 4 shows that the type label is wrong, fix it then. Start at Step 2. At the
-  start of Step 4, ask which planning mode to use, with the one the rule picks marked (Recommended):
-  **Bug triage** / **Spec flow** if it touches the mod, otherwise **Claude plan mode**. Plan once, in the
-  worktree, with the issue text. With Spec Kit, the folder has the issue number from the start, and you
-  add its `Bug notes:` or `Spec:` line to the issue (REFERENCE.md "Planning mode"). Run the blind plan,
-  write the Constitution Check, and run the local review loop on the merged plan, as in Step 1, before
-  the code.
+- **A ticket id with no branch:** read the issue with `gh issue view <n>`, assign it with `gh issue edit <n> -R
+  tmathura/claude-runway --add-assignee @me`. Classify it with REFERENCE.md "Planning mode". Before the branch, check
+  the issue against "Tickets" in `docs/development.md`. If it does not match, fix it with `gh issue edit`: the title,
+  the sections (keep the author's text), and exactly one type label (remove any other type label). Fill a section only
+  with what the issue, the code and the docs say. What is missing is an open requirement ("When to ask the user").
+  Check the new title and body before the edit ("Each outgoing text" in `SENSITIVE-TEXT.md`). When the planning in
+  Step 4 shows that the type label is wrong, fix it then. Start at Step 2. At the start of Step 4, ask which planning
+  mode to use, with the one the rule picks marked (Recommended): **Bug triage** / **Spec flow** if it touches the mod,
+  otherwise **Claude plan mode**. Plan once, in the worktree, with the issue text. With Spec Kit, the folder has the
+  issue number from the start, and you add its `Bug notes:` or `Spec:` line to the issue (REFERENCE.md "Planning
+  mode"). Run the blind plan, write the Constitution Check, and run the local review loop on the merged plan, as in
+  Step 1, before the code.
 - **Empty or `new`:** start at Step 1. If no task was described, ask: **Describe and plan
   (Recommended)** / **Give an issue number** / **Abort**.
 
@@ -135,9 +144,9 @@ plan (Spec Kit files by hand). Show the comparison with the plan for approval.
 
 The planning files stay untracked; `workflow-branch` moves them into the worktree.
 
-Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read
-REFERENCE.md "Checking review findings". Apply confirmed findings to the plan. Correct Spec Kit files
-by hand. When the loop ends, add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
+Run the local review loop on the approved plan (`REVIEW-LOOP.md`). Before each round, read REFERENCE.md "Checking
+review findings". Apply confirmed findings to the plan, but ask first about one that changes the scope. Correct Spec
+Kit files by hand. When the loop ends, add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
 
 Draft the ticket from the plan: its title, body and one type label, as "Tickets" in `docs/development.md` says, with the `## Plan comparison` section.
 
@@ -169,10 +178,10 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
 - With bug triage, run `/speckit-bug-fix slug=NNN-<slug>` in an `opus` subagent, then handle its result
   (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it again, but follow "A later fix" there.
-- When a decision, a count, the scope, the approach or the shape of a test departs from the spec, do the sweep in
-  `docs/development.md` ("Keeping the spec current") before you commit.
-- When the scope of the ticket changes, add the dated scope line to the issue ("Tickets"), after
-  the check of the text ("Each outgoing text" in `SENSITIVE-TEXT.md`).
+- First ask about drift ("When to ask the user"). When a decision, a count, the scope, the approach or the shape of a
+  test departs from the spec, do the sweep in `docs/development.md` ("Keeping the spec current") before you commit.
+- When the scope of the ticket changes, ask first ("When to ask the user"). After the answer, add the dated scope line
+  to the issue ("Tickets"), after the check of the text ("Each outgoing text" in `SENSITIVE-TEXT.md`).
 - When the session makes a decision that no ticket records, or drops an idea with no ticket,
   write a decision record in `docs/decisions/` and commit it with this ticket ("History" in
   `docs/development.md`).
@@ -214,10 +223,10 @@ read REFERENCE.md "Checking review findings" and `REVIEW-LOOP.md` "Code review r
 this step starts a new round on the current head, unless the loop has ended ("Resume" under "No
 requirement or contract change" in `REVIEW-LOOP.md`).
 
-1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec
-   Kit feature planning, also check it against `spec.md` and `plan.md`. With bug triage, check it
-   against `assessment.md` and the "Deviations from Assessment" in `fix.md`. Skip the spec review
-   page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`).
+1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec Kit feature planning, also
+   check it against `spec.md` and `plan.md`. With bug triage, check it against `assessment.md` and the "Deviations
+   from Assessment" in `fix.md`. In Claude plan mode, also check it against the acceptance criteria of the issue. Skip
+   the spec review page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`).
 2. Report the checks that ran and the findings, with `path:lines` and their source.
 3. Check the findings of all of them together (REFERENCE.md "Checking review findings" says which part a
    `sonnet` subagent does). Fix the confirmed ones by the rules of Step 4, code in an `opus` subagent, and run Step 5 again. With bug triage, a round that

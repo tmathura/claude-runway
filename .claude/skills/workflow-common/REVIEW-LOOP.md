@@ -44,11 +44,11 @@ No loop ends while a finding with a `not applied:` line ("Checking review findin
 `REFERENCE.md`) is still open, also when no reviewer named it again or no reviewer is ready any
 more.
 
-Until then, keep going without asking. Ask only the questions of "No requirement or contract change"
-(below), the question for an unclear finding ("Checking review findings" in `REFERENCE.md`), or, when 10
-rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its reason** /
-**Stop**. No finding is open at the merge: the constitution allows a merge only when each one is fixed or
-rejected with a reason.
+Until then, keep going without asking. Ask only the questions of "No requirement or contract change" (below), the
+question for an unclear finding or for one that changes the scope ("Checking review findings" in `REFERENCE.md`), or,
+when 10 rounds have run: **One more round (Recommended)** / **Reject the open findings, each with its reason** /
+**Stop**. No finding is open at the merge: the constitution allows a merge only when each one is fixed or rejected
+with a reason.
 
 ### The spec review page is not reviewed
 
