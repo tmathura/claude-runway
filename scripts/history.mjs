@@ -6,9 +6,11 @@
 //   check [--terms <path>]
 //          fail when a page is stale, an entry is malformed, a link is dead or text is sensitive
 //   scan [--terms <path>] <file>...
-//          the sensitive-text check for any file
-// Exit 0: done. Exit 1: `check` or `scan` found something. Exit 2: bad arguments, or a read or
-// write failed (run the command again to finish a write that stopped). Exit 4: `export` found a
+//          the sensitive-text check for any file (exit 2 when it cannot read one; it still checks
+//          the others)
+// Exit 0: done. Exit 1: `check` or `scan` found something. Exit 2: bad arguments, a file that is
+// not UTF-8 or UTF-16 text, or a read or write failed (run the command again to finish a write
+// that stopped). Exit 4: `export` found a
 // secret that is public on GitHub and wrote no history file. Exit 5: `export --export-base`
 // found a change that the command did not generate.
 import { execFileSync } from "node:child_process";
@@ -48,8 +50,12 @@ const COOKIE_PAIR = /([^\s=;,]{1,200})=((?:"[^"\n]{0,200}"|\[[^\]\n]{0,200}\]|[^
 // The attributes of a cookie in a `Set-Cookie` header. They are no secret.
 const COOKIE_ATTRIBUTE = /^(?:Expires|Max-Age|Domain|Path|SameSite|Priority)$/i;
 
+// What ends a value that is longer than the limit in its pattern.
+const LONG_END = /[;\s"'`<>]|\[removed:/g;
+
 // A secret stops an export, because it is already public. A private detail is only replaced.
-// `trim` cuts a match to the part that is the find.
+// `trim` cuts a match to the part that is the find. `last` is what such a long value can have
+// as its last character.
 export const PATTERNS = [
   // The whole block, so the key itself is replaced and its hash names this one key. A block with
   // no end line is taken to the end of the text: a key line can have any form (indented, quoted,
@@ -89,36 +95,89 @@ export const PATTERNS = [
     }
   },
   // A value stops at a `[removed:` marker, so `Pwd=[removed: phone number]` in text that was
-  // cleaned before is not read as a value. Any other `[` is part of the value.
+  // cleaned before is not read as a value. Any other `[` is part of the value, as `$` and `{`
+  // are: `allowed` tells a template from a value that only holds one of them.
   {
     kind: "connection string",
     group: "secret",
-    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>${}]){6,}/gi
+    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>]){6,3000}/gi,
+    last: /./
   },
+  // `_` is a word character, so `\b` would miss a name with a part before it (`DB_PASSWORD`).
+  // A quoted value with no closing quote on its line is cut text: it is read as an unquoted one.
+  // An unquoted value ends with no punctuation, so the comma after it in prose is not part of it.
+  // Its length has a small limit, as in "connection string", because the search looks again from each
+  // key name inside a value, and each time it reads up to the limit. `findSensitive` extends a find
+  // to the real end of its value, but `allowed` sees only the text up to the limit.
   {
     kind: "password or key value",
     group: "secret",
-    re: /\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret)["']?\s*[=:]\s*["']?[^\s"'`<>${}[\]()|,;]{8,}/gi
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,3000}[^\s"'`<>${}[\]()|,;])/gi,
+    last: /[^${}[\]()|,]/
+  },
+  // Only with the header name: in prose and in code, `bearer` is a plain word.
+  {
+    kind: "bearer token",
+    group: "secret",
+    re: /(?<![A-Za-z0-9])authorization[ \t"'`*\\[\]]{0,200}[:=,][ \t"'`*\\[\]]{0,200}bearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi
   },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
     kind: "home folder path",
     group: "private",
-    re: /(?<![\w.])(?:[A-Za-z]:[\\/]|\/[a-z]\/|\/)(?:Users|home)[\\/][^\\/\s"'`<>:|*?()[\]{},;]+/g
+    // A separator is doubled in JSON text, and doubled again in JSON inside JSON. So a path does
+    // not start at the second of two backslashes: that is the middle of a path, as in
+    // "src\\home\\Button.tsx".
+    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:[\\/]{1,4}[a-z])?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
   }
 ];
 
-const ALLOWED_EMAIL = /@(?:users\.noreply\.github\.com|github\.com|example\.(?:com|org|net))$|^noreply@anthropic\.com$/i;
+// The markers that this script writes in place of text (`redact` and `leaveOutEncoded`).
+const OWN_MARKER = new RegExp(
+  `\\[removed: (?:${[...PATTERNS.map(({ kind }) => kind), "private term"].join("|")})\\]|\\[left out: \\d+ characters of encoded text\\]`,
+  "g"
+);
+
+// At github.com only GitHub's own addresses: any other one there can be a person's.
+const ALLOWED_EMAIL = /@(?:users\.noreply\.github\.com|example\.(?:com|org|net))$|^(?:noreply|git|actions?)@github\.com$|^noreply@anthropic\.com$/i;
 const GENERIC_HOME = /[\\/](?:runner|runneradmin|you|user|username|name|me|public|default|shared)$/i;
 
-function allowed(kind, value) {
-  // A value that is only a bracket placeholder, as in docs: `Password=[your-password]`, or a
-  // Markdown link `[key](url)`. A value with more text than that is still a find.
-  // The bracket must be the whole value, right after the name, and hold plain words only.
-  const PLACEHOLDER = /^\[[A-Za-z][A-Za-z _-]*\](?:\([^)]*\))?$/;
-  if (kind === "connection string" && PLACEHOLDER.test(value.slice(value.indexOf("=") + 1))) {
-    return true;
+// A bracket placeholder, as in docs: `Password=[your-password]`, or a Markdown link
+// `[key](url)`. It holds plain words only.
+const PLACEHOLDER = /^\[[A-Za-z][A-Za-z _-]*\](?:\([^)]*\))?/;
+// Text that stands for a value: the placeholder above, `<...>`, or a template. `${NAME:-text}`
+// is no template here, because its default can be a real value.
+const TEMPLATE = new RegExp(
+  `${PLACEHOLDER.source}|^<[^<>]*>|` +
+    /^(?:\$\{[\w.:]+\}|\$\([^()]*\)|\$?\{\{[^{}]*\}\}|\{[\w.]+\}|\$(?:env:)?[a-z_]\w*)[.,:!?)\]}*]*/.source,
+  "i"
+);
+// `{...}` and `$name` can also hold a key: a long word with a small letter, a capital and a digit.
+const KEY_AS_TEMPLATE = /^[{$](?=\w{12})(?=\w*[a-z])(?=\w*[A-Z])\w*\d/;
+// True when nothing but `end` follows the template. A value with more text is still a find.
+// `parts` is the text around the markers of this script. The `x` that stands for a marker must
+// not count as the small letter of a key.
+const isTemplate = (parts, end = /^$/) => {
+  const text = parts.join("x");
+  const rest = text.replace(TEMPLATE, "");
+  return rest !== text && end.test(rest) && !KEY_AS_TEMPLATE.test(parts.join(""));
+};
+
+// In code, a string can end after the `=` or `:` of a key name (`"name=" + other`). Then its closing
+// quote reads as the opening quote of a value that starts with one of these.
+const AFTER_STRING = /^[\s.,;:)\]}+|&?=<>/*%"'\\-]/;
+
+// `from` is the text from the start of the value on.
+function allowed(kind, value, from) {
+  if (kind === "connection string") {
+    // The value stops at a space and at a marker, and a template can hold both: then the rest of
+    // the line tells. Else a private word that was replaced in a template would make a find.
+    const start = value.indexOf("=") + 1;
+    // The limit keeps a long line with many templates fast. The `~` keeps a cut from reading as the end
+    // of the line: else a template with a real value directly after the cut would pass.
+    const [line] = from.slice(start, start + 3000).split("\n", 1);
+    return /^[${[]/.test(line) && isTemplate((line.length < 3000 ? line : `${line}~`).split(OWN_MARKER), /^(?:$|[;\s"'`<>])/);
   }
   if (kind === "cookie") {
     // Each value is looked at. In a `Set-Cookie` header the first pair is the cookie; a pair
@@ -131,7 +190,7 @@ function allowed(kind, value) {
       // A value counts without its `[removed: ...]` markers, and needs 8 characters to be a
       // find. A placeholder can be in quotes.
       const text = pair[2].replace(/\[removed: [^\]\n]*\]/g, "");
-      if (!attribute && text.length >= 8 && !PLACEHOLDER.test(text.replace(/^"(.*)"$/, "$1"))) {
+      if (!attribute && text.length >= 8 && text.replace(/^"(.*)"$/, "$1").replace(PLACEHOLDER, "") !== "") {
         return false;
       }
     }
@@ -147,13 +206,42 @@ function allowed(kind, value) {
   if (kind === "home folder path") {
     return GENERIC_HOME.test(value);
   }
+  if (kind === "bearer token") {
+    return /[ \t](?=[A-Z_]*_)[A-Z_]*(?:TOKEN|KEY|SECRET|HERE)$/.test(value);
+  }
   if (kind === "password or key value") {
     // Prose ("the secret: something") and code (`secret = path.join(...)`) are common. After a
     // colon, and after an equals sign with spaces and no quote, only a value that looks like a
     // key counts.
-    const match = /(\s*)([=:])\s*(["']?)([^\s"']+)$/.exec(value);
-    const keyLike = match[4].length >= 12 && /\d/.test(match[4]) && /[A-Za-z]/.test(match[4]);
-    const config = match[2] === "=" && (match[3] !== "" || match[1] === "");
+    const match = /(\s*)([=:])\s*(["']?)/.exec(value);
+    // The parts around the markers of this script: a check of text that it cleaned must pass.
+    const parts = value.slice(match.index + match[0].length).replace(/["']$/, "").split(OWN_MARKER);
+    if (parts.join("").length < 8 || isTemplate(parts)) {
+      return true;
+    }
+    // A sentence can hold a date or a file name, so its words have a stricter rule. The first word
+    // does not: a password can have a space after it. But it ends at a quote, a bracket or a comma,
+    // because a sentence can start with a template, a list or a quoted file name. The `~` keeps the
+    // rest of a word that was replaced in part from passing as a whole word. With no quote, the text
+    // after the first word is most often code, such as the arguments of a call. So it counts only in
+    // the form `name=value`, and not when the first word is a call. There a comma can start the next
+    // assignment (`next_token=page.next_token,timeout=30000`), which is no part of the value.
+    const first = parts[0].match(/^[^\s"'`<>${}[\]()|,;]+/) ?? [];
+    const words = /\s/.test(parts.join(""))
+      ? parts.join("~").split(/[\s()[\]"'`\\]+/).filter((word) => /^[\w+/=]{12,}[.,:;!?]*$/.test(word))
+      : parts.map((part) => (match[3] === "" ? part.replace(/,[A-Za-z_$][\w$]*=[^=].*/, "") : part));
+    // Such a text is most often code, so only the run of characters directly after the quote counts.
+    // A marker at the start can stand for text that began with one of these characters, so it counts
+    // as one: else the cleaned text would have a find that the text before it did not have.
+    const code = match[3] !== "" && (parts[0] === "" || AFTER_STRING.test(parts[0]));
+    if (code && !(first[0]?.length >= 8)) {
+      return true;
+    }
+    const all = match[3] !== "" || (match[0] === "=" && !parts[0].startsWith("(", first[0]?.length));
+    const keyLike = [...first, ...(all && !code ? words : [])].some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
+    // Other `_token` names are common in code: `next_token=page.next_token`.
+    const generic = /^(?!(?:access|auth|bearer)_)[a-z0-9]+_token/i.test(value);
+    const config = !generic && match[2] === "=" && (match[3] !== "" || match[1] === "");
     return !config && !keyLike;
   }
   return false;
@@ -166,20 +254,44 @@ export function sha256(value) {
 // The finds in a text, in the order of the text. Finds that overlap become one find.
 export function findSensitive(text, terms = []) {
   const finds = [];
-  for (const { kind, group, re, trim } of PATTERNS) {
-    for (const match of text.matchAll(re)) {
+  for (const { kind, group, re, trim, last } of PATTERNS) {
+    const search = new RegExp(re.source, re.flags);
+    // A value that starts inside a long value ends where that one ends, so the end is looked for once.
+    let longEnd = 0;
+    let match;
+    while ((match = search.exec(text)) !== null) {
       const value = trim ? trim(match[0]) : match[0];
-      if (!allowed(kind, value)) {
-        finds.push({ kind, group, index: match.index, value });
+      const end = match.index + value.length;
+      // A value that ends with its closing quote is complete.
+      if (last && end > longEnd && !/["']/.test(text[end - 1])) {
+        LONG_END.lastIndex = end;
+        longEnd = LONG_END.exec(text)?.index ?? text.length;
+        while (!last.test(text[longEnd - 1])) {
+          longEnd -= 1;
+        }
+      }
+      const passed = allowed(kind, value, text.slice(match.index));
+      if (!passed) {
+        finds.push({ kind, group, index: match.index, value: text.slice(match.index, Math.max(end, longEnd)) });
+      }
+      // A value can hold another key, also one whose own value goes on after the end of this one.
+      // In a "connection string" both values end at the same place, so a find covers the inner key.
+      if (kind === "password or key value" || (kind === "connection string" && passed)) {
+        search.lastIndex = match.index + 1;
       }
     }
   }
   // An empty word would match at every position, with no end. The search runs on the text
   // itself: a lower-case copy can have another length, so its indexes would be wrong.
+  // A word inside a marker of this script is no find: else a listed `home` would make each check
+  // fail on `[removed: home folder path]`.
+  const markers = [...text.matchAll(OWN_MARKER)].map((match) => [match.index, match.index + match[0].length]);
   for (const term of terms.filter((word) => word.trim() !== "")) {
     const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
     for (const match of text.matchAll(re)) {
-      finds.push({ kind: "private term", group: "private", index: match.index, value: match[0] });
+      if (!markers.some(([from, to]) => match.index >= from && match.index + match[0].length <= to)) {
+        finds.push({ kind: "private term", group: "private", index: match.index, value: match[0] });
+      }
     }
   }
   // Finds that overlap become one find over the whole span. It is a secret when one of them is,
@@ -212,9 +324,25 @@ export function redact(text, finds) {
   return out + text.slice(at);
 }
 
+const encodingOf = (bytes) => ({ fffe: "utf-16le", feff: "utf-16be" })[bytes.toString("hex", 0, 2)] ?? "utf-8";
+
+// Text in another encoding would match no pattern and count as clean, so it is an error. A NUL
+// character is the sign of UTF-16 with no mark, of UTF-32 and of a binary file.
+export function decodeText(bytes) {
+  let text = "\0";
+  try {
+    text = new TextDecoder(encodingOf(bytes), { fatal: true }).decode(bytes);
+  } catch {
+    // The error below says it.
+  }
+  if (text.includes("\0")) {
+    throw new Error("it is not UTF-8 or UTF-16 text; check it by hand");
+  }
+  return text;
+}
+
 export function readTerms(file) {
-  return fs
-    .readFileSync(file, "utf8")
+  return decodeText(fs.readFileSync(file))
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line !== "");
@@ -1410,7 +1538,13 @@ export function check(root, { terms = [], exportBase = null, gitShow = null, cha
     }
   }
   for (const file of [...historyFiles, ...decisionFiles]) {
-    const text = onDisk(file);
+    let text;
+    try {
+      text = decodeText(fs.readFileSync(path.join(root, file))).replace(/\r\n/g, "\n");
+    } catch (error) {
+      problems.push(`${file}: ${error.message}`);
+      continue;
+    }
     const name = file.slice(HISTORY.length + 1);
     const copied = file.startsWith(`${RAW}/`) && !file.endsWith("/README.md");
     const run = isRunEntry(file);
@@ -1612,7 +1746,7 @@ export function exportHistory({
     try {
       terms = termsPath === null ? [] : readTerms(termsPath);
       if (acknowledgedPath !== null) {
-        const list = JSON.parse(fs.readFileSync(acknowledgedPath, "utf8"));
+        const list = JSON.parse(decodeText(fs.readFileSync(acknowledgedPath)));
         seen = new Set(list.map((find) => `${find.kind}|${find.place}|${find.sha256}`));
       }
     } catch (error) {
@@ -1740,6 +1874,28 @@ export function exportHistory({
     const candidates = listFiles(path.join(root, HISTORY))
       .map((full) => posix(path.relative(root, full)))
       .filter((file) => isRawCopy(file) || isRunEntry(file));
+    // The text of a copy on disk. A copy that is no text stops the export, but what can be read
+    // of it is checked first, so that a secret in it gives exit 4.
+    const readCopy = (file, listed) => {
+      const bytes = fs.readFileSync(path.join(root, file));
+      try {
+        return decodeText(bytes).replace(/\r\n/g, "\n");
+      } catch (error) {
+        const text = new TextDecoder(encodingOf(bytes)).decode(bytes).replace(/\0/g, "").replace(/\r\n/g, "\n");
+        let top = null;
+        try {
+          top = parseTop(text);
+        } catch {
+          // Checked as one text.
+        }
+        if (top === null) {
+          listed(text);
+        } else {
+          scrubCopy(text, top, listed);
+        }
+        throw new Failure(2, `${file}: ${error.message}`);
+      }
+    };
     // A failure in this loop must not hide a secret that a kept copy before it holds: the finds
     // are reported first, and exit 4 wins.
     const eachCandidate = (file) => {
@@ -1749,9 +1905,12 @@ export function exportHistory({
         let onDisk = null;
         let diskText = null;
         try {
-          diskText = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
+          diskText = readCopy(file, listed);
           onDisk = parseTop(diskText);
-        } catch {
+        } catch (error) {
+          if (error instanceof Failure) {
+            throw error;
+          }
           // A file that is broken or cannot be read is written again. Its text is in the
           // history of `main`: it is checked as one text before it goes.
           if (diskText !== null) {
@@ -1781,7 +1940,7 @@ export function exportHistory({
         }
         return;
       }
-      const text = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
+      const text = readCopy(file, listed);
       let top;
       try {
         top = parseTop(text);
@@ -1929,17 +2088,23 @@ function main(argv) {
     if (command === "scan" && names.length > 0 && Object.keys(options).every((key) => key === "terms")) {
       const terms = termsOf();
       let found = 0;
+      let failed = false;
       for (const name of names) {
         let text;
         try {
-          text = fs.readFileSync(name, "utf8");
+          text = decodeText(fs.readFileSync(name));
         } catch (error) {
-          throw new Failure(2, `cannot read ${name}: ${error.message}`);
+          console.error(`cannot read ${name}: ${error.message}`);
+          failed = true;
+          continue;
         }
         for (const find of scanFile(text, terms)) {
           console.log(`${name}:${find.line}: ${find.kind}`);
           found += 1;
         }
+      }
+      if (failed) {
+        return 2;
       }
       return found > 0 ? 1 : 0;
     }
