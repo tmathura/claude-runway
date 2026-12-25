@@ -37,5 +37,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#74 Resume a ticket whose PR has merged, and stop on a closed issue](ticket-074.md). Commit `4577f32`, PR #151, merged, not a release.
 - 2026-12-25: [#75 Catch up with the remote branch when a ticket is resumed](ticket-075.md). Commit `9740479`, PR #153, merged, not a release.
 - 2026-12-25: [#53 Check every red CI run on main once and make at most one fix ticket](ticket-053.md). Commit `f68454a`, PR #155, merged, not a release.
+- 2026-12-25: [#58 Start the CodeQL scan of a PR when GitHub does not start it](ticket-058.md). Commit `07f9c90`, PR #157, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
