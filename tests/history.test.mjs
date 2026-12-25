@@ -2758,6 +2758,13 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     ["| __", `${AUTH}__ | __${BEARER.trim()}__ | ${VALUE}`, " |"],
     ['"', `${AUTH}": ["${BEARER.trim()}", "${VALUE}`, '"]'],
     ["<b>", `${AUTH}</b>: <b>${BEARER.trim()}</b>\n  <code>${VALUE}`, "</code>"],
+    // A space of HTML, and a tag on more than one line.
+    ["", `${AUTH}:&nbsp;${BEARER.trim()}&nbsp;${VALUE}`, "&nbsp;"],
+    ["<td>", `${AUTH}&#160;</td>\n<td>&#xA0;${BEARER.trim()}&#X20;${VALUE}`, "</td>"],
+    ["<td\n>", `${AUTH}</td\n><td\r\n  class="a"\r\n  id="b">${BEARER.trim()} <code\n>${VALUE}`, "</code>"],
+    // The name in a header row.
+    ["<tr><th>", `${AUTH}</th></tr>\n<tr><td>${BEARER}${VALUE}`, "</td></tr>"],
+    ["<h3>", `${AUTH}</h3>\n<p>${BEARER}${VALUE}`, "</p>"],
     ["<td>\n", `${AUTH}\n${" ".repeat(26)}</td>\n<td>${BEARER.trim()}\n${" ".repeat(26)}<b>${VALUE}`, "</b>"]
   ]);
   assertReplaced(KEY_KIND, [
@@ -2766,10 +2773,15 @@ test("an authorization header is found in a table, in HTML, in a hash and with o
     ["", `${AUTH}: ${BASIC}${base64("user:hunter2!x")}`, " after"],
     ["", `${AUTH}: ${BASIC}${Buffer.from("user:p\u00e4ssword").toString("base64")}`, " after"],
     ["", `${AUTH}: ${BASIC}${base64(`:${ONE_CASE}`)}`, " after"], // no name, as in Azure DevOps
+    ["", `${AUTH}: ${BASIC}${base64(`${ONE_CASE}:`)}`, " after"], // a key as the name, with no password
     ["", `${AUTH}: ${BASIC}${base64("user:pass\n")}`, " after"], // from `echo`
     ["", `${AUTH}: ${BASIC}${base64("user:pass\r\n")}`, " after"],
     ["", `${AUTH}: ${BASIC}${" ".repeat(26)}${base64("user:pass")}`, " after"],
     ["| ", `${AUTH} | ${BASIC}| ${base64("user:pass")}`, " |"],
+    ["| ", `${AUTH} | ${BASIC}| ${base64("u:p")}`, " |"],
+    ["", `${AUTH}:\u00a0${BASIC.trim()}\u00a0${base64("user:pass")}`, " after"],
+    ["<td>", `${AUTH}</td><td>${BASIC.trim()}&#32;${base64("user:pass")}`, "</td>"],
+    ["<td>", `${AUTH}</td><td\n  class="a"\n  id="b">${BASIC}${base64("user:pass")}`, "</td>"],
     ["<td>", `${AUTH}</td>\r\n<td><b>${BASIC.trim()}</b>\r\n  <code>${base64("user:pass")}`, "</code></td>"],
     ["| ", `${AUTH} | ${BASIC}${base64("user:pass")}`, " |"],
     ["| ", `${AUTH} | **${BASIC.trim()}** \`${base64("user:pass")}`, "\` |"],
@@ -2788,7 +2800,13 @@ test("a Basic value counts only when it is base64 of a name and a password", () 
     "two line breaks at the end": base64("user:pass\n\n"),
     "no colon": base64("username"),
     "no name and a short password": base64(":hunter2"),
-    "a plain word": "authentication1"
+    "a plain word": "authentication1",
+    // These read as a name and a colon.
+    "a number": "0646",
+    "a long number": "24462446",
+    "a code": "04E6",
+    "a short name with no password": base64("Username:"),
+    "a word that reads as a sign after the colon": "eDot"
   };
   for (const [name, value] of Object.entries(failed)) {
     const text = `${AUTH}: ${BASIC}${value}`;
@@ -2829,6 +2847,10 @@ test("names in code, templates and prose after a wide key name are no find", () 
     `| ${AUTH} | **${BASIC.trim()}** \`authentication\` |`,
     `| ${AUTH} | ${BEARER.trim()}${VALUE} |`, // nothing after the scheme
     `| ${AUTH} | ${BEARER.trim()} | ${BASIC.trim()} | OAuth2 with PKCE and Es256 |`,
+    // The end of a row or a block between the scheme and the text.
+    ...["tr", "p", "li", "div", "table", "h2", "LI"].map((tag) => `<${tag}>${AUTH}: ${BEARER.trim()}</${tag}>\n<${tag}>${COMMIT}</${tag}>`),
+    `<tr><td>${AUTH}</td><td>${BASIC.trim()}</td></tr>\n<tr><td>${base64("user:pass")}</td></tr>`,
+    `${AUTH}: ${BASIC.trim()}, 2446 calls`,
     `${AUTH}\n: ${BEARER.trim()}\n${VALUE}`, // a line break with no tag next to it
     ["", "mnt", "c", "Users", "runner"].join("/")
   ]) {
@@ -2861,11 +2883,14 @@ test("a random value with a space, a hyphen or a line break before or in it is f
     // A written line break or tab makes no path.
     ["", `${TOK}: "${COMMIT}\\nnext"`],
     ["", `${TOK}: "first\\r\\n${COMMIT}"`],
+    ["", `${TOK}: "${ID}\\nsee docs/a.md"`],
+    ["", `${TOK}: "run_id=${ID}"`],
+    ["", `${TOK}: "Server=tcp://x.io,1433;Key=${ID}"`],
     ["", `${TOK}: "key:\\n${COMMIT}"`],
     ['{"b":"', `${TOK}: '${ID}\\tabc'`, '"}'],
     // Marks that no list or path has, so the groups between them can be short.
     ["", `${TOK}: "${["Xk9", "mQ2", "pL7", "wR4", "tZ8vaB"].join("!")}"`],
-    ["", `${TOK}: ${["Xk9m", "Q2p-L7", "wR4+tZ", "8vaB"].join("#")}`]
+    ["", `${TOK}: ${["Xk9m", "Q2p-L7", "wR4+tZ", "8vaB"].join("^")}`]
   ]);
   assertReplaced("bearer token", [
     ["| ", `${AUTH} | ${BEARER}${["Xk9mQ2p", "L7wR4tZ8v_aB3dE"].join("-")}`, " |"],
@@ -2927,7 +2952,21 @@ test("paths, names, samples and dates after a wide key name are no find", () => 
     `${TOK}: "/var/lib/keys/file${ID}w200.pem"`,
     `${["private", "key"].join("_")}: "C:\\new\\${COMMIT}.pem"`,
     `${["private", "key"].join("_")}: "keys\\Nginx\\${COMMIT}.pem"`,
+    `${["private", "key"].join("_")}: ".\\${TOK}-${ID}.json"`,
+    `${["private", "key"].join("_")}: ".\\\\${TOK}-${ID}.json"`,
+    `${["private", "key"].join("_")}: "keys\\new-${COMMIT}.pem"`,
+    `${TOK}: "logs\\run-${ID}.log"`,
+    // A `=` is a part of a path.
+    `${TOK}: "s3://bucket/run_id=${ID}"`,
+    `${TOK}: "s3://bucket/date=2026/run=${COMMIT}.parquet"`,
+    `${TOK}: "/cache/key=${COMMIT}"`,
     // Lists of short codes.
+    `${TOK}: "Node20@Win11-X64-Es2022"`,
+    `${TOK}: "1920x1080@60Hz-H264"`,
+    `${TOK}: "Ctrl+Shift+F12~Cmd+F5"`,
+    `${TOK}: "Mp3~Mp4-H264-Aac2"`,
+    `${TOK}: "spec.md#Fr1-Fr2-Sc3-Us4"`,
+    `${TOK}: "PR#122-PR#123-Fix4"`,
     `${TOK}: RS256/ES256/HS256-Jwt`,
     `${TOK}=Hs256/Hs384/Hs512`,
     `${TOK}: "x64/arm64/x86-Win10"`,
@@ -2960,6 +2999,12 @@ test("a marker of the script makes no find of the text after it", () => {
   // In a path a marker is a part of the path.
   for (const { kind } of PATTERNS) {
     for (const text of [`ghcr.io/acme/[removed: ${kind}]@sha256:${hash}`, `https://x.io/[removed: ${kind}]-${ID}`]) {
+      assert.deepEqual(findSensitive(`${TOK}: "${text}"`), [], text);
+    }
+  }
+  // It adds no letter to a list of short codes.
+  for (const { kind } of PATTERNS) {
+    for (const text of [`[removed: ${kind}]@PRD1-DB2-K8S3-EU4`, `PRD1-DB2#K8S3-EU4-[removed: ${kind}]`, `PRD1!DB2-K8S3-EU4-[removed: ${kind}]`]) {
       assert.deepEqual(findSensitive(`${TOK}: "${text}"`), [], text);
     }
   }
@@ -3022,6 +3067,7 @@ test("a long line is checked in little time", () => {
   lines.push(...[`${TOK}: Xk9/`, `${TOK}="[removed: email address] `, `${AUTH}</td> `, `${AUTH}> |`].map(long));
   lines.push(...[`${AUTH}_|`, `${header}${BEARER}|_`, `${header}${BASIC}<b>|`, `${TOK}="a?b=`, `${TOK}="\\n`].map(long));
   lines.push(header + BEARER + long("|"), header + BEARER + long("_"));
+  lines.push(...[`${header}${BEARER}<`, `${header}${BASIC}&nbsp;`, `${AUTH}&#160;`, `${TOK}="\\n.a`].map(long), header + BEARER + long("&nbsp;"), header + BEARER + long("<"));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");

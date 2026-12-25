@@ -73,24 +73,27 @@ const isMostlyWords = (part) => {
 };
 const hasFewWords = (part) =>
   part.length >= 14 && !isMostlyWords(part) && changeRate(part, /[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+/g) >= 0.3;
-// In a path or a link, a UUID or a hash is the name of a file or a commit. A written `\n`, `\r` or `\t` makes no path.
+// In a path or a link, a UUID or a hash is the name of a file or a commit. A written `\n`, `\r` or `\t` makes no path,
+// but `keys\new.pem` is one, because it ends as a file name.
 const PATH = /\/|\\[^\\nrt]|(?<![A-Za-z])[A-Za-z]:\\|%2[Ff]/;
+const FILE_END = /\.[A-Za-z][A-Za-z\d]{0,9}$/;
 // A long one is also read with a letter or a digit next to it (`v<hash>`).
 const FILE_ID = /(?:[\da-f]-?){32,}|(?<![A-Za-z\d])[\da-f]+(?![A-Za-z\d])/gi;
 // More names are read than in the first key patterns, and code uses them a lot, so the value has to look
-// random. A marker of this script is a plain word, so it does not cut a path. A value in the query of a link
-// or in a connection string is no part of a path.
+// random. A marker of this script does not cut a path, and it adds no letter to a value. A value in the query of
+// a link or in a connection string is no part of a path.
 const looksRandom = (text) =>
-  text.replace(OWN_MARKER, "x").split(/\\*[\s"'`<>()[\]{}?&=;,]+/).some((piece) => {
-    const rest = PATH.test(piece) ? piece.replace(FILE_ID, "") : piece;
+  text.replace(OWN_MARKER, "_").split(/\\*[\s"'`<>()[\]{}?&;,]+/).some((piece) => {
+    const isPath = PATH.test(piece) || (piece.includes("\\") && FILE_END.test(piece));
+    const rest = isPath ? piece.replace(FILE_ID, "") : piece;
     return (
       (rest.match(UUID) ?? []).some((id) => !isSample(id)) ||
       rest.split(/[^\w!^/+#@%~-]+/).some((run) => {
         // A random value can have marks in it, so its parts are also read as one. A list of short codes
-        // (`RS256/ES256`) has no part that looks random itself. But it has no such mark as `!` or `#`.
+        // (`RS256/ES256`) has no part that looks random itself. But it has no `!` or `^`.
         const joined = run.replace(/[^A-Za-z\d]/g, "");
         const isOne =
-          (/[!@#^~]/.test(run) && !run.includes("/")) ||
+          (/[!^]/.test(run) && !run.includes("/")) ||
           run.split(/[^A-Za-z\d]+/).some((part) => part.length >= 7 && isMixedCase(part) && !isMostlyWords(part));
         return (
           (isOne && isMixedCase(joined) && hasFewWords(joined)) ||
@@ -111,11 +114,11 @@ const looksRandom = (text) =>
 // What can stand around the scheme of an authorization header, also in a table, in HTML and in code. The
 // limits keep a long line fast. A line can end only before or after a tag: the look around is one group,
 // so a line break matches in one way only.
-const MARK = /[ \t"'`*_\\[\]]|(?=(?<=>\s{0,100})|\s{1,100}<)[\r\n]/.source;
-const SEPARATOR = /[|:=,>]|<[^<>\n]{0,100}>/.source;
+const MARK = /[ \t\u00a0"'`*_\\[\]]|&(?:nbsp|#(?:32|160|x20|xa0));|(?=(?<=>\s{0,100})|\s{1,100}<)[\r\n]/.source;
+const SEPARATOR = /[|:=,>]|<[^<>]{0,100}>/.source;
 const HEADER = `(?<![A-Za-z0-9])authorization(?:${MARK}){0,100}(?:${SEPARATOR})(?:${MARK}|${SEPARATOR}){0,100}`;
-// What stands between the scheme and its value.
-const GAP = `(?:${MARK}|${SEPARATOR}){1,100}`;
+// What stands between the scheme and its value. After the end of a row or a block, the text is no value of it.
+const GAP = `(?:${MARK}|(?!</(?:tr|p|li|div|table|h[1-6])\\b)(?:${SEPARATOR})){1,100}`;
 
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
@@ -216,10 +219,12 @@ export const PATTERNS = [
     group: "secret",
     re: new RegExp(`${HEADER}basic${GAP}([A-Za-z0-9+/]{4,}={0,2})(?![A-Za-z0-9+/=])`, "gi"),
     // Prose and words in code can read as base64, but not as base64 of a name, a colon and a password.
-    // A token of Azure DevOps has no name before the colon. The text of `echo` ends with a line break.
+    // A token of Azure DevOps has no name before the colon, and a key can be the name with no password. A number
+    // and a short code can read as a name and a colon. The text of `echo` ends with a line break.
     ok: (match) => {
       const text = Buffer.from(match[1], "base64").toString();
-      return /^(?:[^\p{C}:]+:\P{C}*|:\P{C}{8,})(?:\r?\n)?$/u.test(text) && Buffer.from(text).toString("base64") === match[1];
+      const isLogin = /^(?:[^\p{C}:]+:[^\p{L}\p{N}\p{C}]*[\p{L}\p{N}]\P{C}*|[^\p{C}:]{16,}:|:\P{C}{8,})(?:\r?\n)?$/u.test(text);
+      return isLogin && /\D/.test(match[1]) && Buffer.from(text).toString("base64") === match[1];
     }
   },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
