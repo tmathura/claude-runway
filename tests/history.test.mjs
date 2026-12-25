@@ -3119,6 +3119,10 @@ test("a random value is found after the signs of code and in a YAML text block",
     // Before a value in quotes, each name of a type counts.
     ...["SecretString", "Token | null", "number | string", "Final", "models.Token<string>", "a | b | c | d"].map((type) => ["", `${TOK}: ${type} = "${VALUE}"`, " after"]),
     ["", `${TOK}: Final = \`${VALUE}`, "`;"],
+    // A mark or a short word of Rust, Go, Kotlin or C# can stand around the type.
+    ...["&str", "&'static str"].map((type) => ["const ", `${TOK.toUpperCase()}: ${type} = "${VALUE}"`, ";"]),
+    ["", `${TOK}: *string = "${VALUE}"`, " after"],
+    ["val ", `${TOK}: String? = "${VALUE}"`, " after"],
     ...["string", "str", "str | None"].map((type) => ["", `${TOK}: ${type} = ${VALUE}`, " after"]),
     // Here the text at the place of the type is the value.
     ["", `${TOK}: ${VALUE}`, " = pageStateFallback after"],
@@ -3146,6 +3150,9 @@ test("a random value is found after the signs of code and in a YAML text block",
     `${TOK}: id = ${COMMIT}`,
     `${TOK}: textId = ${COMMIT}`,
     ...["commit", "sha256", "SHA1", "hash", "id", "rev", "ref", "md5", "digest", "checksum"].map((label) => `${TOK}: ${label} = "${COMMIT}"`),
+    ...["etag", "version", "trace_id", "headSha", "commitHash", "string.id"].map((label) => `${TOK}: ${label} = "${COMMIT}"`),
+    `invalid ${TOK}: request_id="${COMMIT}"`,
+    `${["api", "key"].join("_")}: commit_sha="${COMMIT}"`,
     ...["text=", "null = ", "text.sha=", "string.id="].map((label) => `${TOK}: ${label}${COMMIT}`),
     `${TOK}: |- # commit ${COMMIT}\n  see the note`,
     `${TOK}: |-#note\n  ${COMMIT}`, // no comment
@@ -3346,6 +3353,7 @@ test("a long text that repeats one short part is checked in a second", () => {
   parts.push(...[" ", " *", " )", "</b> ", "</", ": a|", ": a.b<c>[] ", ": |\n ", ": |\n a:", ":=", "=>"].map((part) => TOK + part));
   parts.push(...[": Array<", ": a<a<string|", ": string|a", "?: text[", " >", ": [\"a", ": ([a ", ": |\n a "].map((part) => TOK + part));
   parts.push(...[": |- #", ": |- # a\n ", ": a = \"", ": a|a = ", ": a = ((", ": str|a = a", ": [a][", " >>"].map((part) => TOK + part));
+  parts.push(...[`: ${"id".repeat(20)}`, ": &'a a = \"", ": &'a ", ": *a? = (("].map((part) => TOK + part));
   parts.push(`<${TOK} >`, `</${TOK}>`, `<a-${TOK} > `, "/c/users/", "RS256&");
   parts.push("a&", "a*a", " *", "</b>", `${AUTH}: ${BASIC}a+R0`, "c:/users/", "/mnt/c/users/", "c:");
   // Each part is written before its check, so the last one is the slow one also when the time limit stops the run.

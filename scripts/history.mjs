@@ -135,11 +135,13 @@ const KEY_NAME = /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|a
 // The marks that close the name. An end tag (`</b>`) is one too, but not the `>` of `token >= x` or `token >> x`.
 const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>[>=])["'`*_>)\]}\\]|<\/[a-z]\w{0,9}>)){0,6}[ \t]*/.source;
 // A type before the sign (`token?: string | null =`). Before a value in quotes each name counts, but not a label for a
-// hash or an id (`token: commit = "<hash>"`). The value itself can stand there (`token: <value> = "x"`), so it is a group.
+// hash or an id (`token: trace_id = "<hash>"`), so a type that ends in such a word (`Guid`) is missed. A mark or a short
+// word can stand around it (`&'static str`, `*string`, `String?`). The value itself can stand there
+// (`token: <value> = "x"`), so it is a group.
 // Before any other value only `string` and `str` count, because `token: text=<hash>` looks the same.
 const UNION = /(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3}/.source;
-const LABEL = /(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum)(?![\w.<>[\]])/.source;
-const QUOTED_TYPE = `(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})(?=[ \\t]{0,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
+const LABEL = /[\w.<>[\]]{0,40}(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum|etag|version)(?![\w.<>[\]])/.source;
+const QUOTED_TYPE = `(?:\\*|&(?:'[a-z]\\w{0,20}[ \\t]{1,4})?)?(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})\\??(?=[ \\t]{0,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
 const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0,20}=(?![=>])`;
 // The start of a text block in YAML, down to its first line. A comment can stand after the sign. After an empty block
 // that line is the next key.
