@@ -32,11 +32,22 @@ Stop and report if one of these fails:
 
 Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force.
 
+## Find the PR
+
+Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json number,state,url,isDraft,isCrossRepository`.
+
+- A command that fails is tried once more. After a second failure, or when the list has 100 PRs and can be
+  cut off, stop and report. Never take this as "No PR yet".
+- Leave out each PR from a fork (`isCrossRepository` true).
+- One is `OPEN`: this is the case "PR already open" below. Use its number in each later command.
+- None is `OPEN`: this is the case "No PR yet", also when there are closed or merged ones. Never edit or
+  reopen a closed or merged PR.
+
 ## Body
 
 1. Read `git log origin/main..HEAD` (subjects and bodies), `git diff origin/main...HEAD --stat`, the
    diff, and the issue (`gh issue view <n>`). If the PR is open already, also read its present
-   body (`gh pr view --json body --jq .body`).
+   body (`gh pr view <number> --json body --jq .body`).
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md. On an
    export branch, use the shape of "The export PR body" in `EXPORT.md` instead.
 3. **Review rounds** must hold each rejected finding of both loops with its reason, from the three
@@ -51,7 +62,8 @@ Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not 
 
 ## Create or update
 
-Look for a PR: `gh pr view --json number,state,url,isDraft`.
+Do "Find the PR" again just before you create or edit, because the PR can be closed or merged while the
+body is written. When the case or the number changed, do "Body" again.
 
 **No PR yet:**
 
@@ -71,7 +83,8 @@ On an export branch the title is `[#<n>] Export the history of #<n>`, exactly.
 
 ## Output
 
-End the reply with two lines, the PR URL and then the PR number:
+Name each closed or merged PR that "Find the PR" gave, with its state. End the reply with two lines, the
+URL and then the number of the PR that was created or edited:
 
 ```
 https://github.com/tmathura/claude-runway/pull/<number>
