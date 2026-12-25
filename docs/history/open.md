@@ -11,7 +11,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#82 Give resume a table of where each ticket state goes on](github/2026/12/issue-082.md) (`enhancement`)
 - [#83 Add the failing test first, a way to the spec flow and the test.md order to bug triage](github/2026/12/issue-083.md) (`enhancement`)
 - [#84 State each spec fact in one file, and keep operating steps out of a spec](github/2026/12/issue-084.md) (`enhancement`)
 - [#85 Allow a refactor that a change needs, and reuse code first](github/2026/12/issue-085.md) (`enhancement`)
