@@ -16,8 +16,8 @@ fix and test only for a ticket that used bug triage.
   that no untracked folder in `$MAIN/.specify/bugs/` has it. Pass it as `slug=<slug>`. The `Slug:`
   line in the assess output must equal it; if not, stop.
 - **Input:** pull `main` before assess in the main checkout. For an issue, pass the text from
-  `gh issue view <n>`, not the URL. Before each commit of the bug folder, check that it holds no
-  token, password or signed URL, and remove any you find.
+  `gh issue view <n>`, not the URL. The check of the staged files in `workflow-commit` step 3
+  covers the bug folder too.
 - **Results:**
   - assess verdict `invalid`, or no `assessment.md` written: stop and ask;
   - assess verdict `likely valid, needs reproduction` with open `[NEEDS CLARIFICATION]` items: stop

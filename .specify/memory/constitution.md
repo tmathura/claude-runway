@@ -111,10 +111,10 @@ including sessions with private code.
   hand-written change. Tests and CI MUST still pass, the review loop of every bot reviewer on the
   PR MUST still finish, and the PR MUST say which loop did not run and why.
 - Tokens and other credentials MUST NOT appear in the repo, in a spec or bug folder, in the
-  history record, or in a PR. The same holds for private details: an email address, a phone
-  number, a home folder path that holds a user name, a machine name, and a name or data of an
-  employer, a customer or another project. A PR body is checked before it is created or edited,
-  because the squash commit keeps it for good.
+  history record, in a commit message, in an issue, or in a PR. The same holds for private details: an email
+  address, a phone number, a home folder path that holds a user name, a machine name, and a name or data of
+  an employer, a customer or another project. Each of these texts is checked before it is committed, created
+  or edited, because it is public at once, and a commit keeps it for good.
 - Pushes need the owner's approval. Starting the ticket workflow counts as approval for that
   ticket's own pushes and PR, and for the pushes and the PR of its export PR. A merge needs the
   owner's answer, or a run of `workflow-auto` that the owner started without `--ask-merge`. The
@@ -149,4 +149,4 @@ including sessions with private code.
 Why: the agent trusts the spec folder at the start of each session. A decision changed in one file
 only leaves stale copies in the others, and reviews then find them one at a time.
 
-**Version**: 1.2.3 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-24
+**Version**: 1.3.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-25

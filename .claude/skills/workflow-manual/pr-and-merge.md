@@ -56,8 +56,10 @@ is `BEHIND` (`main` has moved on), or `mergeable` is `CONFLICTING`, "Fix first" 
    already: read the state again. If it still shows `BEHIND` or `CONFLICTING`, stop and report.
    Otherwise skip point 4 and run the readiness checks again.
 4. Step 5 on the staged merge. Stage each fix (`git add -u`, or `git add <path>` for a new file).
-   Then commit with `git commit -F <file>`, with a message in the "Naming" format and the
-   description `Merge origin/main` (as `workflow-commit` writes it). Then do Steps 7, 8 and 8b on the new head, and run the readiness checks again.
+   Do the check of the staged files of `workflow-commit` step 3 on each conflict that you resolved and each
+   fix, and check the message as its step 6 says. Then commit with `git commit -F <file>`, with a message in
+   the "Naming" format and the description `Merge origin/main` (as `workflow-commit` writes it). Then do
+   Steps 7, 8 and 8b on the new head, and run the readiness checks again.
 
 Report the PR URL, the rounds of each loop, any rejected findings, and whether the PR is ready. Then
 ask:
@@ -75,6 +77,17 @@ To merge:
    readiness checks above again. If `headRefOid` changed, or a check now fails, do not merge: report
    it, go back to the review loops for the new head (for `BEHIND`: "Bring the branch up to date"),
    and ask again.
+
+   Then check the title and the body of the PR as they are on GitHub now, because they become the squash
+   commit and somebody can have edited them ("Each outgoing text" in `SENSITIVE-TEXT.md`, with
+   `--merge-message`):
+
+   ```bash
+   gh pr view <n> --json title,body --jq '.title, .body' > "<scratchpad>/squash-<n>.txt"
+   ```
+
+   Correct a find with `gh pr edit`, and check again. The head did not change, so this needs no new review
+   round. A secret in that text is public already: stop, and tell the owner at once.
 2. Run `gh pr merge <n> --squash --delete-branch --match-head-commit <approved headRefOid>`. GitHub
    then refuses the merge if anything was pushed after the approval. Pass no message: the squash
    commit must be the PR title and body ("Merge style" in REFERENCE.md).

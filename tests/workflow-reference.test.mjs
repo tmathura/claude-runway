@@ -10,6 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = path.join(ROOT, ".claude", "skills");
 const COMMON = path.join(SKILLS, "workflow-common");
 const read = (file) => fs.readFileSync(file, "utf8");
+const OUTGOING = '"Each outgoing text" in `SENSITIVE-TEXT.md`';
 const flat = (text) => text.replace(/^\/\/ ?/gm, "").replace(/\s+/g, " ");
 
 const shared = fs.readdirSync(COMMON).filter((name) => name.endsWith(".md"));
@@ -390,6 +391,57 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "every change of the folder's Markdown must be in a commit already",
       "When one is not, do not commit it here: Step 8, or step 7 of the PR review loop, says where it goes."
     ]],
+    // Each step that writes a text to GitHub or into a commit names its check.
+    ["workflow-common/SENSITIVE-TEXT.md", "**Each outgoing text.**", [
+      "just before the command that writes it, and again before each later edit"
+    ]],
+    ["workflow-common/SENSITIVE-TEXT.md", "\n`--merge-message` also finds", [
+      "Write the text only after the scan ended with exit 0 and the read found nothing.",
+      "Exit 2 means that the check did not run to its end. Both stop the write.",
+      "After each change of the text, do both checks again."
+    ]],
+    ["workflow-common/SENSITIVE-TEXT.md", "**The hold file.**", ["Start no ticket, make no ticket branch, and push or merge no export."]],
+    ["workflow-common/SENSITIVE-TEXT.md", "**Push protection.**", ["Never push again, also not after a fix, and never bypass the block."]],
+    ["workflow-common/SENSITIVE-TEXT.md", "**The prompt of a reviewer.**", ["Never put a session transcript or a memory file in it."]],
+    ["workflow-common/REFERENCE.md", "- **Folder line:**", ["Before each edit of an issue, check the text", OUTGOING]],
+    ["workflow-common/REFERENCE.md", "## Questions to the user", ["Never offer these for a push that push protection refused"]],
+    ["workflow-common/REFERENCE.md", "\n1. Write `<scratchpad>/blind-plan-<n>.md`", ["This never holds for a session transcript or a memory file"]],
+    ["workflow-common/REFERENCE.md", "- **Check for sensitive text**", ["with `--merge-message`", OUTGOING]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n3. **Read everything.**", ["Check its text first", OUTGOING]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n8. ", ["the reply to a file, check it", OUTGOING]],
+    ["workflow-common/RELEASE.md", "**Table.**", ["Check the text before a post and before an edit", OUTGOING]],
+    ["workflow-common/RELEASE.md", "--jq .body\n```\n", ["Check the summary file and the preview, saved to a file, before you publish", OUTGOING]],
+    ["workflow-common/EXPORT.md", "\n7. ", ["First look for the hold file again", "write `failed: push protection` in the record: no later step pushes again"]],
+    ["workflow-common/EXPORT.md", "Only after exit 0 and an empty status", ["on the body file, with `--merge-message`"]],
+    ["workflow-common/EXPORT.md", "\n11. ", [
+      "do the title check of step 10 again. Look for the hold file too: when it exists, the export failed.",
+      "as `workflow-commit` step 6 writes and checks it), look for the hold file once more"
+    ]],
+    ["workflow-common/EXPORT-RECOVERY.md", "**A failed export** (any", ["Check the text of the comment first", OUTGOING]],
+    ["workflow-common/EXPORT-RECOVERY.md", '- For an "export in progress" line', ["With `failed: push protection`, tell the owner and stop the run early"]],
+    ["workflow-common/BUG-TRIAGE.md", "- **Input:**", ["The check of the staged files in `workflow-commit` step 3 covers the bug folder too."]],
+    ["workflow-branch/SKILL.md", "\n5. ", ["When `$WT_ROOT/history-hold.md` exists, stop: make no branch"]],
+    ["workflow-ticket/SKILL.md", "\n1. ", ["the title to `<scratchpad>/issue-title.txt`. Check both files", OUTGOING, "A find stops the creation"]],
+    ["workflow-ticket/SKILL.md", "- Set the folder line in the issue.", ["Only when you changed the body, check it", OUTGOING]],
+    ["workflow-commit/SKILL.md", "**Check what is staged for sensitive text.**", ["After a find is removed, stage the file again (`git add -- <file>`) and run both checks again"]],
+    ["workflow-commit/SKILL.md", "\n6. ", ["Check this file", OUTGOING, "with `--merge-message`"]],
+    ["workflow-pr/SKILL.md", "## Push", ["On an export branch, first look for the hold file", "never run this skill again for that commit"]],
+    ["workflow-pr/SKILL.md", "\n4. **Check the body", ["`npm run history -- scan --merge-message", "and read both"]],
+    ["workflow-manual/SKILL.md", "## Input", ["First look for the hold file", "tell the owner and stop, before any plan or branch"]],
+    ["workflow-manual/SKILL.md", "- **A ticket id with no branch:**", ["Check the new title and body before the edit", OUTGOING]],
+    ["workflow-manual/SKILL.md", "- When the scope of the ticket changes", [OUTGOING]],
+    ["workflow-manual/pr-and-merge.md", "\n4. Step 5 on the staged merge", ["the check of the staged files of `workflow-commit` step 3", "check the message as its step 6 says"]],
+    ["workflow-manual/pr-and-merge.md", "\n1. Keep the `headRefOid`", [
+      "check the title and the body of the PR as they are on GitHub now",
+      "with `--merge-message`",
+      "A secret in that text is public already: stop"
+    ]],
+    ["workflow-auto/SKILL.md", "Before the queue, and again before each ticket", ["look for the hold file", "stop the run before any branch is made"]],
+    ["workflow-auto/SKILL.md", "\n| Push protection refuses a push", ["Never retry and never bypass.", "Both stop the run early."]],
+    ["workflow-auto/SKILL.md", "\n| A step skill fails", ["Never retry after push protection refused a push"]],
+    ["workflow-auto/SKILL.md", "\n| The export PR fails", ["except after a push that push protection refused"]],
+    ["workflow-auto/SKILL.md", "\n3. Comment `workflow-auto: waits for the owner`", ["Check the text before you post it", OUTGOING]],
+    ["workflow-auto/SKILL.md", "**New tickets.**", ["after the check of the text", OUTGOING]],
     ["workflow-manual/resume.md", "\n3. ", [
       "With no open PR and a merged one, stop and report it.",
       "A closed PR counts as no PR"

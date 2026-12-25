@@ -35,7 +35,8 @@ with the `MAIN=` and `WT_ROOT=` lines from REFERENCE.md, and run git as `git -C 
    - it is only on the remote:
      `git -C "$MAIN" worktree add --track -b "<branch>" "$WT_ROOT/<type>-<n>-<slug>" "origin/<branch>"`,
      then go to step 6.
-5. **Create the worktree** from the latest `origin/main`:
+5. **Create the worktree** from the latest `origin/main`. When `$WT_ROOT/history-hold.md` exists, stop: make
+   no branch ("The hold file" in `SENSITIVE-TEXT.md`).
 
    ```bash
    mkdir -p "$WT_ROOT"

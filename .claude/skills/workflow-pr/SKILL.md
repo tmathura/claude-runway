@@ -35,7 +35,12 @@ Stop and report if one of these fails:
 
 ## Push
 
-Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force.
+On an export branch, first look for the hold file ("The hold file" in `SENSITIVE-TEXT.md`): when it exists,
+stop and report.
+
+Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force. When push
+protection refused it, never run this skill again for that commit ("Push protection" in
+`SENSITIVE-TEXT.md`).
 
 ## Find the PR
 
@@ -60,11 +65,12 @@ Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json num
    sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`, the bodies
    of the PR review loop commits, and the PR body that point 1 read. Compare the new body with those three
    before you go on. A rejected finding that is in a source and not in the new body is a mistake.
-4. **Check the body for sensitive text**, as "PR body" in REFERENCE.md and "Sensitive text" in
-   `SENSITIVE-TEXT.md` say: `npm run history -- scan "<scratchpad>/pr-body-<n>.md"` (with `--terms`
-   when the list exists), and a read. On a find, stop: do not create or edit the PR. Replace the
-   value with `[removed: <kind>]`, check again, and tell the owner the kind and the place, never the
-   value.
+4. **Check the body and the title for sensitive text**, as "PR body" in REFERENCE.md and "Each outgoing
+   text" in `SENSITIVE-TEXT.md` say. Write a new title to `<scratchpad>/pr-title-<n>.txt`, then run
+   `npm run history -- scan --merge-message "<scratchpad>/pr-body-<n>.md" "<scratchpad>/pr-title-<n>.txt"`
+   (with `--terms` when the list exists), and read both. On a find, stop: do not create or edit the PR.
+   Replace the value with `[removed: <kind>]`, check again, and tell the owner the kind and the place, never
+   the value.
 
 ## Create or update
 

@@ -67,7 +67,8 @@ whose first line is `Release run vX.Y.Z`. After a blank line, the comment gives 
 `Merge commit: <full SHA>` with the commit that the run tested, before the table ("Table as proof"
 in `RELEASE-RECORD.md` needs it). Before posting, do "The comment query" in `RELEASE-RECORD.md`. If
 there is one, edit it (`gh api -X PATCH repos/tmathura/claude-runway/issues/comments/<id> -F body=@<file>`);
-otherwise post it with `gh pr comment <pr> --body-file <file>`. Then mark it posted in the record.
+otherwise post it with `gh pr comment <pr> --body-file <file>`. Check the text before a post and before an
+edit ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then mark it posted in the record.
 If the post fails, or the comment cannot be found, keep the whole comment in the record, with its
 first line and its `Merge commit:` line, so that a post by hand keeps them ("Result" says what
 follows).
@@ -137,6 +138,10 @@ awk -v h='### X.Y.Z' '$0==h{f=1;next} /^##/{if(f)exit} f' plugins/runway/CHANGEL
 # Preview the generated part:
 gh api repos/tmathura/claude-runway/releases/generate-notes -f tag_name=vX.Y.Z -f target_commitish=<merge commit> --jq .body
 ```
+
+Check the summary file and the preview, saved to a file, before you publish ("Each outgoing text" in
+`SENSITIVE-TEXT.md`). A find in the preview comes from the title of a merged PR: do not publish, and the
+release waits for the owner.
 
 **Release list.** Before the tag check below, list the published releases (all pages, no drafts,
 no prereleases):

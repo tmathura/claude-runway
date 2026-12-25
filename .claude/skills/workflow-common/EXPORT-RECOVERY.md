@@ -140,7 +140,8 @@ succeeded, so a reply that was lost cannot leave this run's branch or PR behind:
 
 - the worktree and the local branch: "Removing this run's pieces" in `EXPORT.md`;
 - the PR, only an `OPEN` PR of this run: comment the reason, then `gh pr close <pr>`, with no
-  `--delete-branch`. Close it only after the comment was posted: when the comment fails twice,
+  `--delete-branch`. Check the text of the comment first ("Each outgoing text" in `SENSITIVE-TEXT.md`). Close
+  it only after the comment was posted: when the comment fails twice,
   leave the PR open and keep `state: open`, so that a resume posts it. The comment starts
   with "The export is stopped.", and no other comment of the run starts so. Before each try, and
   after a try that failed, read the PR's comments: one from the logged-in account with that start
@@ -198,7 +199,8 @@ fails twice or finds no PR, list the ticket under "For you" and stop the run ear
 - For an "export in progress" line, read the ticket's record (`<scratchpad>/export-<n>.md`):
   - closed, and it does not say `restarted`: update the ticket's "Done" entry from the record
     (`merge commit:`, `failed:` or `no export needed`) and check "Ready for the next ticket".
-    A failed export also goes under "For you", with its reason and what was removed or left;
+    A failed export also goes under "For you", with its reason and what was removed or left. With
+    `failed: push protection`, tell the owner and stop the run early;
   - no record (or one that cannot be read), or a record that says `restarted`: step 1 wrote no
     new record. Start the export at step 1 ("History export" in `EXPORT.md`), unless
     finishing the open record (the first point of this list) already started it again for this ticket. When the export ends, handle its

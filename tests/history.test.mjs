@@ -3212,6 +3212,63 @@ test("scan goes on after a file that it cannot read, and gives exit 2", () => {
   assert.equal(result.stdout.trim(), `${good}:1: GitHub token`);
 });
 
+// Built from parts, so that a commit or a PR that quotes this file does not skip CI.
+const SKIP_WORDS = [
+  ...[["skip", "ci"], ["ci", "skip"], ["no", "ci"], ["skip", "actions"], ["actions", "skip"]].map((words) => `[${words.join(" ")}]`),
+  ...[":", ": "].map((colon) => ["skip-checks", "true"].join(colon))
+];
+
+test("scan --merge-message reports the words that skip CI, and scan without it does not", () => {
+  const dir = makeTempDir();
+  const file = path.join(dir, "message.txt");
+  const scan = (...args) => run(process.execPath, [SCRIPT, "scan", ...args], { cwd: dir, timeout: 30_000 });
+  for (const words of SKIP_WORDS.flatMap((form) => [form, form.toUpperCase()])) {
+    // A trailer is a line of its own; the other forms count anywhere in the message.
+    const line = words.startsWith("[") ? `Fix it ${words} now` : words;
+    for (const end of ["\n", "\r\n"]) {
+      fs.writeFileSync(file, ["Subject", "", line, ""].join(end));
+      const found = scan("--merge-message", file);
+      assert.deepEqual([found.status, found.stdout.trim(), found.stderr], [1, `${file}:3: words that skip CI`, ""], words);
+      const plain = scan(file);
+      assert.deepEqual([plain.status, plain.stdout], [0, ""], words);
+    }
+  }
+  const near = [
+    ...SKIP_WORDS.filter((words) => words.startsWith("[")).map((words) => words.slice(1, -1)),
+    `[${["skip", "tests"].join(" ")}]`,
+    `[${["please", "skip", "ci"].join(" ")}]`,
+    "skip-checks: false",
+    `The trailer ${SKIP_WORDS.at(-1)} stops a run.`,
+    "CI runs the tests on each push, and no check is left out."
+  ];
+  fs.writeFileSync(file, near.join("\n"));
+  const result = scan("--merge-message", file);
+  assert.deepEqual([result.status, result.stdout], [0, ""]);
+});
+
+test("scan --merge-message keeps the other finds and exits, and no other command takes it", () => {
+  const dir = makeTempDir();
+  const file = path.join(dir, "message.txt");
+  const terms = path.join(makeTempDir(), "terms.txt");
+  const command = (...args) => run(process.execPath, [SCRIPT, ...args], { cwd: dir, timeout: 30_000 });
+  fs.writeFileSync(terms, "acme\n");
+  fs.writeFileSync(file, `token ${TOKEN}\nOnly Acme.\n${SKIP_WORDS[0]}\n`);
+  const finds = [`${file}:1: GitHub token`, `${file}:2: private term`, `${file}:3: words that skip CI`];
+  const both = command("scan", "--merge-message", "--terms", terms, file);
+  assert.deepEqual([both.status, both.stdout.trim().split("\n")], [1, finds]);
+
+  const missing = command("scan", "--merge-message", path.join(dir, "missing.txt"), file);
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /^cannot read /);
+  assert.deepEqual(missing.stdout.trim().split("\n"), [finds[0], finds[2]]);
+
+  for (const name of ["check", "export", "build"]) {
+    const refused = command(name, "--merge-message");
+    assert.equal(refused.status, 2, name);
+    assert.match(refused.stderr, /^usage: /, name);
+  }
+});
+
 test("check reads UTF-16 with its mark, and names each file that is no text", () => {
   const root = makeRoot();
   assert.equal(runExport(root, ONE()).code, 0);

@@ -1,11 +1,11 @@
 # workflow: sensitive text
 
 **Sensitive text.** The repo is public and git keeps each commit for good. So no secret and no
-private detail may reach a commit: not in a raw copy, an entry, a decision record, a built page
-or a PR body. What counts as a secret and as a private detail is in the constitution and in
-"History" in `docs/development.md`.
+private detail may reach a commit or GitHub: not in a raw copy, an entry, a decision record, a built
+page, a commit message, an issue, a comment or a PR. What counts as a secret and as a private detail is in the
+constitution and in "History" in `docs/development.md`.
 
-- **Two checks, before each commit and each PR body.** The pattern check:
+- **Two checks, before each commit and each outgoing text** (below). The pattern check:
   `npm run history -- scan <file>...` (exit 1 on a find; it prints the kind, the file and the
   line, never the value). Add `--terms "$WT_ROOT/history-terms.txt"` when that file exists. And a
   read of the text, because a plain password matches no pattern. `npm run history -- check` runs
@@ -41,3 +41,29 @@ or a PR body. What counts as a secret and as a private detail is in the constitu
   find it. Add a word that only a read found, so that a later export cannot bring it back. A
   machine without the list copies the word again, so say in the report that the lasting fix is
   an edit of the text on GitHub, which is the owner's step.
+
+**Each outgoing text.** Do the two checks on each text that goes to GitHub or into a commit message, just
+before the command that writes it, and again before each later edit. Check the exact text, in a file (write a
+title to a file too):
+
+| Text | Pattern check |
+| --- | --- |
+| The message of a commit; the title and the body of a PR | `npm run history -- scan --merge-message <file>...` |
+| The title and the body of an issue; a comment; a reply in a review thread; the run table and the notes of a release | `npm run history -- scan <file>...` |
+
+`--merge-message` also finds the words that make GitHub skip the CI run of a commit. The title and the body
+of a PR become the squash commit on `main`. Take such a word out, or write it in another way.
+
+Write the text only after the scan ended with exit 0 and the read found nothing. Exit 1 is a find. Exit 2
+means that the check did not run to its end. Both stop the write. After each change of the text, do both
+checks again. A text that a skill gives word for word, such as `workflow-auto: made draft`, needs no check.
+
+**The hold file.** While `$WT_ROOT/history-hold.md` exists, a secret that no pattern finds is still on
+GitHub. Start no ticket, make no ticket branch, and push or merge no export. Report the hold and stop. The
+owner deletes the file.
+
+**Push protection.** When GitHub refuses a push because it found a secret in it, stop. Never push again, also
+not after a fix, and never bypass the block. Tell the owner the kind and the place, never the value. The owner
+decides how the secret leaves the commits.
+
+**The prompt of a reviewer.** Never put a session transcript or a memory file in it.

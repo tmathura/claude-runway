@@ -151,14 +151,17 @@ fails, the record stays open.
 6. **Commit** with `workflow-commit`, the description `Export the history of #<n>` and the file
    list `docs/history` and `docs/decisions/README.md`. Write its SHA to `commits:` in the
    record before the push, as for each later commit of steps 10 and 11.
-7. **Push,** the first time, with a command that creates the remote branch only when the remote
+7. **Push.** First look for the hold file again ("The hold file" in `SENSITIVE-TEXT.md`): when it exists, the
+   export failed. Push the first time with a command that creates the remote branch only when the remote
    has none, so that it can never overwrite a branch of another run:
 
    ```bash
    git push --force-with-lease=refs/heads/export/<n>-history: -u origin HEAD
    ```
 
-   A rejected push is a failed export, and the remote branch is not this run's.
+   A rejected push is a failed export, and the remote branch is not this run's. When push protection
+   refused it, here or in step 8 or 11, write `failed: push protection` in the record: no later step pushes
+   again ("Push protection" in `SENSITIVE-TEXT.md`).
 8. **Open the PR** with `workflow-pr`. It writes the export PR body (below). Write its number
    to `pr:` in the record.
 9. **Run the PR review loop** ("PR review loop" in `PR-REVIEW-LOOP.md`), with these changes:
@@ -204,9 +207,9 @@ fails, the record stays open.
     "`npm run history -- export --export-base origin/main` ended with exit 0 and changed nothing."
     Before steps 5 to 9 run again, also after the merge of `main` in step 11, first put the
     `Not checked yet:` line back. For each of these edits, do both checks of `SENSITIVE-TEXT.md` on the
-    body file (the scan must end with exit 0), then run `gh pr edit <pr> --body-file "<file>"`. An
-    edit that fails is tried once more. A check that does not pass, or a second failure, is a failed
-    export: there is no merge.
+    body file, with `--merge-message` (the scan must end with exit 0), then run
+    `gh pr edit <pr> --body-file "<file>"`. An edit that fails is tried once more. A check that does not pass, or a second failure, is a
+    failed export: there is no merge.
 
     **The title check.** `gh pr view <pr> --json title,baseRefName` must give exactly the title of
     "Naming" in `REFERENCE.md`, `[#<n>] Export the history of #<n>`, and the base `main`. Set another
@@ -214,15 +217,15 @@ fails, the record stays open.
     read or an edit fails twice, the export failed: there is no merge.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9
     (`pr-and-merge.md`), with no question. Just before the merge command, do the title check of step 10
-    again. When the branch is behind `main` or conflicts with it: run
-    `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
+    again. Look for the hold file too: when it exists, the export failed. When the branch is behind `main` or
+    conflicts with it: run `git fetch origin` (the fetch of step 1 can be old by now), merge `origin/main`
     (`git merge --no-commit --no-ff origin/main`), take `main`'s side for each conflicted file
-    (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run
-    the export again (step 3), and stage its result with
-    `git add -- docs/history docs/decisions/README.md`, which also stages the files that the
-    export deleted and marks each conflict as resolved. Then do step 5, commit with
-    `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` writes
-    it), push, and do steps 9 and 10 again on the new head.
+    (`git checkout --theirs -- <file>`; for a file that `main` deleted, `git rm -- <file>`), run the export again
+    (step 3), and stage its result with `git add -- docs/history docs/decisions/README.md`, which also
+    stages the files that the export deleted and marks each conflict as resolved. Then do step 5, commit
+    with `git commit -F <file>` (the description `Merge origin/main`, as `workflow-commit` step 6 writes and
+    checks it), look for the hold file once more (when it exists, the export failed), push, and do steps 9
+    and 10 again on the new head.
 12. **Clean up:** write `merge commit:` in the record if it is not there (the full SHA from
     `gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid`; when it fails twice or prints
     nothing, go on, but keep `state: open` and report it), remove the export

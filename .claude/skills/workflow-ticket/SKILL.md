@@ -32,7 +32,8 @@ order, and `- [ ]` items under `## Acceptance criteria`. If a check fails, stop,
 create the issue.
 
 1. Write the body (from `## Problem` to the end, with no title or label line) to
-   `<scratchpad>/issue-body.md`.
+   `<scratchpad>/issue-body.md`, and the title to `<scratchpad>/issue-title.txt`. Check both files
+   ("Each outgoing text" in `SENSITIVE-TEXT.md`). A find stops the creation: replace the value, and check again.
 2. Create the issue with its type label. Repeat `--label` for any other label from "Tickets":
 
    ```bash
@@ -82,10 +83,10 @@ create the issue.
      one that is not the expected line or not the last non-blank line, with any blank lines it leaves at the
      end. Then, if the body has no folder line, append the expected one after a blank line.
 
-     Only when you changed the body, run `gh issue edit <n> -R tmathura/claude-runway
-     --body-file "<scratchpad>/issue-body.md"`. On every run, read the body again and check that it has
-     exactly one folder line, the expected one, as its last non-blank line, and no old unnumbered path (the
-     same `grep -E` pattern as for the files). If the old path is still in other text of the body, stop and
-     report it; do not edit that text.
+     Only when you changed the body, check it ("Each outgoing text" in `SENSITIVE-TEXT.md`), then run
+     `gh issue edit <n> -R tmathura/claude-runway --body-file "<scratchpad>/issue-body.md"`. On every run, read
+     the body again and check that it has exactly one folder line, the expected one, as its last non-blank
+     line, and no old unnumbered path (the same `grep -E` pattern as for the files). If the old path is
+     still in other text of the body, stop and report it; do not edit that text.
    - Print the new folder path.
 5. Change nothing else on the issue: no milestone or project.

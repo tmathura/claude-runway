@@ -42,7 +42,7 @@ Each round:
    `pageInfo { startCursor }`, or `after:` for comments) before the end check.
 
    A finding that lives only in a review body gets one PR comment (`gh pr comment <pr> --body-file
-   "<file>"`) that says what happened to it.
+   "<file>"`) that says what happened to it. Check its text first ("Each outgoing text" in `SENSITIVE-TEXT.md`).
 
 4. **Check the findings** ("Checking review findings" in `REFERENCE.md`). Fix the confirmed ones, code
    in an `opus` subagent and text by hand. Run the commands from "Commands" in `REFERENCE.md` in one
@@ -69,7 +69,8 @@ Each round:
    back to step 4 with it. It counts as a change there, so steps 5 to 7 run. Then do the page step ("Spec review page" in "Checking review
    findings" in `REFERENCE.md`), and invoke `workflow-pr`.
 8. **Reply to every thread and resolve it.** Say what was done, or why the finding was rejected. Write
-   the reply to a file and pass it with `-F body=@<file>`:
+   the reply to a file, check it ("Each outgoing text" in `SENSITIVE-TEXT.md`), and pass it with
+   `-F body=@<file>`:
 
    ```bash
    gh api -X POST repos/tmathura/claude-runway/pulls/<pr>/comments/<comment databaseId>/replies -F body=@"<file>"
