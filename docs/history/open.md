@@ -18,7 +18,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
 - [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
 - [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
-- [#71 Close the gaps in what the history export reads and checks](github/2026/12/issue-071.md) (`bug`)
 - [#72 Check every text before it becomes public or permanent](github/2026/12/issue-072.md) (`enhancement`)
 - [#73 Stop workflow-pr from committing changes that no review round saw](github/2026/12/issue-073.md) (`bug`)
 - [#74 Resume a ticket whose PR has merged, and stop on a closed issue](github/2026/12/issue-074.md) (`enhancement`)
@@ -40,6 +39,8 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#90 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-090.md) (`enhancement`)
 - [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-091.md) (`enhancement`)
 - [#92 Post each plan review round as a comment on the issue](github/2026/12/issue-092.md) (`enhancement`)
+- [#122 Find the forms of secrets that the sensitive-text check still misses](github/2026/12/issue-122.md) (`bug`)
+- [#123 Make the sensitive-text check fast on long repeated texts](github/2026/12/issue-123.md) (`bug`)
 
 ## PRs
 

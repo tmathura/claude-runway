@@ -26,7 +26,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #68: Run implementation, tests and finding checks in subagents that name their model](issue-068.md), closed
 - [Issue #69: Remove rules for rare cases from the workflow skills](issue-069.md), closed
 - [Issue #70: Find more kinds of secrets in the sensitive-text check](issue-070.md), closed
-- [Issue #71: Close the gaps in what the history export reads and checks](issue-071.md), open
+- [Issue #71: Close the gaps in what the history export reads and checks](issue-071.md), closed
 - [Issue #72: Check every text before it becomes public or permanent](issue-072.md), open
 - [Issue #73: Stop workflow-pr from committing changes that no review round saw](issue-073.md), open
 - [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), open
@@ -51,6 +51,8 @@ Built by `npm run history`. Do not edit.
 - [Issue #93: Pause the macOS job in CI](issue-093.md), closed
 - [Issue #96: Build the spec review page once, just before each push](issue-096.md), closed
 - [Issue #101: Skip a rate-limited CodeRabbit in the review poll](issue-101.md), closed
+- [Issue #122: Find the forms of secrets that the sensitive-text check still misses](issue-122.md), open
+- [Issue #123: Make the sensitive-text check fast on long repeated texts](issue-123.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -74,3 +76,4 @@ Built by `npm run history`. Do not edit.
 - [PR #116: [#69] Remove rules for rare cases from the workflow skills](pull-116.md), merged
 - [PR #118: [#101] Skip a rate-limited CodeRabbit in the review poll](pull-118.md), merged
 - [PR #120: [#70] Find more kinds of secrets in the sensitive-text check](pull-120.md), merged
+- [PR #124: [#71] Close the gaps in what the history export reads and checks](pull-124.md), merged
