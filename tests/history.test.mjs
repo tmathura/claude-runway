@@ -3132,8 +3132,7 @@ test("a long line is checked in little time", () => {
   lines.push(...[`${TOK}=${VALUE} `, `${TOK}="${VALUE}" `, `${TOK}=${VALUE}:`, `${header}${BEARER}${VALUE} `].map(long)); // finds
   lines.push(...[`${TOK}=pageState2Fallback:`, `${TOK}="page state ${TOK}:' `, `${header}${BASIC}dXNlcg== `].map(long)); // failed values
   lines.push(...[`[removed: GitHub ${TOK}]: `, `${TOK}: 1234-`, `${TOK}=" `].map(long));
-  // Shorter, because the email pattern is slow on these.
-  lines.push(...[["", TOK], [`${TOK}=`, "a-"], [`${TOK}=`, "A1-"], [header + BEARER, "_"]].map(([start, part]) => start + long(part).slice(0, 10_000)));
+  lines.push(...[["", TOK], [`${TOK}=`, "a-"], [`${TOK}=`, "A1-"], [header + BEARER, "_"]].map(([start, part]) => start + long(part)));
   lines.push(...["/mnt/c/", "/mnt", "\\\\wsl$\\", "\\\\wsl$\\a\\"].map(long));
   lines.push(...[header + BEARER.trim() + "<", `${header}${BEARER}<a>`, `${header}${BASIC}** `].map(long));
   lines.push(`${TOK}=aaaaaaaaaaaa:`.repeat(16_000));
@@ -3165,6 +3164,75 @@ test("many header names with tags on their own lines are checked in little time"
   const start = performance.now();
   assert.deepEqual(findSensitive(text), []);
   assert.ok(performance.now() - start < 5000);
+});
+
+test("a long text that repeats one short part is checked in a second", () => {
+  const parts = ["a", "a.", "a_", "a-", ".b", "a.b", "a@", "@a.", "a@a.", "eyJ-", `eyJ-${"a".repeat(10)}.`, "http://", "http://a:", "http://a:a"];
+  parts.push(["-----BEGIN ", "PRIVATE KEY-----"].join(""), "-----BEGIN ", "sk-", "sk-ant-", "ghp_", "AKIA", "AIza", "xoxb-", "?sig=", "Cookie:", "Cookie: a=");
+  parts.push(PWD, `${PASS}=`, "_token", `${TOK}:`, AUTH, `${AUTH}: ${BEARER}`, `${AUTH}: ${BASIC}`, "+1 555 123 ", "/home/");
+  parts.push(`${["a", "b.co"].join("@")}\n`); // finds
+  // Each part is written before its check, so the last one is the slow one also when the time limit stops the run.
+  const script =
+    `import fs from "node:fs";\nimport { findSensitive } from ${JSON.stringify(pathToFileURL(SCRIPT).href)};\n` +
+    `for (const part of ${JSON.stringify(parts)}) {\n` +
+    '  fs.writeSync(1, JSON.stringify(part) + "\\n");\n' +
+    "  const text = part.repeat(Math.ceil(65_536 / part.length)).slice(0, 65_536);\n" +
+    "  const start = performance.now();\n  findSensitive(text);\n" +
+    "  if (performance.now() - start > 1000) process.exit(1);\n}";
+  const { status, stdout, stderr } = run(process.execPath, ["--input-type=module", "-e", script], { timeout: 30_000 });
+  assert.equal(status, 0, `slow part: ${stdout.trim().split("\n").at(-1)} ${stderr}`);
+});
+
+test("the patterns with an optional part find the same as the patterns without it", () => {
+  const plain = {
+    JWT: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+    "URL with a password": /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/gi,
+    "email address": /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g
+  };
+  const kinds = Object.keys(plain);
+  const sets = [
+    ["eyJ", "eyJabcdefghij", "eyJabcdefghij", ".eyJabcdefghij", ".eyJabcdefghij", ".eyJ", ".", ".0123456789", "-", "_", " ", "a", "/"],
+    ["a", "1", "+.-", "://", "a://", "a://", "://b", ":", ":b", ":b", "@", "@", "/", "x:y@", " ", "_", "B", "é", "\n"],
+    ["a", "b1", "A", ".", "_", "-", "%", "+", "@", "@", ".co", " ", "@a.b", "é", "/", "\n"]
+  ];
+  sets.push(sets.flat());
+  let seed = 1;
+  const random = (below) => (seed = (seed * 48_271) % 2_147_483_647) % below;
+  const texts = Array.from({ length: 30_000 }, (_, at) => {
+    const set = sets[at % sets.length];
+    return Array.from({ length: 1 + random(30) }, () => set[random(set.length)]).join("");
+  });
+  // The second URL starts inside the address of the first one, which has no password.
+  const inner = ["x://", "user:", "hunter2pass", "@"].join("");
+  texts.push(`https://${inner}host`);
+
+  const changed = PATTERNS.filter(({ kind }) => kinds.includes(kind));
+  const now = changed.map(({ re }) => re);
+  let expected;
+  try {
+    changed.forEach((pattern) => (pattern.re = plain[pattern.kind]));
+    expected = texts.map((text) => findSensitive(text));
+  } finally {
+    changed.forEach((pattern, at) => (pattern.re = now[at]));
+  }
+  texts.forEach((text, at) => assert.deepEqual(findSensitive(text), expected[at], JSON.stringify(text)));
+  assert.deepEqual(expected.at(-1).map(({ kind, value }) => [kind, value]), [["URL with a password", inner]]);
+  for (const kind of kinds) {
+    const count = expected.filter((finds) => finds.some((find) => find.kind === kind)).length;
+    assert.ok(count > 1000, `${kind}: ${count} texts with a find`);
+  }
+});
+
+test("each find has the line on which it starts", () => {
+  const key = ["-----BEGIN ", "PRIVATE KEY-----\nMIIEow\n", "-----END ", "PRIVATE KEY-----"].join("");
+  const text = `one\n${EMAIL} and ${EMAIL_2}\n\n${key} ${EMAIL}\n${TOKEN}`;
+  assert.deepEqual(findSensitive(text).map(({ kind, line }) => [kind, line]), [
+    ["email address", 2],
+    ["email address", 2],
+    ["private key", 4],
+    ["email address", 6],
+    ["GitHub token", 7]
+  ]);
 });
 
 // Bytes that are no UTF-8 and no UTF-16 with its mark.
