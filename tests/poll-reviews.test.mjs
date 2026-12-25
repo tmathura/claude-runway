@@ -696,6 +696,15 @@ test("a review that lands just before the drop is reported does not end the wait
   assert.equal(later.waited, 60_000);
 });
 
+test("reviews of both reviewers that land just before the drop is reported end the wait on the last try", async () => {
+  const rabbitReview = { user: { login: "coderabbitai[bot]" }, commit_id: SHA };
+  const result = await run(
+    { ...FIRST_TAKEN, statuses: [], reviews: inTurn([], [copilotReview(), rabbitReview]) },
+    { start: AGAIN + 120_000, requestedAt: AGAIN, tries: 1 }
+  );
+  assert.equal(result.code, 0, result.message);
+});
+
 test("without --requested-at the reviews are read once in each check, also before a drop", async () => {
   const result = await run({ statuses: RABBIT_DONE, timeline: [request(PUSH + 5000)], "check-suites": [suite(PUSH)] });
   assert.equal(result.code, 4);

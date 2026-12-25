@@ -176,9 +176,9 @@ export async function pollReviews({
       statuses = read(`commits/${sha}/statuses`);
       runs = read(`commits/${sha}/check-runs`);
     }
-    pending = Object.entries(reviewers)
-      .filter(([, done]) => !done(reviews, comments, statuses, runs))
-      .map(([name]) => name);
+    const stillPending = (names, latestReviews) =>
+      names.filter((name) => !reviewers[name](latestReviews, comments, statuses, runs));
+    pending = stillPending(Object.keys(reviewers), reviews);
     if (pending.length === 0) {
       return allDone;
     }
@@ -200,10 +200,12 @@ export async function pollReviews({
       const requestTime = requestedAt ?? Math.max(pushedAt ?? -Infinity, ...requestTimes);
       const started = timeline.some((e) => e.event === "copilot_work_started" && time(e.created_at) >= requestTime);
       if (!started) {
-        // The review of the first request can land while this check reads.
-        if (requestedAt !== undefined && reviewers.copilot(read(`pulls/${pr}/reviews`))) {
-          pending = pending.filter((name) => name !== "copilot");
-          return pending.length === 0 ? allDone : undefined;
+        // The review of the first request can land while this check reads, and CodeRabbit's too.
+        if (requestedAt !== undefined) {
+          pending = stillPending(pending, read(`pulls/${pr}/reviews`));
+          if (!pending.includes("copilot")) {
+            return pending.length === 0 ? allDone : undefined;
+          }
         }
         const at = Number.isFinite(requestTime) ? new Date(requestTime).toISOString() : "an unknown time";
         return { code: 4, message: `copilot dropped the request made at ${at}: no copilot_work_started since then` };
