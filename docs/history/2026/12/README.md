@@ -26,5 +26,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#122 Find the forms of secrets that the sensitive-text check still misses](ticket-122.md). Commit `7be3f89`, PR #126, merged, not a release.
 - 2026-12-25: [#60 Open a new PR when the only PR of the branch is closed](ticket-060.md). Commit `d51fec9`, PR #129, merged, not a release.
 - 2026-12-25: [#73 Stop workflow-pr from committing changes that no review round saw](ticket-073.md). Commit `9341b17`, PR #131, merged, not a release.
+- 2026-12-25: [#72 Check every text before it becomes public or permanent](ticket-072.md). Commit `22c49e1`, PR #134, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
