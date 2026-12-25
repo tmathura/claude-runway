@@ -164,6 +164,10 @@ const isTemplate = (parts, end = /^$/) => {
   return rest !== text && end.test(rest) && !KEY_AS_TEMPLATE.test(parts.join(""));
 };
 
+// In code, a string can end after the `=` or `:` of a key name (`"name=" + other`). Then its closing
+// quote reads as the opening quote of a value that starts with one of these.
+const AFTER_STRING = /^[\s.,;:)\]}+|&?=<>/*%"'\\-]/;
+
 // `from` is the text from the start of the value on.
 function allowed(kind, value, from) {
   if (kind === "connection string") {
@@ -226,8 +230,15 @@ function allowed(kind, value, from) {
     const words = /\s/.test(parts.join(""))
       ? parts.join("~").split(/[\s()[\]"'`\\]+/).filter((word) => /^[\w+/=]{12,}[.,:;!?]*$/.test(word))
       : parts.map((part) => (match[3] === "" ? part.replace(/,[A-Za-z_$][\w$]*=[^=].*/, "") : part));
+    // Such a text is most often code, so only the run of characters directly after the quote counts.
+    // A marker at the start can stand for text that began with one of these characters, so it counts
+    // as one: else the cleaned text would have a find that the text before it did not have.
+    const code = match[3] !== "" && (parts[0] === "" || AFTER_STRING.test(parts[0]));
+    if (code && !(first[0]?.length >= 8)) {
+      return true;
+    }
     const all = match[3] !== "" || (match[0] === "=" && !parts[0].startsWith("(", first[0]?.length));
-    const keyLike = [...first, ...(all ? words : [])].some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
+    const keyLike = [...first, ...(all && !code ? words : [])].some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
     // Other `_token` names are common in code: `next_token=page.next_token`.
     const generic = /^(?!(?:access|auth|bearer)_)[a-z0-9]+_token/i.test(value);
     const config = !generic && match[2] === "=" && (match[3] !== "" || match[1] === "");

@@ -2203,6 +2203,13 @@ test("a key name with a part before it, a quoted value with spaces and other wid
     [KEY_KIND, `${PASS}="\${NAME:-correct-horse}"`], // the default of a template can be a real value
     [KEY_KIND, `${PASS}: "Zx81!kq00@aa11#Bv72 is old"`],
     [KEY_KIND, `${PASS}: "Zx81!kq00@aa11#Bv72 "`],
+    [KEY_KIND, `${PASS}=".Zx81kq00aa11(Bv72cd"`],
+    [KEY_KIND, `${PASS}: ".Zx81kq00aa11(Bv72cd"`],
+    // The quote before the name closes another value.
+    [KEY_KIND, `${PASS}="correct horse battery"`, 'user="bob" '],
+    [KEY_KIND, `${PASS}="correct horse battery"`, 'a="" '],
+    [KEY_KIND, `${PASS}="correct horse battery"`, 'key1="YWJjZA==" '],
+    [KEY_KIND, `${PASS}="correct horse battery"`, 'sep=",", '],
     ["connection string", `${PWD}ab$cd{ef}gh`],
     ["connection string", `${PWD}$ab-cd-ef-gh`],
     ["connection string", `${PWD}\${NAME}-and-more`],
@@ -2290,6 +2297,36 @@ test("templates, placeholders, prose and GitHub's own addresses are no find", ()
       "<your-api-key-v2> goes here", "step1,step2,step3 are done", "`history-2026.mjs` has it",
       "(2026-11-15T10) is the date", "[bugfix-70-find-more] is it"
     ].map((value) => `${SECRET}: "${value}"`),
+    // A string that ends after the `=` or `:` of a key name.
+    `"${PASS}=".repeat(9)`,
+    `"${PASS}=".repeat(2) + "x"`,
+    `For \`"${PASS}=".repeat(7222)\`, thousands of matches`,
+    `'${API_KEY}='.concat(value1234567890)`,
+    `"${SECRET}:".concat(value1234567890)`,
+    `"${PASS}=" + name + "suffix"`,
+    `'${PASS}=' + name + 'suffix'`,
+    `"${PASS}="+name1 + "b"`,
+    `"${SECRET}=", other, "more")`,
+    `"${SECRET}: " + other1234567890 + "more"`,
+    `"${PASS}="; const x = "y"`,
+    `x.includes("${PASS}=") && y.includes("b")`,
+    `(x("${PASS}=")||line.includes("b"))`,
+    `a === "${PASS}=" ? other : "x"`,
+    `input === "${PASS}=" || input === "${["pass", "wd"].join("")}="`,
+    `{ a: "${PASS}=" }, { b: "x" }`,
+    `echo "${PASS}=" | grep -v "x"`,
+    `f("${PASS}=", other,"b")`,
+    `"${PASS}=".length + other + "b"`,
+    `log("the ${PASS}=" + name + "suffix")`,
+    `x["${PASS}="] = another["b"]`,
+    `f"${PASS}=" + name + "suffix"`,
+    `$"${PASS}=" + name + "suffix"`,
+    `"${PASS}='" + name + "'"`,
+    `'don\\'t ${PASS}=' + name + 'suffix'`,
+    `"say \\"x\\" ${PASS}=" + name + "suffix"`,
+    `"${"word ".repeat(26)}${PASS}=" + name + "suffix"`,
+    `a == "${PASS}=" and b == "x"`,
+    redacted(`"user ${["ab", "cd.io"].join("@")} ${PASS}=" + name + "suffix"`),
     `${PWD}\${databasePassword1};`,
     `${PWD}$env:databasePassword1;`,
     `${AUTH}:\n${BEARER}${VALUE}`,
@@ -2328,6 +2365,10 @@ test("a value does not hide another key in it", () => {
     // The value of the inner key goes on after the end of an unquoted outer value.
     [`${PASS}=abcdefgh,${API_KEY}="correct horse battery"`, `[removed: connection string]`],
     [`${PASS}=hunter22xx,${SECRET}: ${VALUE}`, `[removed: connection string]`],
+    // A string that ends after the name, with a value or another key after it.
+    [`"${PASS}="${VALUE}"`, `"[removed: ${KEY_KIND}]`],
+    [`cmd /c "app --${PASS}="hunter2 ${VALUE}""`, `cmd /c "app --[removed: ${KEY_KIND}]"`],
+    [`f("${PASS}=", ${API_KEY}=${VALUE}, "x")`, `f("${PASS}=", [removed: ${KEY_KIND}], "x")`],
     // A second assignment after a comma, and after an escaped quote.
     [`next_token=x,${API_KEY}=${VALUE}`, `next_token=x,[removed: ${KEY_KIND}]`],
     [`${SECRET}: "a \\" ${API_KEY}="${VALUE}" end`, `${SECRET}: "a \\" [removed: ${KEY_KIND}] end`]
@@ -2353,6 +2394,19 @@ test("the markers of the script are no find, for a listed word or as a value", (
     const cleaned = redacted(text, ["acme"]);
     assert.ok(cleaned.includes("[removed: private term]"), cleaned);
     assert.deepEqual(findSensitive(cleaned, ["acme"]), [], cleaned);
+  }
+  // A private detail at the start of a quoted value: the cleaned text has no new find.
+  const phone = ["+1", "555", "123", "4567"].join(" ");
+  const home = ["", "home", "bobby"].join("/");
+  for (const [before, start, after] of [
+    [`${PASS}="`, phone, ' ext 12345"'],
+    [`${PASS}: "`, home, '/x abcdefgh12345"'],
+    [`${SECRET}: "`, phone, ' / build20261115x"'],
+    [`${PASS}="`, "-acme", ' correct horse"']
+  ]) {
+    const cleaned = redacted(before + start + after, ["-acme"]);
+    assert.ok(cleaned.startsWith(`${before}[removed: `) && cleaned.endsWith(after), cleaned);
+    assert.deepEqual(findSensitive(cleaned, ["-acme"]), [], cleaned);
   }
 });
 
