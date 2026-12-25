@@ -517,7 +517,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/SKILL.md", "- **an open requirement** comes up", ["a question of `/speckit-clarify`", "Never answer it with a guess"]],
     ["workflow-manual/SKILL.md", "- **drift:**", ["less scope, more scope", "another approach", "an acceptance criterion turns out to be wrong"]],
     ["workflow-manual/SKILL.md", "- **a finding changes the scope:**", ["adds a dependency", "changes a requirement or a contract", "a change of the constitution", "outside the issue that the ticket cannot do without", "breaks a requirement, a contract or a decision is a normal fix"]],
-    ["workflow-manual/SKILL.md", "An answer that the owner gave already counts", ["whose author is the login", "or another person wrote is no answer"]],
+    ["workflow-manual/SKILL.md", "An answer that the owner gave already counts", ["whose author is the owner of the repo", "or another person wrote is no answer"]],
     ["workflow-common/REFERENCE.md", "- **confirmed**", ["never applied without the owner's answer", "only brings the code back to a requirement or a contract is not"]],
     ["workflow-auto/SKILL.md", "\n| An open requirement", ["Not done. The comment names the question"]],
     ["workflow-auto/SKILL.md", "\n| Drift", ["Not done. The comment names the question"]],
