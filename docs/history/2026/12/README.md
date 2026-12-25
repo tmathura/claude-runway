@@ -23,5 +23,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-24: [#101 Skip a rate-limited CodeRabbit in the review poll](ticket-101.md). Commit `0e2970c`, PR #118, merged, not a release.
 - 2026-12-25: [#70 Find more kinds of secrets in the sensitive-text check](ticket-070.md). Commit `f11742e`, PR #120, merged, not a release.
 - 2026-12-25: [#71 Close the gaps in what the history export reads and checks](ticket-071.md). Commit `a884245`, PR #124, merged, not a release.
+- 2026-12-25: [#122 Find the forms of secrets that the sensitive-text check still misses](ticket-122.md). Commit `7be3f89`, PR #126, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

@@ -39,8 +39,8 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#90 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-090.md) (`enhancement`)
 - [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-091.md) (`enhancement`)
 - [#92 Post each plan review round as a comment on the issue](github/2026/12/issue-092.md) (`enhancement`)
-- [#122 Find the forms of secrets that the sensitive-text check still misses](github/2026/12/issue-122.md) (`bug`)
 - [#123 Make the sensitive-text check fast on long repeated texts](github/2026/12/issue-123.md) (`bug`)
+- [#127 Find the forms of secrets that #122 left out of the sensitive-text check](github/2026/12/issue-127.md) (`bug`)
 
 ## PRs
 
