@@ -28,5 +28,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#73 Stop workflow-pr from committing changes that no review round saw](ticket-073.md). Commit `9341b17`, PR #131, merged, not a release.
 - 2026-12-25: [#72 Check every text before it becomes public or permanent](ticket-072.md). Commit `22c49e1`, PR #134, merged, not a release.
 - 2026-12-25: [#48 Create the release so that a tag on another commit cannot win](ticket-048.md). Commit `6f943dd`, PR #136, merged, not a release.
+- 2026-12-25: [#49 Read every release with the tag in Setup and at the start of a run, drafts too](ticket-049.md). Commit `7ca4a10`, PR #138, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

@@ -10,7 +10,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #42: Check the release tag again just before each publish](issue-042.md), closed
 - [Issue #43: Hold the run while a release waits for a fix ticket or a publish answer](issue-043.md), closed
 - [Issue #48: Create the release so that a tag on another commit cannot win](issue-048.md), closed
-- [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), open
+- [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), closed
 - [Issue #50: Resume a history export after a summary of the conversation](issue-050.md), closed
 - [Issue #53: Check every red CI run on main once and make at most one fix ticket](issue-053.md), open
 - [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), open
@@ -84,3 +84,4 @@ Built by `npm run history`. Do not edit.
 - [PR #133: build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](pull-133.md), open
 - [PR #134: [#72] Check every text before it becomes public or permanent](pull-134.md), merged
 - [PR #136: [#48] Push the release tag before the release is created](pull-136.md), merged
+- [PR #138: [#49] Read every release with the tag, drafts too](pull-138.md), merged
