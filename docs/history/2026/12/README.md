@@ -40,5 +40,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#58 Start the CodeQL scan of a PR when GitHub does not start it](ticket-058.md). Commit `07f9c90`, PR #157, merged, not a release.
 - 2026-12-25: [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](ticket-076.md). Commit `d5f17d4`, PR #159, merged, not a release.
 - 2026-12-25: [#80 Leave open requirements, drift and scope changes to the owner](ticket-080.md). Commit `dfd41b5`, PR #161, merged, not a release.
+- 2026-12-25: [#78 Record the reviewer and the outcome of every review finding](ticket-078.md). Commit `85916f7`, PR #163, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
