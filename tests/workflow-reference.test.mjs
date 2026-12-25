@@ -368,7 +368,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "Never edit or reopen a closed or merged PR."
     ]],
     ["workflow-pr/SKILL.md", "**PR already open:**", ["only if the scope changed or the check corrected it"]],
-    ["workflow-common/RELEASE.md", "**Waits.**", ["the notes preview that fails twice, is empty or has a find"]],
+    ["workflow-common/RELEASE.md", "**Waits.**", ["a find in the summary file or the notes preview, a preview that fails twice or is empty"]],
     ["workflow-pr/SKILL.md", "## Create or update", ['Do "Find the PR" again just before you create or edit']],
     ["workflow-pr/SKILL.md", "\n4. ", [
       "This skill never commits",
@@ -400,9 +400,10 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/SENSITIVE-TEXT.md", "\n`--merge-message` also finds", [
       "Write the text only after the scan ended with exit 0 and the read found nothing.",
       "Exit 2 means that the check did not run to its end. Both stop the write.",
-      "After each change of the text, do both checks again."
+      "After each change of the text, do both checks again.",
+      "A secret in a text that is on GitHub already is public: add it to the hold file, stop"
     ]],
-    ["workflow-common/SENSITIVE-TEXT.md", "**The hold file.**", ["or push protection refused a push. Start no ticket, go on with none, make no ticket branch, and push or merge no export.", "never replace the file"]],
+    ["workflow-common/SENSITIVE-TEXT.md", "**The hold file.**", ["or push protection refused a push. Start no ticket, go on with none, make no ticket branch, and push or merge no export.", "the case (`public secret` or `refused push`)", "never replace the file"]],
     ["workflow-common/SENSITIVE-TEXT.md", "**Push protection.**", ["first add an entry to `$WT_ROOT/history-hold.md`", "Never push again, also not after a fix, and never bypass the block."]],
     ["workflow-common/SENSITIVE-TEXT.md", "**The prompt of a reviewer.**", ["Never put a session transcript or a memory file in it."]],
     ["workflow-common/REFERENCE.md", "- **Folder line:**", ["Before each edit of an issue, check the text", OUTGOING]],
@@ -411,7 +412,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/REFERENCE.md", "- **Check for sensitive text**", ["with `--merge-message`", OUTGOING]],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n3. **Read everything.**", ["Check its text first", OUTGOING]],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n8. ", ["the reply to a file, check it", OUTGOING]],
-    ["workflow-common/RELEASE.md", "**Table.**", ["Check the text before a post and before an edit", OUTGOING]],
+    ["workflow-common/RELEASE.md", "**Table.**", ["Check the text before a post and before an edit", OUTGOING, "Replace a find before the table goes to GitHub or into the record."]],
     ["workflow-common/RELEASE.md", "--jq .body\n```\n", ["After a second failure, or with an empty file, do not publish", "Check the summary file and the preview before you publish", OUTGOING]],
     ["workflow-common/EXPORT.md", "\n7. ", ["First look for the hold file again", "(it writes the hold file first), then write `failed: push protection` in the record. No later step pushes again."]],
     ["workflow-common/EXPORT.md", "Only after exit 0 and an empty status", ["on the body file, with `--merge-message`"]],
@@ -446,9 +447,10 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-auto/SKILL.md", "\n| The export PR fails", ["except after a push that push protection refused"]],
     ["workflow-auto/SKILL.md", "\n3. Comment `workflow-auto: waits for the owner`", ["Check the text before you post it", OUTGOING]],
     ["workflow-auto/SKILL.md", "**New tickets.**", ["after the check of the text", OUTGOING]],
+    ["workflow-manual/resume.md", "# workflow: manual, resume", ["A worktree that is older than the rules of point 3 (below) uses the file of `$MAIN` instead"]],
     ["workflow-manual/resume.md", "\n3. ", [
       "or its `SENSITIVE-TEXT.md` has no \"Each outgoing text\"",
-      "use these files of `$MAIN` in place of its own, here and at each later step of the run",
+      "use every workflow file and script of `$MAIN` (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each later step of the run",
       "With no open PR and a merged one, stop and report it.",
       "A closed PR counts as no PR"
     ]]

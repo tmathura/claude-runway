@@ -4,7 +4,8 @@
 Step 8, 8b or 9, first read these three steps in full, because the draft check of Step 8 holds then
 too. Read them also when a merge of `origin/main` is not committed yet (`git status` says so): go on
 with it by "Bring the branch up to date" in Step 9. They are in the `pr-and-merge.md` of the ticket's worktree or, when that worktree is from before
-the split, in its own `SKILL.md`.
+the split, in its own `SKILL.md`. A worktree that is older than the rules of point 3 (below) uses the file of
+`$MAIN` instead: look at that before you read.
 
 ## Resume
 
@@ -22,15 +23,14 @@ planning folder.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch
    ("Find the PR" in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of
    the worktree has no such section, or its `SENSITIVE-TEXT.md` has no "Each outgoing text", the worktree is
-   older than these rules. Then use these files of `$MAIN` in place of its own, here and at each later step of
-   the run: `workflow-pr/SKILL.md`, `workflow-commit/SKILL.md`, `workflow-manual/pr-and-merge.md` and
-   `workflow-common/SENSITIVE-TEXT.md` in `$MAIN/.claude/skills/`, and `node "$MAIN/scripts/history.mjs" scan`
-   for each scan. Go on
-   with an open PR. With no open PR and a merged one, stop and report it. A closed PR counts as no PR: name
-   it in the report. Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or
-   contract change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file).
-   When `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec
-   review page" in REFERENCE.md), a page step was cut off. Put the page back first:
+   older than these rules. Then use every workflow file and script of `$MAIN`
+   (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each later step of the run, also where
+   a file names another one, and `node "$MAIN/scripts/history.mjs" scan` for each scan. Go on with an open PR.
+   With no open PR and a merged one, stop and report it. A closed PR counts as no PR: name it in the report.
+   Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
+   change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When
+   `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec review page"
+   in REFERENCE.md), a page step was cut off. Put the page back first:
    `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
    `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made

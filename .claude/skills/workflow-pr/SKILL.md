@@ -71,7 +71,7 @@ Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json num
    `npm run history -- scan --merge-message "<scratchpad>/pr-body-<n>.md" "<scratchpad>/pr-title-<n>.txt"`
    (with `--terms` when the list exists), and read both. On a find, stop: do not create or edit the PR.
    Replace the value with `[removed: <kind>]`, check again, and tell the owner the kind and the place, never
-   the value.
+   the value. A secret that is in the PR on GitHub already is public: stop, as "Each outgoing text" says.
 
 ## Create or update
 

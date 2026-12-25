@@ -68,7 +68,8 @@ whose first line is `Release run vX.Y.Z`. After a blank line, the comment gives 
 in `RELEASE-RECORD.md` needs it). Before posting, do "The comment query" in `RELEASE-RECORD.md`. If
 there is one, edit it (`gh api -X PATCH repos/tmathura/claude-runway/issues/comments/<id> -F body=@<file>`);
 otherwise post it with `gh pr comment <pr> --body-file <file>`. Check the text before a post and before an
-edit ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then mark it posted in the record.
+edit ("Each outgoing text" in `SENSITIVE-TEXT.md`). Replace a find before the table goes to
+GitHub or into the record. Then mark it posted in the record.
 If the post fails, or the comment cannot be found, keep the whole comment in the record, with its
 first line and its `Merge commit:` line, so that a post by hand keeps them ("Result" says what
 follows).
@@ -141,8 +142,8 @@ gh api repos/tmathura/claude-runway/releases/generate-notes -f tag_name=vX.Y.Z -
 
 Save the preview to a file. When its command fails, try once more. After a second failure, or with an empty
 file, do not publish: the release waits for the owner. Check the summary file and the preview before you
-publish ("Each outgoing text" in `SENSITIVE-TEXT.md`). A find in the preview comes from the title of a merged
-PR: do not publish, and the release waits for the owner.
+publish ("Each outgoing text" in `SENSITIVE-TEXT.md`). With a find in one of them, do not publish: the
+release waits for the owner.
 
 **Release list.** Before the tag check below, list the published releases (all pages, no drafts,
 no prereleases):
@@ -185,10 +186,11 @@ read fails twice, the tag check fails, only drafts, no release, no tag, or a tag
 merge commit), it waits for the owner, with what you found. A resumed record ("Record" in
 `RELEASE-RECORD.md`) uses the same checks.
 
-**Waits.** Each wait in "Publishing" (the notes preview that fails twice, is empty or has a find, the release
-list that fails twice, the tag check that does not allow publishing, and "After publishing" that does not show
-the release published): the session that does this release run sets the result of its own record to `waits`,
-with what it found. Only the record of its run, which names this PR and this merge commit, and only when its
-result is not set yet or is `ready` (never over `failed` or `published`). Nobody else sets `waits` here.
+**Waits.** Each wait in "Publishing" (a find in the summary file or the notes preview, a preview that fails
+twice or is empty, the release list that fails twice, the tag check that does not allow publishing, and "After
+publishing" that does not show the release published): the session that does this release run sets the result
+of its own record to `waits`, with what it found. Only the record of its run, which names this PR and this
+merge commit, and only when its result is not set yet or is `ready` (never over `failed` or `published`).
+Nobody else sets `waits` here.
 
 Known issues go in tickets and the README, not in the release notes.
