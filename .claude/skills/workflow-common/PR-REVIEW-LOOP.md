@@ -10,16 +10,18 @@ Each round:
 1. **Request.** Get the head SHA (`git rev-parse HEAD`) and the PR number. For each online reviewer, read
    its file, and do what "Request" there says for this head.
 2. **Wait for every online reviewer on the current head.** Read "Wait and retry" in the file of each one
-   first: it can skip that reviewer for this head and give a flag for the poll. One poll waits for all the
+   first: it can skip that reviewer for this head and give flags for the poll. One poll waits for all the
    others, in the background (`run_in_background: true`). You are called again when it ends:
 
    ```bash
-   node .claude/skills/workflow-common/poll-reviews.mjs <head sha> <pr number> [<a flag from a reviewer's file>]   # 60 tries, 30 s apart
+   node .claude/skills/workflow-common/poll-reviews.mjs <head sha> <pr number> [<flags>]   # 60 tries, 30 s apart
    ```
 
    Exit 0: every reviewer that it waited for is done. Exit 1: timed out; it prints which reviewer is still pending ("If
-   the poll times out", below). Exit 2: bad arguments (the SHA must be the full 40 characters) or `gh`
-   failed. Any other exit code belongs to one reviewer: "Wait and retry" in its file says what to do.
+   the poll times out", below). Exit 2: bad arguments (the SHA must be the full 40 characters), or `gh`
+   failed for 10 minutes or until the last try; it prints the last error. That is no timeout of a reviewer.
+   After a `gh` failure, run the same poll once more. When it ends with exit 2 again, stop and report. Any
+   other exit code belongs to one reviewer: "Wait and retry" in its file says what to do.
 
    Never push while a reviewer is still working, also between a poll that ended early and the next one:
    a push can cancel its review.
@@ -80,8 +82,8 @@ Each round:
 9. If you pushed, the push starts new reviews: go back to step 1.
 
 If the poll times out (exit 1), first read "Wait and retry" in the file of each pending reviewer. Then
-trigger each one that is still pending again once ("Request" in its file) and
-poll again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
+trigger each one that is still pending again once ("Request" in its file, which can give a flag for the poll)
+and poll again. If it still times out, ask: **Wait longer (Recommended)** / **Treat <reviewer> as
 unavailable** / **Stop**. An unavailable reviewer counts as done for this head. Name it, as not
 available, in the PR body's **Review rounds** right away (`workflow-pr`); the constitution
 allows the merge only when the PR says so. Each time a reviewer becomes not available, read "Wait and retry"
