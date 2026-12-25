@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-25T14:02:42Z
+- Newest event in the raw copies: 2026-12-25T17:18:26Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-25: [#127 Find the forms of secrets that #122 left out of the sensitive-text check](2026/12/ticket-127.md), merged, not a release
 - 2026-12-25: [#123 Make the sensitive-text check fast on long repeated texts](2026/12/ticket-123.md), merged, not a release
 - 2026-12-25: [#77 Report a dropped Copilot re-request, and keep polling through a short gh outage](2026/12/ticket-077.md), merged, not a release
 - 2026-12-25: [#59 Count a CodeRabbit review that is carried forward in the review poll](2026/12/ticket-059.md), merged, not a release
 - 2026-12-25: [#14 Keep a feature.json file that is inside a bug folder](2026/12/ticket-014.md), merged, not a release
-- 2026-12-25: [#49 Read every release with the tag in Setup and at the start of a run, drafts too](2026/12/ticket-049.md), merged, not a release
 
-## Open issues (29)
+## Open issues (28)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#16 Show the newest saved limits reading in every open session](github/2026/11/issue-016.md) (`enhancement`, `question`): waits for the owner
@@ -33,7 +33,7 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#78 Record the reviewer and the outcome of every review finding](github/2026/12/issue-078.md) (`enhancement`)
 - [#79 Give the spec review and the assessment review their own focus text](github/2026/12/issue-079.md) (`enhancement`)
 - [#80 Leave open requirements, drift and scope changes to the owner](github/2026/12/issue-080.md) (`enhancement`)
-- and 14 more: [the full list](open.md)
+- and 13 more: [the full list](open.md)
 
 ## Open PRs (3)
 

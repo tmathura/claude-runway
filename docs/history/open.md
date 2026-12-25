@@ -31,7 +31,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#90 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-090.md) (`enhancement`)
 - [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-091.md) (`enhancement`)
 - [#92 Post each plan review round as a comment on the issue](github/2026/12/issue-092.md) (`enhancement`)
-- [#127 Find the forms of secrets that #122 left out of the sensitive-text check](github/2026/12/issue-127.md) (`bug`)
 - [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](github/2026/12/issue-141.md) (`enhancement`)
 
 ## PRs

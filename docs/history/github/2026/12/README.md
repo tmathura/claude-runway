@@ -53,7 +53,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #101: Skip a rate-limited CodeRabbit in the review poll](issue-101.md), closed
 - [Issue #122: Find the forms of secrets that the sensitive-text check still misses](issue-122.md), closed
 - [Issue #123: Make the sensitive-text check fast on long repeated texts](issue-123.md), closed
-- [Issue #127: Find the forms of secrets that #122 left out of the sensitive-text check](issue-127.md), open
+- [Issue #127: Find the forms of secrets that #122 left out of the sensitive-text check](issue-127.md), closed
 - [Issue #141: Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](issue-141.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
@@ -90,3 +90,4 @@ Built by `npm run history`. Do not edit.
 - [PR #143: [#59] Count a CodeRabbit review that is carried forward](pull-143.md), merged
 - [PR #145: [#77] Report a dropped Copilot re-request and outlast a gh outage](pull-145.md), merged
 - [PR #147: [#123] Make the sensitive-text check fast on long repeated texts](pull-147.md), merged
+- [PR #149: [#127] Find more written forms of a secret in the sensitive-text check](pull-149.md), merged
