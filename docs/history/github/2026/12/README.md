@@ -35,7 +35,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage](issue-077.md), closed
 - [Issue #78: Record the reviewer and the outcome of every review finding](issue-078.md), open
 - [Issue #79: Give the spec review and the assessment review their own focus text](issue-079.md), open
-- [Issue #80: Leave open requirements, drift and scope changes to the owner](issue-080.md), open
+- [Issue #80: Leave open requirements, drift and scope changes to the owner](issue-080.md), closed
 - [Issue #81: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-081.md), open
 - [Issue #82: Give resume a table of where each ticket state goes on](issue-082.md), open
 - [Issue #83: Add the failing test first, a way to the spec flow and the test.md order to bug triage](issue-083.md), open
@@ -96,3 +96,4 @@ Built by `npm run history`. Do not edit.
 - [PR #155: [#53] Check each red CI run on main once, with one fix ticket at most](pull-155.md), merged
 - [PR #157: [#58] Start the CodeQL scan of a PR when GitHub does not start it](pull-157.md), merged
 - [PR #159: [#76] Limit the CI wait before a merge, and rerun an unrelated failed job once](pull-159.md), merged
+- [PR #161: [#80] Leave open requirements, drift and scope changes to the owner](pull-161.md), merged

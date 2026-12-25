@@ -13,7 +13,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
 - [#78 Record the reviewer and the outcome of every review finding](github/2026/12/issue-078.md) (`enhancement`)
 - [#79 Give the spec review and the assessment review their own focus text](github/2026/12/issue-079.md) (`enhancement`)
-- [#80 Leave open requirements, drift and scope changes to the owner](github/2026/12/issue-080.md) (`enhancement`)
 - [#81 Run speckit-analyze until it is clean, and stop to ask after three passes](github/2026/12/issue-081.md) (`enhancement`)
 - [#82 Give resume a table of where each ticket state goes on](github/2026/12/issue-082.md) (`enhancement`)
 - [#83 Add the failing test first, a way to the spec flow and the test.md order to bug triage](github/2026/12/issue-083.md) (`enhancement`)

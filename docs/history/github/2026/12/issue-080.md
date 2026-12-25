@@ -2,14 +2,14 @@
 kind: "issue"
 number: 80
 title: "Leave open requirements, drift and scope changes to the owner"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:32Z"
-closed_at: null
+closed_at: "2026-12-25T20:28:04Z"
 url: "https://github.com/tmathura/claude-runway/issues/80"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #80: Leave open requirements, drift and scope changes to the owner
@@ -53,3 +53,23 @@ The open #207 of copilot-plugin-cc asks for the same.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #61
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** three new cases in "When to ask the user"; three rows in `workflow-auto` above "Any other choice", with the question in the comment; the reference says that a finding that changes the scope is never applied without asking; in plan mode the docs check reads the acceptance criteria; a normal fix stays a normal fix.
+- **Different:** Copilot CLI puts the definition of the cases in the reference. The plan puts it in "When to ask the user", because the issue asks for that place, and the other files point to it.
+- **Taken from Codex:** the lists of allowed questions in both review loops name the new case too.
+- **Only in Claude's plan:** an answer that the owner gave already, also in the chat, counts, so a run does not hold a ticket for a question that has its answer.
+
+Changed by the plan review:
+
+- The question comes before the plan or the spec changes, and an approved change also corrects the acceptance criteria in the issue, so that the docs check reads the new ones (Codex).
+
+Rejected:
+
+- Codex: ask the owner also about a finding that is rejected because it would change what `main` does and the issue does not ask for it: such a finding is not applied, so the scope does not change. Its reason names the problem, and it can get its own ticket, as today.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
