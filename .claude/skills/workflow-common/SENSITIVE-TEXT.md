@@ -69,7 +69,8 @@ and the kind of the secret, and for a refused push the branch. It never gives th
 owner the case, also where another file calls it a public secret. Add a new entry below the ones that are
 there, and never replace the file. The owner deletes it when each entry is solved: a public secret is revoked
 and its text is gone from GitHub; with `exit 4`, it is revoked, and a session that got this answer has added
-the finds of the copy to `history-acknowledged.json`; a refused push has no secret in its commits any more.
+the finds of the copy to `history-acknowledged.json`; a refused push has no secret in its commits any more, or
+its branch is deleted, and one of an export branch also meets the rule for a public secret.
 
 **Push protection.** When GitHub refuses a push because it found a secret in it, first add an entry to
 `$WT_ROOT/history-hold.md` (above), so that no later session pushes the same commits. Then stop. Never push
