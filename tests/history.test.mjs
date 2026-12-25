@@ -2632,6 +2632,7 @@ test("the markers of the script are no find, for a listed word or as a value", (
 
 const TOK = ["tok", "en"].join("");
 const BASIC = ["Ba", "sic "].join("");
+const COMMIT = ["05378362cf8aa74cc1ae", "a0b7a0ac05f99458f51e"].join("");
 const base64 = (text) => Buffer.from(text, "latin1").toString("base64");
 // Each case is the text before the find, the find, and the text after it.
 const assertReplaced = (kind, cases) => {
@@ -2808,10 +2809,18 @@ test("a random value with a space, a hyphen or a line break before or in it is f
   assertReplaced(KEY_KIND, [
     ["db", `${["Tok", "en"].join("")}=" ${VALUE}"`],
     ["", `${TOK}: ${["Ab1x9Qz7", "Kp3Lm5Xy"].join("-")}`],
+    ["db", `${["Pass", "word"].join("")}=${["aB3dE5f", "G7hJ9kL"].join("")}`],
+    ["my-", `${TOK}={{ ${["Xk9mQ2p", "L7wR4tZ"].join("")}`, " }}"],
+    ["", `${["private", "key"].join("_")}: ${["Xk9mQ2p", "L7wR4t+Z8vaB3dE", "xQ"].join("/")}`],
+    ["db", `${["Pass", "word"].join("")}=${["Xk9m", "Q2pL7#wR4tZ8v"].join("@")}`],
     ["", `${AUTH}: ${BASIC}${base64("u:p")}`]
   ]);
   assertReplaced("bearer token", [
     ["| ", `${AUTH} | ${BEARER}${["Xk9mQ2p", "L7wR4tZ8v_aB3dE"].join("-")}`, " |"],
+    ["<td>\n  ", `${AUTH}\n</td>\n<td>\n  ${BEARER}${VALUE}`, "\n</td>"],
+    ["<td>", `${AUTH}</td>\r\n\r\n<td>\r\n${" ".repeat(18)}<code>${BEARER}${VALUE}`, "</code>"],
+    ["<th>", `${AUTH}</th>\n\n<td>${BEARER}${VALUE}`, "</td>"],
+    ["<th>", `${AUTH}</th> \n<td>${BEARER}${VALUE}`, "</td>"],
     ...["\n", "\r\n"].map((end) => [`<tr>${end}  <td>`, `${AUTH}</td>${end}  <td>${BEARER}${VALUE}`, `</td>${end}</tr>`])
   ]);
 });
@@ -2836,7 +2845,25 @@ test("paths, names, samples and dates after a wide key name are no find", () => 
     `${TOK}: Bugfix-122-Find-Missed-Forms`,
     `${TOK}: history-2026-11-15-Notes`,
     `${TOK}: Win10-X64-Vs17-R2-Build9`,
-    `${TOK}: Release1-X64-Vs17-R2-Build9`
+    `${TOK}: Release1-X64-Vs17-R2-Build9`,
+    `${TOK}: Win10X64-Build9Rc2`,
+    `${TOK}: iPhone15-Ios17B2C`,
+    `${TOK}: E2E3Tests-Phase2Run`,
+    `"${TOK}": "node20-Win10X64-Build9"`,
+    `const ${TOK} = base64ToUtf8String;`,
+    `${TOK} = base64Url2Utf8Str16;`,
+    `${TOK}: useMd5B64V2Hash1`,
+    `${TOK}: 'x509CertV3Ext2'`,
+    `${TOK}: src/a/${["3f9a1b", "2c4d5e"].join("")}.js`,
+    `${TOK}: ${["a1b2c3d4", "e5f6", "7890", "abcd", "ef1234567890"].join("-")}`,
+    `${TOK}: ${["a1b2c3d4e5", "f6a7b8c9d0"].join("")}`,
+    `${TOK}=${"a1b2c3d4e5f6".repeat(2)}`,
+    `${TOK}: ${["1a2b3c4d5e", "6f7a8b9c0d"].join("")}`,
+    // A string that ends after the name, in prose.
+    `the check of "${TOK}:" in ${COMMIT} and "${SECRET}" too`,
+    `"${TOK}=" was added in ${COMMIT}, "x"`,
+    `| ${AUTH} | ${BASIC}Only |`,
+    `${AUTH}: ${BASIC}Only`
   ]) {
     assert.deepEqual(findSensitive(text), [], text);
   }
@@ -2853,12 +2880,16 @@ test("a marker of the script makes no find of the text after it", () => {
     assert.ok(cleaned.includes("[removed: "), cleaned);
     assert.deepEqual(findSensitive(cleaned), [], cleaned);
   }
+  // Any other marker hides nothing after it.
+  for (const { kind } of PATTERNS.filter((pattern) => pattern.kind !== "home folder path")) {
+    assertReplaced(KEY_KIND, [["", `${TOK}: "[removed: ${kind}] ${VALUE}"`]]);
+  }
 });
 
 const WSL_HOMES = [
   ["", "mnt", "c", "Users", "janedoe"].join("/"),
   ...["\\", "\\\\"].flatMap((slash) =>
-    ["wsl$", "wsl.localhost"].map((host) => slash + ["", host, "Ubuntu-24.04", "home", "janedoe"].join(slash))
+    ["wsl$", "wsl.localhost", "WSL.LOCALHOST"].map((host) => slash + ["", host, "Ubuntu-24.04", "home", "janedoe"].join(slash))
   )
 ];
 
@@ -2901,6 +2932,7 @@ test("a long line is checked in little time", () => {
   // Shorter, because the email pattern is slow on these.
   lines.push(...["a-", "A1-"].map((part) => `${TOK}=${long(part).slice(0, 10_000)}`));
   lines.push(...["/mnt/c/", "/mnt", "\\\\wsl$\\", "\\\\wsl$\\a\\"].map(long));
+  lines.push(...[`${TOK}: Xk9/`, `${TOK}="[removed: email address] `, `${AUTH}</td> `, `${AUTH}> |`].map(long));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");

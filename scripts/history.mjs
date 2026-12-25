@@ -54,48 +54,52 @@ const COOKIE_ATTRIBUTE = /^(?:Expires|Max-Age|Domain|Path|SameSite|Priority)$/i;
 const LONG_END = /[;\s"'`<>]|\[removed:/g;
 
 // It needs a letter and a digit, because a UUID of digits only is a sample or an empty id.
-const UUID = /(?=[\d-]{0,35}[a-f])(?=[a-f-]{0,35}\d)[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/i;
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz".repeat(10);
-const DIGITS = "0123456789".repeat(10);
-// A made-up sample has its letters and its digits in order (`abc123def456`).
-const isSample = (part) =>
-  ALPHABET.includes(part.toLowerCase().replace(/[^a-z]/g, "")) && DIGITS.includes(part.replace(/\D/g, ""));
-const isLongMix = (part) => part.length >= 12 && /[a-z]/i.test(part) && /\d/.test(part) && !isSample(part);
-// How often the kind of character changes, from 0 (never) to 1 (at each character).
-const changeRate = (part) => (part.match(/[a-z]+|[A-Z]+|\d+|[^A-Za-z\d]+/g).length - 1) / (part.length - 1);
+const UUID = /(?=[\d-]{0,35}[a-f])(?=[a-f-]{0,35}\d)[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/gi;
+// In a made-up sample each letter and each digit is the same as the one before, the next one, or a
+// start again (`abc123def456`, `a1b2c3a1b2c3`).
+const inOrder = (chars, starts) =>
+  [...chars].every((char, at) => at === 0 || starts.includes(char) || [0, 1].includes(char.charCodeAt() - chars.charCodeAt(at - 1)));
+const isSample = (part) => inOrder(part.toLowerCase().replace(/[^a-z]/g, ""), "a") && inOrder(part.replace(/\D/g, ""), "01");
 const isOneCaseRandom = (part) =>
-  isLongMix(part) && /^(?:[a-z\d]+|[A-Z\d]+)$/.test(part) && part.match(/\d+/g).length > 2;
-const isMixedCaseRandom = (part) => {
-  if (!isLongMix(part) || !/[a-z]/.test(part) || !/[A-Z]/.test(part)) {
-    return false;
-  }
-  // A mark at the end can be the end of a sentence.
-  const marked = /[!^]/.test(part.replace(/\W+$/, ""));
-  return marked || changeRate(part) >= 0.45;
+  part.length >= 12 && /^(?:[a-z\d]+|[A-Z\d]+)$/.test(part) && /[a-z]/i.test(part) && part.match(/\d+/g)?.length > 2 && !isSample(part);
+const isMixedCase = (part) => /[a-z]/.test(part) && /[A-Z]/.test(part) && /\d/.test(part) && !isSample(part);
+// How often a new piece of the text starts, from 0 (never) to 1 (at each character).
+const changeRate = (part, pieces) => (part.match(pieces).length - 1) / (part.length - 1);
+// A name in code has a small letter, a capital and a digit too (`base64ToUtf8String`), but it is mostly made
+// of short words with a vowel. A random value is not.
+const hasFewWords = (part) => {
+  const words = part.match(/[A-Z]?[a-z]{2,}|[A-Z]{3,}/g) ?? [];
+  const inWords = words.filter((word) => word.length > 2 && /[aeiou]/i.test(word)).join("").length;
+  return part.length >= 14 && inWords / part.length < 0.4 && changeRate(part, /[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+/g) >= 0.3;
 };
-// More names are read than in the first key patterns, and code uses them a lot. A name in code can have
-// a small letter, a capital and a digit too (`pageState2Fallback`), but it changes less often from one kind of
-// character to the next than a random value does. The parts are looked at one by one, because a
-// path, a branch name or a date with words has many short ones.
-// `maybeName` is for a short word with no quotes: there a name in code changes as often (`utf8ToB64Str`).
-const looksRandom = (text, maybeName = false) =>
-  UUID.test(text) ||
-  text.split(/[^\w!^-]+/).some((piece) => {
-    const parts = piece.split(/[-_]/);
-    if (parts.some(isOneCaseRandom)) {
-      return true;
-    }
-    // A random value can have a `-` or `_` in it. A version (`Win10-X64-Vs17`) has no long part that changes often.
-    const joined = parts.some((part) => part.length >= 7 && changeRate(part) >= 0.45) ? [parts.join("")] : [];
-    return !maybeName && [...parts, ...joined].some(isMixedCaseRandom);
+// More names are read than in the first key patterns, and code uses them a lot, so the value has to look
+// random. A random value can have marks in it, so its parts are also read as one.
+const looksRandom = (text) =>
+  (text.match(UUID) ?? []).some((id) => !isSample(id)) ||
+  text.split(/[^\w!^/+#@%~-]+/).some((run) => {
+    const joined = run.replace(/[^A-Za-z\d]/g, "");
+    return (
+      (isMixedCase(joined) && hasFewWords(joined)) ||
+      run.split(/[^A-Za-z\d!^]+/).some(
+        (part) =>
+          // A path can have the hash of a file in it.
+          (!run.includes("/") && isOneCaseRandom(part)) ||
+          (isMixedCase(part) &&
+            // A mark at the end can be the end of a sentence.
+            ((part.length >= 12 && /[!^]+[A-Za-z\d]/.test(part)) ||
+              hasFewWords(part) ||
+              (part.length >= 24 && changeRate(part, /[a-z]+|[A-Z]+|\d+/g) >= 0.45)))
+      )
+    );
   });
 
 // What stands between the name of an authorization header and its scheme, also in a table, in HTML
-// and in code. The limits keep a long line fast. In HTML each cell can be on its own line.
-const TAG = /<[^<>\n]{0,100}>(?:\r?\n)?/.source;
-const MARK = /[ \t"'`*\\[\]]/.source;
+// and in code. The limits keep a long line fast. In HTML a line can end before or after a tag:
+// the look around is one group, so a line break matches in one way only.
+const TAG = /<[^<>\n]{0,100}>/.source;
+const MARK = /[ \t"'`*\\[\]]|(?=(?<=>\s{0,20})|\s{1,20}<)[\r\n]/.source;
 const SEPARATOR = `[|:=,>]|${TAG}`;
-const HEADER = `(?<![A-Za-z0-9])authorization(?:${MARK}|${TAG}){0,40}(?:${SEPARATOR})(?:${MARK}|${SEPARATOR}){0,40}`;
+const HEADER = `(?<![A-Za-z0-9])authorization(?:${MARK}|${TAG}){0,100}(?:${SEPARATOR})(?:${MARK}|${SEPARATOR}){0,100}`;
 
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
@@ -172,15 +176,13 @@ export const PATTERNS = [
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t*_\\]{0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|(["'`]?)[$({]{0,3}[ \t]?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]*)/gi,
+    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t*_\\]{0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}[ \t]?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]*)/gi,
     ok: (match) => {
-      const [, inDouble, inSingle, openQuote, unquoted] = match;
-      const text = (inDouble ?? inSingle ?? unquoted).trimStart();
+      const text = match[1] ?? match[2] ?? match[3];
       // After a string that ends at the name, only the run directly after the quote counts, as in `allowed`.
-      // A marker at the start can stand for text that began like that.
-      const code = AFTER_STRING.test(text) || text.split(OWN_MARKER)[0] === "";
-      const read = code ? text.match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text;
-      return looksRandom(read, openQuote === "" && /^\w{1,15}$/.test(text));
+      // The marker of a home folder path stands for text that began like that.
+      const code = AFTER_STRING.test(text) || text.startsWith("[removed: home folder path]");
+      return looksRandom(code ? text.trimStart().match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text);
     }
   },
   {
@@ -196,7 +198,7 @@ export const PATTERNS = [
     // Prose and words in code can read as base64, but not as base64 of a name, a colon and a password.
     ok: (match) => {
       const text = Buffer.from(match[1], "base64").toString();
-      return /^[^\p{C}:]*:\P{C}*$/u.test(text) && Buffer.from(text).toString("base64") === match[1];
+      return /^[^\p{C}:]+:\P{C}*$/u.test(text) && Buffer.from(text).toString("base64") === match[1];
     }
   },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
@@ -208,7 +210,7 @@ export const PATTERNS = [
     // not start at the second of two backslashes: that is the middle of a path, as in
     // "src\\home\\Button.tsx".
     // WSL has the drives of Windows under /mnt, and Windows has the files of WSL under \\wsl$ or \\wsl.localhost.
-    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:(?:[\\/]{1,4}mnt)?[\\/]{1,4}[a-z]|[\\/]{2,8}wsl(?:\$|\.localhost)[\\/]{1,4}[\w.-]+)?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
+    re: /(?<![\w.])(?:[A-Za-z]:|(?!(?<=\\)\\)(?:(?:[\\/]{1,4}mnt)?[\\/]{1,4}[a-z]|[\\/]{2,8}[Ww][Ss][Ll](?:\$|\.[Ll][Oo][Cc][Aa][Ll][Hh][Oo][Ss][Tt])[\\/]{1,4}[\w.-]+)?)[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`<>:|*?()[\]{},;]+/g
   }
 ];
 
