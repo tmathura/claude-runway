@@ -268,21 +268,24 @@ Fix what is missing before the next ticket. Then:
 and of the merge commit of a release run at the start of the run ("The report"), each commit once. When step 4
 of the release run, step 12 of `EXPORT.md` or the report has a result for the commit, take that result.
 Otherwise, also when Setup ended the release run before step 4, check the commit as "Step 4, the CI run" in
-`RELEASE-RECORD.md` does, with its one rerun. Write each result in the report at once, in the "Done" entry of the ticket or under "For you".
+`RELEASE-RECORD.md` does, with its one rerun. But while a release run of another session for this commit is not finished, only read
+the CI run and do not rerun it, because that session can do it. Write each result in the report at once, in the "Done" entry of the ticket or under "For you".
 When a case below stops the run early, first check the other commits too, so that each red run is listed. For a
 run that is still red, take the first case that fits:
 
-1. The PR's release run record (the one that names this PR and its merge commit) is `failed` and names a fix
-   ticket, or still says `fix ticket: creating` with no number: make no fix ticket. That release already stops
+1. The PR's release run record (the one that names this PR and its merge commit) is `failed`, with a fix ticket,
+   with `fix ticket: creating` and no number, or with neither: make no fix ticket. That release already stops
    the run or puts its fix ticket next ("Publish the release" row), and a second ticket could make two issues
-   for one defect. List each red run under "For you", with the release fix ticket or `fix ticket: creating`, and
+   for one defect. List each red run under "For you", with the release fix ticket or that none is named, and
    say there that the owner makes a fix ticket for a red run that the release fix does not cover. A release fix
    that leaves `main` red cannot pass CI on its own PR, so it is Not done and the run stops; nothing is lost.
 2. The PR raised the mod version, and its release run record cannot be found or read, or is the record of another
    session that is not finished: make no fix ticket, because the record can name one, or that session can make
    one. List each red run under "For you", and stop the run early.
-3. An open issue is already for the same failure ("New tickets", the search for a duplicate): it is the fix
-   ticket. Add the link of the red run to it.
+3. The failure has a ticket already ("New tickets", the search for a duplicate). An open one that "Input" takes
+   is the fix ticket: add the link of the red run to it, after the check of the text ("Each outgoing text" in
+   `SENSITIVE-TEXT.md`). When it is closed, and a later CI run on `main` ended with `success`, the failure is
+   fixed: make no fix ticket, and list the red run under "For you". Any other issue does not count here.
 4. Otherwise create the fix ticket, one for each defect. When `workflow-ticket` fails, do not retry it, because
    GitHub may have made the issue although the answer was lost. List each red run under "For you", and stop the
    run early.
