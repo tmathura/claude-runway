@@ -2,14 +2,14 @@
 kind: "issue"
 number: 79
 title: "Give the spec review and the assessment review their own focus text"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:29Z"
-closed_at: null
+closed_at: "2026-12-25T21:16:25Z"
 url: "https://github.com/tmathura/claude-runway/issues/79"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #79: Give the spec review and the assessment review their own focus text
@@ -49,3 +49,22 @@ Each kind of review has its own checks, and the reviewer reads each planning fil
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Run after #67, which moves the calls.
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** two ready texts in `REVIEW-LOOP.md`, one for a spec and one for an assessment, with the checks of the issue and the files by their path; the assessment text goes in the prompt file; the definition of a contract from #61; a fetch of `origin/main` before each branch review; a pointer in `BUG-TRIAGE.md`; no change to the text of a code review.
+- **Different:** nothing in the approach.
+- **Taken from both:** the text names every Markdown file that the planning folder has, also the ones in its subfolders. `workflow-manual` Step 1 points to the texts too.
+
+Changed by the plan review:
+
+- `origin/main` is fetched once at the start of the round, before any review starts, also when no local reviewer is ready. Two calls at the same time do not fetch (Codex, Copilot CLI).
+
+Rejected:
+
+- Codex: the assessment text must ask for a verdict, and both texts must name the real paths: the texts in the plan do so already.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
