@@ -501,6 +501,15 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/pr-and-merge.md", "When it stays `BLOCKED` with every", ["start a missing one", '"A missing CodeQL scan" in REFERENCE.md']],
     ["workflow-common/EXPORT.md", "- The commit that starts a missing CodeQL scan", ["Write its SHA to `commits:` before the push", "the export failed"]],
     ["workflow-auto/SKILL.md", "\n| Step 9, the PR is not ready", ["only when both empty commits of that section start no scan"]],
+    ["workflow-manual/pr-and-merge.md", "- `gh pr view <n> --json state,isDraft", ["baseRefName", "the base `main`"]],
+    ["workflow-manual/pr-and-merge.md", "\nAnother base than `main`", ["do not merge. Stop and report it."]],
+    ["workflow-manual/pr-and-merge.md", "- The timer ends first:", ['"CI did not end in 30 minutes"', "**Wait again (Recommended)** / **Stop**"]],
+    ["workflow-manual/pr-and-merge.md", "\n1. This PR caused a failure, or the cause is not clear", ["**Fix first**"]],
+    ["workflow-manual/pr-and-merge.md", "\n2. Every failed job was cancelled, got no runner", ["`attempt` is `1`", "`gh run rerun <run id> --failed`"]],
+    ["workflow-manual/pr-and-merge.md", "\n3. The same, and `attempt` is `2` or higher", ["the rerun is used up, also when an earlier session used it", "the failure is real"]],
+    ["workflow-manual/pr-and-merge.md", "\n2. Read `gh pr view <n> --json baseRefName", ["it must print `main`. Then run"]],
+    ["workflow-manual/pr-and-merge.md", "\n3. Whatever exit code point 2 gave", ["`MERGED` and the base `main`"]],
+    ["workflow-common/EXPORT.md", "A CI wait that runs out", ["another base than `main` is a failed export"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
@@ -589,6 +598,12 @@ test("each check for a release reads all releases with the tag, so that a draft 
     "Read every release with the tag `vX.Y.Z`, drafts too, as point 1 of \"Setup step 1\" in `RELEASE-RECORD.md` does",
     "No line means no release (the branches below). A read that fails twice: stop and report it."
   ]) assert.ok(start.includes(part), `workflow-auto: missing: ${part}`);
+});
+
+// RELEASE-RECORD.md has the rerun of a run on main.
+test("the rerun of a failed CI job of a PR is written in one place", () => {
+  const holders = fs.readdirSync(SKILLS, { recursive: true }).filter((name) => name.endsWith(".md") && /gh run rerun/.test(read(path.join(SKILLS, name))));
+  assert.deepEqual(holders.map((name) => name.split(path.sep).join("/")).sort(), ["workflow-common/RELEASE-RECORD.md", "workflow-manual/pr-and-merge.md"]);
 });
 
 test("workflow-pr has no path that commits", () => {

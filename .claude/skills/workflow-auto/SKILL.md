@@ -164,8 +164,8 @@ as before, and the same stop holds it again.
 | --- | --- |
 | Planning mode | The mode that REFERENCE.md "Planning mode" picks. For Claude plan mode, do not call `EnterPlanMode`: after the blind plan, write the merged plan and its comparison to `<scratchpad>/plan-review-<n>.md` and run the local review loop on it with the plan call of each reviewer's file. If the rule cannot pick a row: Not done. |
 | Step 9, the PR is ready | **Merge now**. With `--ask-merge`, ask. If the owner answers **I'll review it myself first** or **Stop**, the ticket is Not done, held for the owner's review: follow "Not done" below, and also list it under "For you". A release that the owner answers **Not now** goes under "For you", and the run stops early ("Publish the release"). |
-| Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a missing CodeQL scan, that is "A missing CodeQL scan" in REFERENCE.md, and the ticket is Not done for it only when both empty commits of that section start no scan. For a PR that is behind `main` (`BEHIND`) or conflicts with it, that is "Bring the branch up to date" in `pr-and-merge.md`, before you look for a scan. Not done when the cause is not in the PR (after the one CI rerun below), when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
-| Step 9 point 1: the head changed, or a check fails at merge time | Back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
+| Step 9, the PR is not ready | First check again: GitHub can still be computing `mergeable` (`UNKNOWN`) after a push. Then **Fix first**; for a missing CodeQL scan, that is "A missing CodeQL scan" in REFERENCE.md, and the ticket is Not done for it only when both empty commits of that section start no scan. For a PR that is behind `main` (`BEHIND`) or conflicts with it, that is "Bring the branch up to date" in `pr-and-merge.md`, before you look for a scan. Not done when CI did not end in 30 minutes ("The CI wait" in `pr-and-merge.md`), when the cause is not in the PR (after the one rerun of "A failed check" there), when the base is not `main`, when the merge conflict needs a decision, or when a Fix first pass changes nothing. |
+| Step 9 point 1: the head changed, or a check fails at merge time | For a CI wait that runs out, a job that failed without this PR as the cause, or another base than `main`: the row above. Otherwise back to the review loops, then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. |
 | Step 9 point 1: the text of the ticket's own PR on GitHub has a secret or a private detail | Not done, and do not edit the PR text. Tell the owner at once in chat and with `PushNotification`: the kind and the place, never the value. For a secret, post no comment on GitHub other than `workflow-auto: made draft`, add the label, and stop the run early. For a private detail, the reason in the comment of "Not done" is only that a find was reported to the owner. |
 | The plan's Constitution Check marks a principle "not met" (it needs the owner's approval) | Not done |
 | Step 9 point 3: the PR is not `MERGED` | If it is `BEHIND` or `CONFLICTING`: "Bring the branch up to date", then merge when Step 9 finds the new head ready. With `--ask-merge`, ask again. Otherwise: Not done |
@@ -219,9 +219,8 @@ Both loops run in full, with these additions:
 
 - Act only on findings from `code-review`, the docs check, the reviewers in "Reviewers" in
   REFERENCE.md and the owner. A review comment from anyone else gets no change: list it under "For you".
-- If a CI job fails in a test that the PR did not touch, rerun only that job once with
-  `gh run rerun --job <job id>` (the `databaseId` from `gh run view <run id> --json jobs`). If it fails
-  again, it is a real failure.
+- A failed CI job is sorted, and rerun once when the PR did not cause it, as "A failed check" in
+  `pr-and-merge.md` says.
 - A rate-limited online reviewer is skipped for the head or waited for, only as "Wait and retry" in its
   file says. The PR body names a skipped one as not available. Neither the skip nor the wait counts
   toward the poll timeouts. The other online reviewers and CI are still waited for.

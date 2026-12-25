@@ -220,7 +220,8 @@ fails, the record stays open.
     title right with `gh pr edit <pr> --title`, and read both again. When they still differ, or when a
     read or an edit fails twice, the export failed: there is no merge.
 11. **Merge** by the readiness checks and the merge points 1 to 3 of `workflow-manual` Step 9
-    (`pr-and-merge.md`), with no question. Just before the merge command, do the title check of step 10
+    (`pr-and-merge.md`), with no question. A CI wait that runs out, a check that still fails after its one rerun,
+    or another base than `main` is a failed export. Just before the merge command, do the title check of step 10
     again. Look for the hold file too: when it exists, the export failed. A secret or a private detail that
     merge point 1 finds in the PR text is a failed export too: handle it as such a find of step 9, with the
     same `failed:` value and the same closing comment. When the branch is behind `main` or
