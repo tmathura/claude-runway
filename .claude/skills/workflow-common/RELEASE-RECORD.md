@@ -57,13 +57,13 @@ A record is finished when it has no `hold:` line (the owner removes it), its cle
      the one in the record. A short SHA in the record (7 or more hex characters) matches when
      the full SHA starts with it. Use the full
      SHA below.
-  2. `gh release view vX.Y.Z` shows a release that is not a draft, and the tag check shows its
-     tag on that merge commit.
+  2. The command in "Before a run, read every record" (below) prints a `false` line (a published
+     release, also next to a draft), and the tag check shows its tag on that merge commit.
   3. The table is the proof, by the steps of "Table as proof".
 
   Check this each time you read the record, and leave the record as it is. A PR number that is
   not a pull request (`gh pr view` prints `Could not resolve to a PullRequest`), a PR that is not
-  merged or that has another merge commit, a release that is not found, a draft, no tag, a tag that
+  merged or that has another merge commit, a release that is not found, only drafts, no tag, a tag that
   is not on the merge commit, or a table that is no proof makes the record not finished: the owner
   fixes it as for any record that is not finished. A query to GitHub that fails twice for another
   reason (also the tag check) makes the record not finished for this read only. Report the query
@@ -130,12 +130,15 @@ Before a run, read every record:
 
 **Setup step 1.**
 
-1. Run `gh release view vX.Y.Z`:
-   - The command fails for another reason than "release not found": run it once more. If it fails
-     again, stop and report the version to the owner (`workflow-auto`: "For you", and it stops
+1. Read every release with this tag, drafts too, by the command in "Before a run, read every
+   record" (above). `gh release view` shows only one of them. No line means no release, one or more
+   lines mean that a release exists, and a `false` line means that one is published, also next to a
+   draft:
+   - The read fails, also after it printed some lines: do not use its output, and run it once more. If
+     it fails again, stop and report the version to the owner (`workflow-auto`: "For you", and it stops
      the run early). A query error is no fault in the release, so write no record and no `hold:`
      line: the next run asks again.
-   - A release exists: there is nothing to run when it is not a draft, the tag check shows its tag
+   - A release exists: there is nothing to run when a line is `false`, the tag check shows its tag
      on the merge commit, and one of these is true:
      - the record for vX.Y.Z is finished by one of the first three cases in "Record", with the
        result `published` or the line `checked by owner`. A finished `failed` record without
@@ -144,7 +147,7 @@ Before a run, read every record:
      - the run table on the PR is the proof ("Table as proof", below).
 
      A query to GitHub in this case (a `gh` call, or the tag check) that fails: run it once
-     more. If it fails again, stop and report it, as for `gh release view` above: write no record
+     more. If it fails again, stop and report it, as for the read above: write no record
      and no `hold:` line. In every other case, the release waits for the owner.
    - No release exists: claim the version by creating the record, in a way that fails when it
      exists: `mkdir -p "$WT_ROOT"`, then `(set -o noclobber; : > "$WT_ROOT/release-run-X.Y.Z.md")`.
