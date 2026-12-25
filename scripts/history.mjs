@@ -131,7 +131,8 @@ const GAP = `(?:${MARK}|(?!</(?:tr|p|li|div|table|h[1-6])\\b)(?:${SEPARATOR})){1
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
 // as its last character, and `stop` what ends it. `ok` tells that the value of a match is a find,
-// in place of `allowed`.
+// in place of `allowed`. A match with an empty `rest` is no find: `rest` is optional so that the
+// search goes on after a long run of characters, and does not read it again from each character in it.
 export const PATTERNS = [
   // The whole block, so the key itself is replaced and its hash names this one key. A block with
   // no end line is taken to the end of the text: a key line can have any form (indented, quoted,
@@ -147,8 +148,8 @@ export const PATTERNS = [
   { kind: "AWS key id", group: "secret", re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
   { kind: "Google key", group: "secret", re: /\bAIza[0-9A-Za-z_-]{35}\b/g },
   { kind: "Slack token", group: "secret", re: /\bxox[baprs]-[A-Za-z0-9-]{10,}/g },
-  { kind: "JWT", group: "secret", re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
-  { kind: "URL with a password", group: "secret", re: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/gi },
+  { kind: "JWT", group: "secret", re: /\beyJ[A-Za-z0-9_-]{10,}(?<rest>\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})?/g },
+  { kind: "URL with a password", group: "secret", re: /\b[a-z][a-z0-9+.-]*(?<rest>:\/\/[^\s/:@]+:[^\s/@]+@)?/gi },
   {
     kind: "signed URL",
     group: "secret",
@@ -238,7 +239,7 @@ export const PATTERNS = [
       return isLogin && /\D/.test(match[1]) && Buffer.from(text).toString("base64") === match[1];
     }
   },
-  { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
+  { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+(?<rest>@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})?/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
   {
     kind: "home folder path",
@@ -378,6 +379,9 @@ export function findSensitive(text, terms = []) {
     let longEnd = 0;
     let match;
     while ((match = search.exec(text)) !== null) {
+      if (match.groups && match.groups.rest === undefined) {
+        continue;
+      }
       const value = trim ? trim(match[0]) : match[0];
       const end = match.index + value.length;
       // A value that ends with its closing quote is complete.
@@ -426,7 +430,7 @@ export function findSensitive(text, terms = []) {
       }
       last.value = text.slice(last.index, end);
     } else {
-      kept.push({ ...find, line: text.slice(0, find.index).split("\n").length });
+      kept.push({ ...find, line: (last?.line ?? 1) + text.slice(last?.index ?? 0, find.index).split("\n").length - 1 });
     }
   }
   return kept;
