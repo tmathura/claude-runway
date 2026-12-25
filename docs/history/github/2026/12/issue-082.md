@@ -2,14 +2,14 @@
 kind: "issue"
 number: 82
 title: "Give resume a table of where each ticket state goes on"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:37Z"
-closed_at: null
+closed_at: "2026-12-25T23:20:35Z"
 url: "https://github.com/tmathura/claude-runway/issues/82"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #82: Give resume a table of where each ticket state goes on
@@ -52,3 +52,27 @@ Resume picks the step from a table where the first matching row wins, and says w
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #66, #74, #75 and #81
+
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** one table in `resume.md`, where the first row that fits wins; the run prints the row and the step; a merge of `origin/main` that is not committed goes on after the merge command; `.specify/feature.json` is written first; `/speckit-specify` never runs over a spec; a state with no row stops and asks, and is Not done in `workflow-auto`; no script.
+- **Different:** Copilot CLI puts a merged ticket in the table. The plan leaves it out, because #74 decides it before the table is read, and names this above the table.
+- **Taken from both:** the row about changes that are not committed sends the run through the tests and the commit; the existing test for the merge that is not committed changes with its text.
+
+Changed by the plan review:
+
+- A merge that is not committed is looked for before the catch-up with the remote branch, because that step needs a clean tree (Codex, Copilot CLI).
+- A draft PR of the owner stops the run before any other row, and changes that are not committed go to the PR review loop only when the PR is no draft and the loop of Step 7 has ended (Codex, Copilot CLI).
+- A review page that was cut off has its own place in the table (Codex, Copilot CLI).
+- The rows about unfinished planning count only when no commit has the work of the ticket (Codex).
+
+Rejected:
+
+- Codex: a round of the PR review loop that is committed and not pushed is missed: the "Resume" part in `REVIEW-LOOP.md`, which the last row points to, sends it to the push.
+- Codex: the row about the `Analyze:` line must check more than the line: #81 takes the line out before the spec changes, so a line that is there is current.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
