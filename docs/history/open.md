@@ -11,7 +11,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#76 Limit the CI wait before a merge, and rerun an unrelated failed job once](github/2026/12/issue-076.md) (`enhancement`)
 - [#78 Record the reviewer and the outcome of every review finding](github/2026/12/issue-078.md) (`enhancement`)
 - [#79 Give the spec review and the assessment review their own focus text](github/2026/12/issue-079.md) (`enhancement`)
 - [#80 Leave open requirements, drift and scope changes to the owner](github/2026/12/issue-080.md) (`enhancement`)

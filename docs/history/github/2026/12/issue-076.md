@@ -2,14 +2,14 @@
 kind: "issue"
 number: 76
 title: "Limit the CI wait before a merge, and rerun an unrelated failed job once"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:21Z"
-closed_at: null
+closed_at: "2026-12-25T19:54:17Z"
 url: "https://github.com/tmathura/claude-runway/issues/76"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #76: Limit the CI wait before a merge, and rerun an unrelated failed job once
@@ -50,3 +50,26 @@ The wait ends after a fixed time with a known result. In both modes, a failed jo
 - [ ] A PR whose base is not `main` is not merged.
 - [ ] The rerun rule is written in one place.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** Step 9 holds the one rule for the wait, the sorting of a failed check and the one rerun. `workflow-auto` and the export point to it. The base is read before and after the merge. A check that never starts for CodeQL is another case (#58).
+- **Different:** Codex gives the rerun only the rest of the first 30 minutes. The plan gives each wait its own 30 minutes, because a rerun late in the first wait would fail for no reason. There is one rerun only, so the whole wait still has an end.
+- **Taken from Codex:** the limit of one rerun also holds for the readiness check just before the merge.
+
+Changed by the plan review:
+
+- The jobs are rerun with `gh run rerun <run id> --failed` and not with `--job`. The `attempt` number of the run then shows on GitHub that the one rerun is used, also after a resume. A run with one failure that the PR caused gets no rerun, because the fix starts a new run (Codex, Copilot CLI).
+- The rules read how each job ended, because a job with no runner has no log (Codex).
+- The base is read once more just before the merge command (Codex).
+- A time-out or a wrong base just before the merge has the same result as in the first check (Codex).
+
+Rejected:
+
+- Codex: a check that ends in the same moment as the timer still counts as a time-out: the last read shows that all checks passed, so the PR is ready.
+- Copilot CLI: a job that still waits for a runner after 30 minutes is rerun: the issue says that a wait that runs out makes the PR not ready, and GitHub does not rerun a job of a run that has not ended.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
