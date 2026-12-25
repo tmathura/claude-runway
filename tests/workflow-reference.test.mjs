@@ -551,6 +551,11 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/REVIEW-LOOP.md", "\nWhen the fixes of a round changed a file", ['"The analyze passes"', "before the tests and the end conditions", "count as findings of `code-review`"]],
     ["workflow-auto/SKILL.md", "\n| `/speckit-analyze` is not clean after 3 passes", ["an open finding for which nothing was changed", "Not done"]],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n4. **Check the findings**", ['do "The analyze passes" (`REFERENCE.md`) before these commands']],
+    ["workflow-common/BUG-TRIAGE.md", "- **Constitution Check:**", ["`Mode: bug triage` or `Mode: spec flow`"]],
+    ["workflow-common/BUG-TRIAGE.md", "- **Mode: spec flow.**", ["plan the ticket again in the spec flow", "The `bug` label and the branch stay"]],
+    ["workflow-common/BUG-TRIAGE.md", "- **Failing test first.**", ["see it fail for the cause", "only then change the code", "`fix.md` gives the command and the failure"]],
+    ["workflow-common/BUG-TRIAGE.md", "- **A later fix:**", ["Delete `test.md` before the code changes"]],
+    ["workflow-auto/SKILL.md", "\n| The assessment says `Mode: spec flow`", ["Not done, unless the owner decided it already"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
@@ -654,7 +659,7 @@ test("resume picks its step from one table, and a fresh start does not load it",
   assert.deepEqual(rows.map((row) => Number(row.split("|")[1])), rows.map((_, index) => index + 1));
   for (const [row, part] of [
     [1, "after the merge command of its point 3"], [2, "Stop, as Step 8 says"], [3, "Stop and ask"], [4, "committed or not"], [4, "touch the mod and there is no planning folder"], [4, "`plan.md` or `tasks.md` is not"], [5, "No commit has the work"], [5, "Never `/speckit-specify` again"],
-    [6, "`Analyze:`"], [7, "first the stops of \"Results\""], [8, "`## Plan comparison` or no `Plan review:`"], [8, "also the plan review when the planning files are committed"], [9, "not committed"], [10, "a part of the work is missing"],
+    [6, "`Analyze:`"], [7, "`Mode: spec flow`"], [7, "first the stops of \"Results\""], [8, "`## Plan comparison` or no `Plan review:`"], [8, "also the plan review when the planning files are committed"], [9, "not committed"], [10, "a part of the work is missing"],
     [11, "Step 7"], [12, "commit is not on `origin`"], [12, "Commits that are not pushed get no new review"], [13, "Step 9"]
   ]) {
     assert.ok(rows[row - 1].includes(part), `row ${row}: missing: ${part}`);

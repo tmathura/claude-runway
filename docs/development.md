@@ -456,7 +456,8 @@ The `bug` extension gives three skills. Run them in this order:
    ("Folder names", above); move it into the worktree as for a spec folder. For a bug issue that already
    exists, you can run it in the worktree instead, with the text from `gh issue view <n>` and
    `slug=NNN-<slug>` ("Folder names", above).
-2. `/speckit-bug-fix slug=NNN-<slug>` makes the fix and writes `fix.md`.
+2. `/speckit-bug-fix slug=NNN-<slug>` makes the fix and writes `fix.md`. For a logic bug, the test comes first and
+   must fail before the code changes. `fix.md` records that failure.
 3. `/speckit-bug-test slug=NNN-<slug>` runs the checks again and writes `test.md`.
 
 Things to know:
@@ -469,11 +470,14 @@ Things to know:
   staged files in `workflow-commit` covers the folder ("Sensitive text", above).
 - Tickets that use bug triage need no `.specify/specs/` folder and no `.specify/feature.json`.
 - Write the Constitution Check by hand as its own section at the end of `assessment.md`, before the
-  first fix. It is then committed with the notes.
+  first fix. It is then committed with the notes. Its last line is `Mode: bug triage`, or `Mode: spec flow` when
+  the fix changes a contract or needs a choice between approaches. Then the ticket is planned again in the spec
+  flow, and keeps the `bug` label.
 - `assessment.md` does not change after the fix starts. If the fix departs from it, record why under
   "Deviations from Assessment" in `fix.md`, in the same commit.
-- The skills ask before they overwrite a report. Do not run `/speckit-bug-fix` again when `fix.md`
-  exists.
+- Do not run `/speckit-bug-fix` again when `fix.md` exists. For a later fix, delete `test.md` first, then change
+  the code, add a dated entry to `fix.md`, and run `/speckit-bug-test` again. So a `test.md` that exists always
+  describes the present fix.
 - The bug folder gets a `review.html` as a spec folder does, by the same rule, just before each push
   (step 8 of "Ticket workflow", above).
 

@@ -67,7 +67,7 @@ template counts as not there.
 | 4 | The ticket has changes outside its planning folder, committed or not, and one of these holds: they touch the mod and there is no planning folder; or `spec.md` is there, and `plan.md` or `tasks.md` is not | Stop and ask (REFERENCE.md "Planning mode") |
 | 5 | No commit has the work, `spec.md` is there, and `plan.md` or `tasks.md` is not | The next skill of the order in REFERENCE.md "Spec Kit". Never `/speckit-specify` again: it writes over the spec |
 | 6 | A spec with `tasks.md`, and no `Analyze:` line in the issue | "The analyze passes" (REFERENCE.md) |
-| 7 | `assessment.md` has no Constitution Check | `BUG-TRIAGE.md`: first the stops of "Results" for its verdict, then write the check |
+| 7 | `assessment.md` has no `Mode:` line, or says `Mode: spec flow` | `BUG-TRIAGE.md`: first the stops of "Results" for its verdict, then "Constitution Check" or "Mode: spec flow" |
 | 8 | No commit has the work, and the issue has no `## Plan comparison` or no `Plan review:` line in it | The part of the planning that is missing (the start of Step 4), also the plan review when the planning files are committed. Keep the planning files that are there |
 | 9 | Changes of the ticket are not committed | When the loop of Step 7 has ended and the PR is open and no draft: "Resume" in `REVIEW-LOOP.md`, its part for the PR review loop. Otherwise Step 4: compare them with the plan, finish them, then Step 5 |
 | 10 | No commit has the work, or the loop of Step 7 has not ended and a part of the work is missing: an open task in `tasks.md`, no `fix.md`, no `test.md`, or another part of the plan | Step 4, or Step 5 when only `test.md` is missing |
