@@ -59,7 +59,7 @@ enter a worktree. Read the state of the issue and the list of the PRs:
 
 ```bash
 gh issue view <n> -R tmathura/claude-runway --json state --jq .state
-gh pr list --state all --base main --limit 1000 --json number,state,url,mergedAt,mergeCommit,headRefName,headRefOid,isCrossRepository
+gh pr list -R tmathura/claude-runway --state all --base main --limit 1000 --json number,state,url,mergedAt,mergeCommit,headRefName,headRefOid,isCrossRepository
 ```
 
 The PRs of the ticket are the ones whose `headRefName` starts with `feature/<n>-` or `bugfix/<n>-`. Leave out
@@ -74,17 +74,16 @@ when the list has 1000 PRs and can be cut off, stop and report. Then take the ca
 | open | none is merged | Go on below |
 | open | one is merged | The ticket can be a reopened one: ask (below), and name an open PR in the question |
 
-Ask: **Finish the merged PR (Recommended)** / **New work on this ticket** / **Stop**. When an open PR of the
-ticket, or a branch of it with another name than the merged one, shows that new work has started,
-recommend **New work on this ticket** instead.
+Ask: **Go on with the open PR (Recommended)**, only when the ticket has one / **Finish the merged PR**
+(Recommended when no PR is open) / **Stop**.
 
+- **Go on with the open PR:** go on below, on the branch of that PR. The report names the merged PR, because its
+  steps after the merge were not checked.
 - **Finish the merged PR:** close the issue as point 3 of "To merge" in Step 9 does, then do "A merged ticket".
-  An open PR stays as it is, and the report names it.
-- **New work on this ticket:** leave the issue open. When no new work has started, do "A merged ticket" first.
-  Then go on below, with the open PR and its branch, or else on a branch with another slug than the merged one.
-  Each later search for the branch leaves out the branch of a merged PR. The plan of the merged PR does not
-  count for the new work: when no new work has started, take `## Plan comparison` and the `Bug notes:` or `Spec:`
-  line out of the issue, and plan it as a ticket with no plan, with a planning folder of another slug.
+  An open PR and any other branch of the ticket stay as they are, and the report names them.
+
+New work with no open PR gets a new ticket, because a ticket has one change, one plan and one history entry. Say
+so in the question.
 
 ### Start or resume
 

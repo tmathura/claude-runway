@@ -59,9 +59,9 @@ Step 9 for this PR. A run that ended early can have done some of them, so:
   can have pushed to it since.
 - **An export that merged already** (`export/<n>-history` is `MERGED` in the list): remove its worktree and its
   local branch when they are still there and pass the same two checks. Pieces that do not pass belong to a later
-  export: leave them, report them, and go on. Also wait for the CI run on `main` for its merge commit and report
-  its result, because the run can have ended before that check. Start no rerun: the earlier session can have
-  used it.
+  export: leave them, report them, and go on. Also check the CI run on `main` for its merge commit ("Step 4, the
+  CI run" in `RELEASE-RECORD.md`) and report its result, because the run can have ended before that check. Leave
+  out the rerun of that step: the earlier session can have used it.
 - **An export that did not merge** (an open PR, or only a branch or a worktree): point 8 leaves it alone, as the
   pieces of another run. Report the PR, the branch and the worktree. When no other session works on them, the
   owner closes the PR and deletes them, and a new run then makes the export. The next export of any ticket
