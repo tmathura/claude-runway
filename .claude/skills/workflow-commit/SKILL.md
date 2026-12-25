@@ -16,7 +16,8 @@ A case not covered here: stop and ask.
 `$ARGUMENTS`: an optional one-line description. It can be followed by `--` and a commit body.
 
 `--allow-empty` as the first word, before the description, marks a review round commit with no
-change (`REVIEW-LOOP.md` "Code review round"). Then `git status --porcelain` must print nothing: if
+change (`REVIEW-LOOP.md` "Code review round"), or the commit that starts a missing CodeQL scan ("A missing
+CodeQL scan" in `REFERENCE.md`). Then `git status --porcelain` must print nothing: if
 any file is staged, changed or new, stop and report it. Skip step 3, and commit with
 `--allow-empty` in step 6.
 
