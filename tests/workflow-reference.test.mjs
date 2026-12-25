@@ -484,6 +484,7 @@ test("a release is created only after its tag is on the merge commit", () => {
     assert.doesNotMatch(text, /push[^`]* (?:--force|-f)\b/, name);
   }
   assert.ok(publishing.includes("When the push fails, do not push again and do not publish. The release waits for the owner."));
+  assert.ok(publishing.includes("follows the same points just before the command, with the push only when there is no tag"), "by hand");
   assert.ok(publishing.includes("a tag push that fails, a tag check that does not allow publishing"), "Waits");
   assert.ok(flat(read(path.join(SKILLS, "workflow-auto/SKILL.md"))).includes('the release list, the tag check, the tag push, or "After publishing"'), "workflow-auto");
 });

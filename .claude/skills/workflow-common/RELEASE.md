@@ -176,8 +176,9 @@ between the run and the publish, and a tag that exists already wins over `--targ
 - A tag that is not on the merge commit: do not publish, never move the tag. The release waits
   for the owner.
 
-An owner who publishes by hand also does the tag check and the push just before the command. When one of them
-fails, or the check finds a tag on another commit, the owner does not publish.
+An owner who publishes by hand follows the same points just before the command, with the push only when there
+is no tag. When the check or the push fails, or the check finds a tag on another commit, the owner does not
+publish.
 
 `--verify-tag` stops the command when the tag is gone. It does not check the commit of the tag: the tag check
 does.
