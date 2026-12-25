@@ -9,6 +9,7 @@ import {
   FIELDS_MARK,
   NOT_RECORDED,
   OWN_KEYS,
+  PATTERNS,
   REPO,
   build,
   check,
@@ -2653,9 +2654,9 @@ test("a value that looks random is found after more key names", () => {
     ["db", `${["Pass", "word"].join("")}=${VALUE}`],
     ['"db', `${["Pass", "word"].join("")}": "${VALUE}"`, "}"],
     // The kinds of random values: with a mark in it, letters of one case, a prefix, a UUID.
-    ["", `${TOK}=Abcdef1!ghijkl`],
-    ["", `${TOK}: ab12cd34ef56`],
-    ["", `${TOK}: AB12CD34EF56==`],
+    ["", `${TOK}=Qbzdef1!ghwjkl`],
+    ["", `${TOK}: qb12xd34ef56`],
+    ["", `${TOK}: QB12XD34EF56==`],
     ["", `${TOK}: glpat-${VALUE}`],
     ["", `${TOK}: ${["9f8c7b6a", "5e4d", "4321", "8765", "123456abcdef"].join("-")}`]
   ]);
@@ -2803,6 +2804,57 @@ test("names in code, templates and prose after a wide key name are no find", () 
   }
 });
 
+test("a random value with a space, a hyphen or a line break before or in it is found", () => {
+  assertReplaced(KEY_KIND, [
+    ["db", `${["Tok", "en"].join("")}=" ${VALUE}"`],
+    ["", `${TOK}: ${["Ab1x9Qz7", "Kp3Lm5Xy"].join("-")}`],
+    ["", `${AUTH}: ${BASIC}${base64("u:p")}`]
+  ]);
+  assertReplaced("bearer token", [
+    ["| ", `${AUTH} | ${BEARER}${["Xk9mQ2p", "L7wR4tZ8v_aB3dE"].join("-")}`, " |"],
+    ...["\n", "\r\n"].map((end) => [`<tr>${end}  <td>`, `${AUTH}</td>${end}  <td>${BEARER}${VALUE}`, `</td>${end}</tr>`])
+  ]);
+});
+
+test("paths, names, samples and dates after a wide key name are no find", () => {
+  for (const text of [
+    `${["private", "key"].join("_")}: certs/Dev1/Key.pem`,
+    `${TOK}=src/Api/V2/User`,
+    `${TOK}: ~/Projects/App2`,
+    `${TOK}: tests/History#L123`,
+    `${TOK}: @acme/OAuth2Client`,
+    `"${TOK}": "https://example.com/Path/To2"`,
+    // The public id of a .NET library.
+    `${["PublicKey", "Token"].join("")}=${["b03f5f7f", "11d50a3a"].join("")}`,
+    `${["publicKey", "Token"].join("")}="${["31bf3856", "ad364e35"].join("")}"`,
+    `${TOK} = utf8ToB64Str;`,
+    `${TOK}: x509CertV3Ext2`,
+    `${TOK}: ${["abc123", "def456", "ghi789"].join("")}`,
+    `${TOK}=${["a1b2c3", "d4e5f6"].join("")}`,
+    `${TOK}: ${["00000000", "0000", "0000", "0000", "000000000000"].join("-")}`,
+    `${TOK}: ${["12345678", "1234", "1234", "1234", "123456789012"].join("-")}`,
+    `${TOK}: Bugfix-122-Find-Missed-Forms`,
+    `${TOK}: history-2026-11-15-Notes`,
+    `${TOK}: Win10-X64-Vs17-R2-Build9`,
+    `${TOK}: Release1-X64-Vs17-R2-Build9`
+  ]) {
+    assert.deepEqual(findSensitive(text), [], text);
+  }
+});
+
+test("a marker of the script makes no find of the text after it", () => {
+  const hash = "4e7b4a0c1d".repeat(4);
+  for (const { kind } of PATTERNS) {
+    const text = `[removed: ${kind}]: ${hash}`;
+    assert.deepEqual(findSensitive(text), [], text);
+  }
+  for (const home of [["", "home", "janedoe"].join("/"), ["C:", "Users", "janedoe"].join("\\")]) {
+    const cleaned = redacted(`${TOK}="${home} ${VALUE}"`);
+    assert.ok(cleaned.includes("[removed: "), cleaned);
+    assert.deepEqual(findSensitive(cleaned), [], cleaned);
+  }
+});
+
 const WSL_HOMES = [
   ["", "mnt", "c", "Users", "janedoe"].join("/"),
   ...["\\", "\\\\"].flatMap((slash) =>
@@ -2845,6 +2897,9 @@ test("a long line is checked in little time", () => {
   lines.push(...[TOK, `${TOK}={`, `${TOK}="${VALUE} `, `${AUTH}<`, `${AUTH}|`, `${header}<a>`, header + BASIC].map(long));
   lines.push(...[`${TOK}=${VALUE} `, `${TOK}="${VALUE}" `, `${TOK}=${VALUE}:`, `${header}${BEARER}${VALUE} `].map(long)); // finds
   lines.push(...[`${TOK}=pageState2Fallback:`, `${TOK}="page state ${TOK}:' `, `${header}${BASIC}dXNlcg== `].map(long)); // failed values
+  lines.push(...[`[removed: GitHub ${TOK}]: `, `${TOK}: 1234-`, `${TOK}=" `].map(long));
+  // Shorter, because the email pattern is slow on these.
+  lines.push(...["a-", "A1-"].map((part) => `${TOK}=${long(part).slice(0, 10_000)}`));
   lines.push(...["/mnt/c/", "/mnt", "\\\\wsl$\\", "\\\\wsl$\\a\\"].map(long));
   lines.push(`${PWD}\${A_B_CD} `.repeat(110_000), `${PASS}=`.repeat(7_222), `${SECRET}:`.repeat(29_000), PWD.repeat(37_000));
   const dir = makeTempDir();
@@ -2855,6 +2910,13 @@ test("a long line is checked in little time", () => {
   // A scan that is stopped at the time limit has no exit code.
   const { status, stdout, stderr } = run(process.execPath, [SCRIPT, "scan", "--terms", terms, file], { cwd: dir, timeout: 5000 });
   assert.deepEqual([status, stderr, stdout.trim().split("\n").at(-1)], [1, "", `${file}:${lines.length}: connection string`]);
+});
+
+test("many header names with tags on their own lines are checked in little time", () => {
+  const text = `${AUTH}: <a>\n`.repeat(2_500) + `${AUTH}: ${"<a>\n".repeat(12_500)}`;
+  const start = performance.now();
+  assert.deepEqual(findSensitive(text), []);
+  assert.ok(performance.now() - start < 5000);
 });
 
 // Bytes that are no UTF-8 and no UTF-16 with its mark.

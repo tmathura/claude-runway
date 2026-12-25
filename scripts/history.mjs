@@ -53,29 +53,49 @@ const COOKIE_ATTRIBUTE = /^(?:Expires|Max-Age|Domain|Path|SameSite|Priority)$/i;
 // What ends a value that is longer than the limit in its pattern.
 const LONG_END = /[;\s"'`<>]|\[removed:/g;
 
-const UUID = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/i;
+// It needs a letter and a digit, because a UUID of digits only is a sample or an empty id.
+const UUID = /(?=[\d-]{0,35}[a-f])(?=[a-f-]{0,35}\d)[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/i;
+const ALPHABET = "abcdefghijklmnopqrstuvwxyz".repeat(10);
+const DIGITS = "0123456789".repeat(10);
+// A made-up sample has its letters and its digits in order (`abc123def456`).
+const isSample = (part) =>
+  ALPHABET.includes(part.toLowerCase().replace(/[^a-z]/g, "")) && DIGITS.includes(part.replace(/\D/g, ""));
+const isLongMix = (part) => part.length >= 12 && /[a-z]/i.test(part) && /\d/.test(part) && !isSample(part);
+// How often the kind of character changes, from 0 (never) to 1 (at each character).
+const changeRate = (part) => (part.match(/[a-z]+|[A-Z]+|\d+|[^A-Za-z\d]+/g).length - 1) / (part.length - 1);
+const isOneCaseRandom = (part) =>
+  isLongMix(part) && /^(?:[a-z\d]+|[A-Z\d]+)$/.test(part) && part.match(/\d+/g).length > 2;
+const isMixedCaseRandom = (part) => {
+  if (!isLongMix(part) || !/[a-z]/.test(part) || !/[A-Z]/.test(part)) {
+    return false;
+  }
+  // A mark at the end can be the end of a sentence.
+  const marked = /[!^]/.test(part.replace(/\W+$/, ""));
+  return marked || changeRate(part) >= 0.45;
+};
 // More names are read than in the first key patterns, and code uses them a lot. A name in code can have
 // a small letter, a capital and a digit too (`pageState2Fallback`), but it changes less often from one kind of
 // character to the next than a random value does. The parts are looked at one by one, because a
-// branch name or a date with words has many short ones.
-const looksRandom = (text) =>
+// path, a branch name or a date with words has many short ones.
+// `maybeName` is for a short word with no quotes: there a name in code changes as often (`utf8ToB64Str`).
+const looksRandom = (text, maybeName = false) =>
   UUID.test(text) ||
-  text.split(/[-_]/).some((part) => {
-    if (part.length < 12) {
-      return false;
+  text.split(/[^\w!^-]+/).some((piece) => {
+    const parts = piece.split(/[-_]/);
+    if (parts.some(isOneCaseRandom)) {
+      return true;
     }
-    if (/^(?:[a-z\d]+|[A-Z\d]+)$/.test(part)) {
-      return part.match(/\d+/g)?.length > 2;
-    }
-    const changes = part.match(/[a-z]+|[A-Z]+|\d+|[^A-Za-z\d]+/g).length - 1;
-    // A mark at the end can be the end of a sentence.
-    const marked = /[^\w+/=-]/.test(part.replace(/\W+$/, ""));
-    return /[a-z]/.test(part) && /[A-Z]/.test(part) && /\d/.test(part) && (marked || changes / (part.length - 1) >= 0.45);
+    // A random value can have a `-` or `_` in it. A version (`Win10-X64-Vs17`) has no long part that changes often.
+    const joined = parts.some((part) => part.length >= 7 && changeRate(part) >= 0.45) ? [parts.join("")] : [];
+    return !maybeName && [...parts, ...joined].some(isMixedCaseRandom);
   });
 
 // What stands between the name of an authorization header and its scheme, also in a table, in HTML
-// and in code. The limits keep a long line fast.
-const HEADER = /(?<![A-Za-z0-9])authorization(?:[ \t"'`*\\[\]]|<[^<>\n]{0,100}>){0,40}(?:[|:=,>]|<[^<>\n]{0,100}>)(?:[ \t"'`*\\[\]|:=,>]|<[^<>\n]{0,100}>){0,40}/.source;
+// and in code. The limits keep a long line fast. In HTML each cell can be on its own line.
+const TAG = /<[^<>\n]{0,100}>(?:\r?\n)?/.source;
+const MARK = /[ \t"'`*\\[\]]/.source;
+const SEPARATOR = `[|:=,>]|${TAG}`;
+const HEADER = `(?<![A-Za-z0-9])authorization(?:${MARK}|${TAG}){0,40}(?:${SEPARATOR})(?:${MARK}|${SEPARATOR}){0,40}`;
 
 // A secret stops an export, because it is already public. A private detail is only replaced.
 // `trim` cuts a match to the part that is the find. `last` is what such a long value can have
@@ -147,28 +167,32 @@ export const PATTERNS = [
   },
   // The name can be the end of another one (`dbPassword`, `my-token`). A text in quotes is read whole, so a
   // space or a dot in it hides nothing. Any other value is no call, and it ends before a next field.
+  // A name inside a marker of this script is no key, and a PublicKeyToken is the public id of a .NET library.
   // An escaped quote opens no such text: in JSON inside JSON that text would hold the next fields too.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?:password|passwd|secret|token|(?:api|private|access|secret)[_-]?key)["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t*_\\]{0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|["'`]?[$({]{0,3}[ \t]?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]*)/gi,
+    re: /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})["'`*_>)\]}\\]{0,4}[ \t]*(?:[=:]|(?<=>))[ \t*_\\]{0,6}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})'|(["'`]?)[$({]{0,3}[ \t]?([\w+/!@#%^~-]{12,}={0,2})(?![\w+/!@#%^~-]|=*\()[^\s"'`<>,;|(){}[\]]*)/gi,
     ok: (match) => {
-      const text = match[1] ?? match[2] ?? match[3];
+      const [, inDouble, inSingle, openQuote, unquoted] = match;
+      const text = (inDouble ?? inSingle ?? unquoted).trimStart();
       // After a string that ends at the name, only the run directly after the quote counts, as in `allowed`.
-      const read = AFTER_STRING.test(text) ? text.match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text;
-      return read.split(/[^\w+/!@#%^~-]+/).some(looksRandom);
+      // A marker at the start can stand for text that began like that.
+      const code = AFTER_STRING.test(text) || text.split(OWN_MARKER)[0] === "";
+      const read = code ? text.match(/^[^\s"'`<>${}[\]()|,;]*/)[0] : text;
+      return looksRandom(read, openQuote === "" && /^\w{1,15}$/.test(text));
     }
   },
   {
     kind: "bearer token",
     group: "secret",
     re: new RegExp(`${HEADER}(?:bearer|token)[ \\t]+["'\`]?([A-Za-z0-9._~+/-]{16,}=*)`, "gi"),
-    ok: (match) => match[1].split(/[.~=]/).some(looksRandom)
+    ok: (match) => looksRandom(match[1])
   },
   {
     kind: "password or key value",
     group: "secret",
-    re: new RegExp(`${HEADER}basic[ \\t]+["'\`]?([A-Za-z0-9+/]{8,}={0,2})(?![A-Za-z0-9+/=])`, "gi"),
+    re: new RegExp(`${HEADER}basic[ \\t]+["'\`]?([A-Za-z0-9+/]{4,}={0,2})(?![A-Za-z0-9+/=])`, "gi"),
     // Prose and words in code can read as base64, but not as base64 of a name, a colon and a password.
     ok: (match) => {
       const text = Buffer.from(match[1], "base64").toString();
