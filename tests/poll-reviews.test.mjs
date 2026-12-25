@@ -68,6 +68,8 @@ const rabbitStatus = (description) => ({ creator: { login: "coderabbitai[bot]" }
 const RABBIT_DONE = [rabbitStatus("Review completed")];
 // The fields of CodeRabbit's check run that the poll reads, with the text of a real clean review.
 const CLEAN = "Result: Success - Review completed";
+// The text for a push that changed no file.
+const CARRIED = "Result: Success - Prior review carried forward";
 const rabbitRun = (overrides = {}) => ({
   app: { slug: "coderabbitai" },
   name: "CodeRabbit",
@@ -458,7 +460,30 @@ test("a clean CodeRabbit review with only a check run ends the wait", async () =
       "| Time taken | | 3m 4s 195ms |"
     ].join("\n")
   };
-  for (const runOfHead of [rabbitRun(), rabbitRun({ output: skippedFiles }), rabbitRun({ output: noTitle }), rabbitRun({ output: full })]) {
+  // The same for a push that changed no file.
+  const carried = {
+    title: "Finished",
+    summary: [
+      CARRIED,
+      "Run ID: `036814a5-4d9e-44b6-a1b0-a1d5724d578d`",
+      "",
+      "| Step | Status | Time |",
+      "| --- | --- | --- |",
+      "| Prepare review scope | Completed | 20s 804ms |",
+      "| Prepare repository workspace | Skipped | 0s |",
+      "| Run analysis checks | Skipped | 0s |",
+      "| Generate review feedback | Skipped | 0s |",
+      "| Publish review results | Skipped | 0s |",
+      "| Time taken | | 20s 804ms |"
+    ].join("\n")
+  };
+  for (const runOfHead of [
+    rabbitRun(),
+    rabbitRun({ output: skippedFiles }),
+    rabbitRun({ output: noTitle }),
+    rabbitRun({ output: full }),
+    rabbitRun({ output: carried })
+  ]) {
     const alone = await run({ "check-runs": [runOfHead] }, { skipCopilot: true });
     assert.equal(alone.code, 0, alone.message);
     assert.ok(alone.calls.includes(`repos/tmathura/claude-runway/commits/${SHA}/check-runs`), alone.calls.join(" "));
@@ -478,6 +503,9 @@ for (const [name, runOfHead] of [
   ["a rate-limit-exceeded summary", rabbitRun({ output: { title: "Finished", summary: `${CLEAN}. Rate limit exceeded` } })],
   ["a limit-reached summary", rabbitRun({ output: { title: "Finished", summary: `${CLEAN}. Review limit reached` } })],
   ["a limit-reached title", rabbitRun({ output: { title: "Review limit reached", summary: CLEAN } })],
+  ["a carried-forward summary and a paused title", rabbitRun({ output: { title: "Review paused", summary: CARRIED } })],
+  ["a carried-forward and rate-limited summary", rabbitRun({ output: { title: "Finished", summary: `${CARRIED}. Review rate limited` } })],
+  ["a carried-forward summary and a failure", rabbitRun({ conclusion: "failure", output: { title: "Finished", summary: CARRIED } })],
   // Only the summary start of a real clean review counts.
   ["a skipped review", rabbitRun({ output: { title: "Review skipped", summary: "Result: Success - Draft pull request" } })],
   ["the clean words only in the title", rabbitRun({ output: { title: CLEAN, summary: "" } })],

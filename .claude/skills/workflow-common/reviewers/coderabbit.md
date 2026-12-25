@@ -62,8 +62,10 @@ summary comment.
 ## Nothing left
 
 A clean review can be only a success status, or a successful `CodeRabbit` check run whose summary starts
-"Result: Success - Review completed", with no review object. A status, or a run's title or summary, that
-says "paused", "rate limit" or "limit reached" is not a review of the head.
+"Result: Success - Review completed", with no review object. After a push that changes no file, the summary
+starts "Result: Success - Prior review carried forward". That counts as a review of the head too, and an open
+finding of the earlier review stays open. A status, or a run's title or summary, that says "paused",
+"rate limit" or "limit reached" is not a review of the head.
 
 ## Outside this file
 
