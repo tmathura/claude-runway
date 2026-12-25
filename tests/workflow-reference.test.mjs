@@ -386,6 +386,10 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/PR-REVIEW-LOOP.md", "\n6. ", ["and the list of the files that the round changed, new ones too"]],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n7. ", ["go back to step 4 with it. It counts as a change there, so steps 5 to 7 run."]],
     ["workflow-auto/SKILL.md", "\n| Untracked files that this ticket did not create", ["At a push and its page commit: go on", "Otherwise: Not done"]],
+    ["workflow-common/REFERENCE.md", "`<folder>` is the ticket's own planning folder", [
+      "every change of the folder's Markdown must be in a commit already",
+      "When one is not, do not commit it here: Step 8, or step 7 of the PR review loop, says where it goes."
+    ]],
     ["workflow-manual/resume.md", "\n3. ", [
       "With no open PR and a merged one, stop and report it.",
       "A closed PR counts as no PR"
