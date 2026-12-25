@@ -99,6 +99,13 @@ To merge:
 3. Whatever exit code point 2 gave, check that `gh pr view <n> --json state,mergeable,mergeStateStatus`
    shows `MERGED`. If it is `BEHIND` or `CONFLICTING`, bring the branch up to date and ask again.
    Otherwise, if it is not `MERGED`, stop and report.
+
+   For the ticket's own PR, not for an export PR, then check that the merge closed the issue:
+   `gh issue view <n> --json state --jq .state`. When it is still `OPEN`, close it with a comment that names the
+   PR: check the text ("Each outgoing text" in `SENSITIVE-TEXT.md`), post it with
+   `gh issue comment <n> --body-file "<file>"`, run `gh issue close <n>`, and read the state again, whatever
+   the command gave. When it is still not `CLOSED`, try the close once more. After a second failure, go on with
+   the next points and report the open issue in point 9, because the merge is done.
 4. `ExitWorktree` with `action: "keep"`.
 5. Run the "Cleanup" commands in `workflow-branch`, only after the check in point 3.
 6. Run `git -C "$MAIN" pull --ff-only origin main`.

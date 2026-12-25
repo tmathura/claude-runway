@@ -83,7 +83,9 @@ How work moves from an idea to `main`. The rules behind these steps are in the
     critical level, every review thread is resolved, and its branch has the latest `main`. CodeQL
     runs through GitHub's default setup, with no workflow file. When `main` has moved on,
     merge `origin/main` into the branch, test, review, push, and wait for the reviews and CI again.
-11. Remove the worktree and the branch, and pull `main`. CI
+11. Check that the merge closed the issue, and close it with a comment that names the PR when it did not.
+    Remove the worktree and the branch, and pull `main`. When a run ends after the merge,
+    `/workflow-manual <n>` finishes the steps that are left. CI
     (`.github/workflows/pull-request-ci.yml`) also runs on each push to `main`, so the merge commit
     gets its own run. If the PR raised the mod version, do the release run and, only if it and
     that CI run pass, publish the release ("Release", below).

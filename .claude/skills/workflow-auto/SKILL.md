@@ -42,6 +42,10 @@ reason. A skipped `question` issue also goes under "Not done", with its hold rea
 for. A one-ticket run on an issue that is skipped, closed or missing does nothing and reports why; the owner
 can run `/workflow-manual` on it. Check these rules again just before each ticket starts.
 
+A closed issue is never taken, also when its PR merged and the run ended before the cleanup or the export. The
+owner finishes such a ticket with `/workflow-manual <n>`. A release that never ran is still found, by the check
+of the mod version at the start ("The report", below).
+
 Before the queue, and again before each ticket, look for the hold file ("The hold file" in
 `SENSITIVE-TEXT.md`). When it exists, tell the owner, list every ticket that is left under "Not done", waiting
 for the hold, and stop the run before any branch is made.
@@ -180,6 +184,7 @@ as before, and the same stop holds it again.
 | Bug triage asks to overwrite `test.md` after a later fix, or in a run that the after-compaction hook asks for (`.claude/settings.json`) | Yes |
 | The poll of an online reviewer times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. A poll exit code that belongs to one reviewer is not a timeout. Exit 2 is not one either: after a `gh` failure run the poll once more, and when it ends with exit 2 again, the ticket is Not done (an export: a failed export). A reviewer that this marks not available for the head never counts toward the 3 timeouts and never stops the run. |
 | A local reviewer becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done |
+| The issue is open and a PR of it has merged ("The state of the ticket" in `workflow-manual`) | Not done, because only the owner knows whether the ticket was reopened. A `decision:` comment gives the answer. |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
 | Any other choice | The (Recommended) option, logged under "To verify" |
 

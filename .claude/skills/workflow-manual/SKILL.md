@@ -52,6 +52,38 @@ band reading (5) is still asked. Step 9's readiness checks and `--match-head-com
 First look for the hold file ("The hold file" in `SENSITIVE-TEXT.md`). When it exists, tell the owner and stop,
 before any plan or branch. An export that is open after a summary is still handled (`EXPORT-RECOVERY.md`).
 
+### The state of the ticket
+
+For a ticket id, do this next: before the issue is edited or assigned, and before you look for a branch or
+enter a worktree. Read the state of the issue and the list of the PRs:
+
+```bash
+gh issue view <n> -R tmathura/claude-runway --json state --jq .state
+gh pr list --state all --base main --limit 1000 --json number,state,url,mergedAt,mergeCommit,headRefName,headRefOid,isCrossRepository
+```
+
+The PRs of the ticket are the ones whose `headRefName` starts with `feature/<n>-` or `bugfix/<n>-`. Leave out
+each PR from a fork (`isCrossRepository` true). The export PR (`export/<n>-history`) is not one of them, but
+"A merged ticket" needs it from this list. A read that fails is tried once more. After a second failure, or
+when the list has 1000 PRs and can be cut off, stop and report. Then take the case that fits:
+
+| Issue | PRs of the ticket | What to do |
+| --- | --- | --- |
+| closed | one is merged | "A merged ticket" in `resume.md`, with the newest merged PR |
+| closed | none is merged | Stop and report, and name an open PR. Change nothing: no edit, no assignment, no branch |
+| open | none is merged | Go on below |
+| open | one is merged | The ticket can be a reopened one: ask (below), and name an open PR in the question |
+
+Ask: **Finish the merged PR (Recommended)** / **New work on this ticket** / **Stop**.
+
+- **Finish the merged PR:** close the issue as point 3 of "To merge" in Step 9 does, then do "A merged ticket".
+  An open PR stays as it is, and the report names it.
+- **New work on this ticket:** do "A merged ticket" and leave the issue open. Then go on below, with the open PR
+  and its branch, or else on a branch with another slug than the merged one. Each later search for the branch
+  leaves out the branch of a merged PR.
+
+### Start or resume
+
 - **A ticket id with a branch:** resume it (`resume.md`).
 - **A ticket id with no branch:** read the issue with `gh issue view <n>`, assign it with
   `gh issue edit <n> -R tmathura/claude-runway --add-assignee @me`. Classify it with

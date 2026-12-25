@@ -26,7 +26,8 @@ planning folder.
    older than these rules. Then use every workflow file and script of `$MAIN`
    (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each later step of the run, also where
    a file names another one, and `node "$MAIN/scripts/history.mjs" scan` for each scan. Go on with an open PR.
-   With no open PR and a merged one, stop and report it. A closed PR counts as no PR: name it in the report.
+   With no open PR and a merged one, the PR merged after the check in "Input": do "The state of the ticket"
+   there again, which asks when the issue is open. A closed PR counts as no PR: name it in the report.
    Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
    change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When
    `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec review page"
@@ -43,3 +44,24 @@ planning folder.
 5. Say in one line where you resume, for example "Resuming #12 at Step 7: 2 commits, no PR yet."
    Then go on from that step. If the work touches the mod and has no planning notes, stop and ask
    (REFERENCE.md "Planning mode").
+
+## A merged ticket
+
+"The state of the ticket" in `SKILL.md` sends you here, with the merged PR and its merge commit. Read
+`pr-and-merge.md` of the main checkout first. Make no branch for the ticket. Do points 4 to 9 of "To merge" in
+Step 9 for this PR. A run that ended early can have done some of them, so:
+
+- **Point 4:** only when the session is in a worktree.
+- **Point 5:** only the worktree and the local branch with the `headRefName` of the PR, when they are there.
+  When the worktree has a change, or `git -C "$MAIN" merge-base --is-ancestor "<branch>" <headRefOid>` does not
+  end with exit 0 (after a `git fetch origin refs/pull/<pr>/head`), stop and ask: that work never merged.
+  A branch that is still on the remote is reported and not deleted: GitHub deletes it at the merge, so somebody
+  can have pushed to it since.
+- **An export that merged already** (`export/<n>-history` is `MERGED` in the list): remove its worktree and its
+  local branch when they are still there, with the same two checks. Check the CI run on `main` for its merge
+  commit too ("Step 4, the CI run" in `RELEASE-RECORD.md`), because the run can have ended before that check.
+- **Point 7:** the PR raised the mod version when `package.json` has another version at the merge commit than at
+  its first parent (`git show <merge commit>^:package.json`). "Record" and "Setup step 1" in
+  `RELEASE-RECORD.md` say whether a run is still due, so that it never runs twice.
+- **Point 8:** as it is written. A new session has no export record, so the export starts at step 1, also
+  when an export merged already: step 4 of `EXPORT.md` finds "no export needed" when nothing changed since.

@@ -455,11 +455,30 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-auto/SKILL.md", "\n| The export PR fails", ["except after a push that push protection refused"]],
     ["workflow-auto/SKILL.md", "\n3. Comment `workflow-auto: waits for the owner`", ["Check the text before you post it", OUTGOING]],
     ["workflow-auto/SKILL.md", "**New tickets.**", ["after the check of the text", OUTGOING]],
+    ["workflow-manual/SKILL.md", "### The state of the ticket", [
+      "before the issue is edited or assigned, and before you look for a branch or enter a worktree",
+      "starts with `feature/<n>-` or `bugfix/<n>-`",
+      "Leave out each PR from a fork (`isCrossRepository` true).",
+      "After a second failure, or when the list has 1000 PRs and can be cut off, stop and report."
+    ]],
+    ["workflow-manual/SKILL.md", "\n| closed | one is merged", ['"A merged ticket" in `resume.md`']],
+    ["workflow-manual/SKILL.md", "\n| closed | none is merged", ["Stop and report", "Change nothing: no edit, no assignment, no branch"]],
+    ["workflow-manual/SKILL.md", "\n| open | none is merged", ["Go on below"]],
+    ["workflow-manual/SKILL.md", "\n| open | one is merged", ["ask (below)"]],
+    ["workflow-manual/SKILL.md", "- **New work on this ticket:**", ["leaves out the branch of a merged PR"]],
+    ["workflow-manual/resume.md", "## A merged ticket", ["Make no branch for the ticket. Do points 4 to 9"]],
+    ["workflow-manual/resume.md", "- **Point 5:**", ["stop and ask: that work never merged", "reported and not deleted"]],
+    ["workflow-manual/resume.md", "- **Point 8:**", ["the export starts at step 1, also when an export merged already"]],
+    ["workflow-manual/pr-and-merge.md", "\n3. Whatever exit code point 2 gave", [
+      "For the ticket's own PR, not for an export PR, then check that the merge closed the issue",
+      "close it with a comment that names the PR", OUTGOING, "read the state again, whatever the command gave"
+    ]],
+    ["workflow-auto/SKILL.md", "\n| The issue is open and a PR of it has merged", ["Not done, because only the owner knows"]],
     ["workflow-manual/resume.md", "# workflow: manual, resume", ["A worktree that is older than the rules of point 3 (below) uses the file of `$MAIN` instead"]],
     ["workflow-manual/resume.md", "\n3. ", [
       "or its `SENSITIVE-TEXT.md` has no \"Each outgoing text\"",
       "use every workflow file and script of `$MAIN` (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each later step of the run",
-      "With no open PR and a merged one, stop and report it.",
+      "With no open PR and a merged one, the PR merged after the check in \"Input\": do \"The state of the ticket\" there again",
       "A closed PR counts as no PR"
     ]]
   ]) {
@@ -468,6 +487,15 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     for (const part of parts) {
       assert.ok(passage.includes(part), `${file}, ${start.trim()}: missing: ${part}`);
     }
+  }
+});
+
+test("workflow-manual reads the state of the ticket before it changes the issue or looks for a branch", () => {
+  const input = flat(read(path.join(MANUAL, "SKILL.md")).split("\n## Input\n")[1].split("\n## ")[0]);
+  const check = input.indexOf("### The state of the ticket");
+  assert.ok(check >= 0);
+  for (const later of ["--add-assignee @me", 'check the issue against "Tickets"', "- **A ticket id with a branch:**"]) {
+    assert.ok(input.indexOf(later) > check, later);
   }
 });
 
