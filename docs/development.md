@@ -257,9 +257,15 @@ Things to know:
 
 - `export` reads all issues, PRs and releases each time. A file whose content did not change
   stays the same, so git shows only real changes.
-- An export PR is left out of the export: a PR on the branch `export/<n>-history`, with the
-  title `[#<n>] Export the history of #<n>`, that changes only `docs/history/` and
-  `docs/decisions/README.md`.
+- An export PR gets no raw copy: a PR on the branch `export/<n>-history` of this repo into `main`,
+  with the title `[#<n>] Export the history of #<n>`, that changes only `docs/history/` and
+  `docs/decisions/README.md`. Its text is still checked for sensitive text. A PR from a fork is
+  never an export PR.
+- A draft release gets no raw copy, because only people with push access see it. Its text is
+  checked: a secret in it is reported and does not stop the export. A published release that
+  becomes a draft again keeps its copy, as an item that GitHub no longer has.
+- Each call of `gh` or `git` has a limit of 10 minutes. A call that is stopped ends the export with
+  exit 2; run it again.
 - An item that GitHub no longer has keeps its raw copy, with the line `gone: true` in its top
   block. It no longer counts as open, as a release or as a release run. The export checks a
   kept copy for sensitive text each time, because the patterns and the private word list can
