@@ -202,9 +202,10 @@ report" in `RECOVERY.md` says.
 ## Spec Kit
 
 - Use Spec Kit only if `$MAIN/.specify/` exists and `command -v specify` finds the CLI.
-- The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions, then
-  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze`. `/speckit-analyze` runs in an `opus`
-  subagent ("Subagents").
+- The order is `/speckit-specify`, then `/speckit-clarify` if the spec has open questions (the owner answers them; an
+  assumption that the skill wrote for a requirement that the issue leaves open is such a question too), then
+  `/speckit-plan`, `/speckit-tasks` and `/speckit-analyze`. `/speckit-analyze` runs in an `opus` subagent
+  ("Subagents").
 - `.specify/feature.json` points to the current spec. It is per checkout and gitignored.
 - `/speckit-specify`, `/speckit-plan` and `/speckit-tasks` rewrite their files. Make corrections by hand, then run `/speckit-analyze` again.
 
@@ -326,8 +327,11 @@ for, or one that says this branch broke that behaviour, is checked as usual.
 
 Mark each finding:
 
-- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking (one
-  exception: "A test that is on `main`" in "No requirement or contract change" in `REVIEW-LOOP.md`).
+- **confirmed**: it is true, and the rule above does not reject it. Apply it without asking, with two exceptions: "A
+  test that is on `main`" in "No requirement or contract change" in `REVIEW-LOOP.md`, and a finding that changes the
+  scope ("When to ask the user" in `workflow-manual`). The second kind is never applied without the owner's answer:
+  **Apply it** / **Reject it**. On "Reject it", the reason is the owner's. A fix that only brings the code back to a
+  requirement or a contract is not of this kind.
 - **rejected**: it is not true, or the rule above rejects it. Write the reason in one line.
 - **unclear**: you cannot tell. Ask: **Apply the confirmed findings, skip the unclear (Recommended)** /
   **Choose which** / **Stop the loop**.
