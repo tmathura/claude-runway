@@ -83,7 +83,7 @@ Ask: **Go on with the open PR (Recommended)**, only when the ticket has one / **
   An open PR and any other branch of the ticket stay as they are, and the report names them.
 
 New work with no open PR gets a new ticket, because a ticket has one change, one plan and one history entry. Say
-so in the question.
+so in the question, and name each branch of the ticket that has no merged PR (point 1 of "Resume" lists them).
 
 ### Start or resume
 

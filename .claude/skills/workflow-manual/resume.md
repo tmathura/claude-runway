@@ -62,10 +62,10 @@ Step 9 for this PR. A run that ended early can have done some of them, so:
   export: leave them, report them, and go on. Also check the CI run on `main` for its merge commit ("Step 4, the
   CI run" in `RELEASE-RECORD.md`) and report its result, because the run can have ended before that check. Leave
   out the rerun of that step: the earlier session can have used it.
-- **An export that did not merge** (an open PR, or only a branch or a worktree): point 8 leaves it alone, as the
-  pieces of another run. Report the PR, the branch and the worktree. When no other session works on them, the
-  owner closes the PR and deletes them, and a new run then makes the export. The next export of any ticket
-  holds this history too.
+- **An export that did not merge** (an open PR, or only a branch or a worktree), also next to one that
+  merged: point 8 leaves it alone, as the pieces of another run. Report the PR, the branch and the worktree.
+  When no other session works on them, the owner closes the PR and deletes them, and a new run then makes the
+  export. The next export of any ticket holds this history too.
 - **Point 7:** the PR raised the mod version when `package.json` has another version at the merge commit than at
   its first parent (`git show <merge commit>^:package.json`). "Record" and "Setup step 1" in
   `RELEASE-RECORD.md` say whether a run is still due, so that it never runs twice.

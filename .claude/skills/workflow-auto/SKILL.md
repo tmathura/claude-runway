@@ -207,7 +207,8 @@ For the ticket this run was working on:
 
 A ticket that only waited in the queue, or that waits for another issue ("Depends on"), is only listed in
 the report. A ticket that this run worked on gets the steps above even when it has no branch yet. A merged
-ticket whose issue is closed gets none of them: the report says which cleanup is left and which step to retry.
+ticket gets none of them, except in the row for an open issue with a merged PR. The report says which cleanup is
+left and which step to retry.
 
 ## Reviews
 
