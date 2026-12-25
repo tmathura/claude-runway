@@ -523,9 +523,12 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-auto/SKILL.md", "\n| Drift", ["Not done. The comment names the question"]],
     ["workflow-auto/SKILL.md", "\n| A finding changes the scope", ["Not done. The comment names the finding, the question"]],
     ["workflow-common/REVIEW-LOOP.md", "- **The record.**", [
-      "also a round with no finding or no fix", "**Stop the loop** writes the record of the round first", "`verdict unknown`, never `approve`",
+      "also a round with no finding or no fix", "first writes the record of that round", "`loop ended: <reason>` for each end condition", "`verdict unknown`, never `approve`",
       "`wrong` (it is not true), `out of scope`, `by design`, `rare case`, `wording only` or `other`", "It ends at a blank line or at the next entry"
     ]],
+    ["workflow-common/REVIEW-LOOP.md", "No loop ends after a round with a `verdict unknown`", ["No loop ends while a finding with a `not applied:` line"]],
+    ["workflow-commit/SKILL.md", "Then nothing may be staged", ["does not stop the commit"]],
+    ["workflow-auto/SKILL.md", "1. When it stopped in the middle of a review round", ["write the record of that round"]],
     ["workflow-common/REVIEW-LOOP.md", "It reads the old form too", ["Exit 3 is no failure"]],
     ["workflow-common/PR-REVIEW-LOOP.md", "(nothing to push and no commit", ["the body keeps the record of this round"]],
     ["workflow-common/REFERENCE.md", "- **Review rounds** gives one line for each round", ["is `unknown`", "is only in **State**, never here"]],

@@ -40,9 +40,9 @@ The loop ends when one of these is true. Test them in this order:
 3. No confirmed finding of the round changes a requirement or a contract ("No requirement or
    contract change", below). In `workflow-manual`, the owner must also choose to end the loop.
 
-No loop ends while a finding with a `not applied:` line ("Checking review findings" in
-`REFERENCE.md`) is still open, also when no reviewer named it again or no reviewer is ready any
-more.
+No loop ends after a round with a `verdict unknown` ("The record", below). No loop ends while a finding with a
+`not applied:` line ("Checking review findings" in `REFERENCE.md`) is still open, also when no reviewer named it again
+or no reviewer is ready any more.
 
 Until then, keep going without asking. Ask only the questions of "No requirement or contract change" (below), the
 question for an unclear finding or for one that changes the scope ("Checking review findings" in `REFERENCE.md`), or,
@@ -219,9 +219,10 @@ skip only their part of the round. The PR names each of them as not available.
 `code-review` keeps no record between rounds, so the round keeps its own:
 
 - **The record.** Every round makes a `[#<n>] Address review round <k>` commit, also a round with no finding or no
-  fix: then pass `--allow-empty` to `workflow-commit`. The answer **Stop the loop** writes the record of the round
-  first. The body has this form. Its first line gives the verdict of every reviewer that ran, and after it comes one
-  line for each finding:
+  fix: then pass `--allow-empty` to `workflow-commit`. A stop in the middle of a round, by the owner's answer or
+  because the ticket is Not done (`workflow-auto`), first writes the record of that round. Its fixes stay in the
+  working tree. The body has this form. Its first line gives the verdict of every reviewer that ran, and after it
+  comes one line for each finding:
 
   ```text
   Code review round 2 (2026-12-25, head 1a2b3c4): <reviewer A> needs-attention, 3 findings; <reviewer B> approve; code-review approve; docs check approve
@@ -244,7 +245,8 @@ skip only their part of the round. The PR names each of them as not available.
   - An entry starts at the start of its line, with no list mark, and can go on over more lines. It ends at a blank
     line or at the next entry.
   - The lines `head moved:`, `reviewed head:` and `loop ended:` go below the entries, each with a blank line
-    before it. Every round commit has `reviewed head:`.
+    before it. Every round commit has `reviewed head:`. The last round has `loop ended: <reason>` for each end
+    condition, not only for the third one: `every reviewer approves`, or `only repeats of rejected findings`.
 - **The round number** is the number of round commits on the branch plus one:
 
   ```bash

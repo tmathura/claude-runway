@@ -200,7 +200,8 @@ as before, and the same stop holds it again.
 
 For the ticket this run was working on:
 
-1. Leave its branch and worktree as they are.
+1. When it stopped in the middle of a review round, write the record of that round ("The record" in
+   `REVIEW-LOOP.md`, or the PR body in the PR review loop). Then leave its branch and worktree as they are.
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.

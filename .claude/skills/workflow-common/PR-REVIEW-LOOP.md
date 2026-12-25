@@ -55,7 +55,8 @@ Each round:
    no `not applied:` or `head moved:` line, skip steps 5 to 7: reply and resolve (step 8), update the PR body with
    `gh pr edit <n> --body-file "<file>"` (nothing to push and no commit, because a push starts every review again; the
    body keeps the record of this round with every rejected finding, and is checked for sensitive text first, as "PR
-   body" in `REFERENCE.md` says), start a missing CodeQL scan (step 9), and check the loop's end rule below.
+   body" in `REFERENCE.md` says), start a missing CodeQL scan (step 9), and check the loop's end rule below. A stop in
+   the middle of a round first writes the record of that round in the PR body.
 5. **Run local review rounds on the fixes** ("Local review loop" in `REVIEW-LOOP.md`): each ready local
    reviewer, with the working-tree call of its file and the findings as the focus. When
    `git status --porcelain` is empty, use the branch call. Check their findings too. If you fix any of
