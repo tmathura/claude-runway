@@ -341,8 +341,9 @@ reach a commit: not in a raw copy, an entry, a decision record, a built page or 
 Each text gets two checks before its commit, and a PR body before each create or edit: the
 pattern check (`npm run history -- scan`) and a read, because a plain password matches no
 pattern. The patterns are in `scripts/history.mjs`. The check reads UTF-8, and UTF-16 with its byte
-order mark. A file in another encoding does not count as clean: the check says so and fails, and
-you check that file by hand. A find stops the commit: replace the value
+order mark. A file whose bytes are neither does not count as clean: the check says so and fails, and
+you check that file by hand. It cannot see every other encoding: UTF-7, for example, looks like
+UTF-8, so save such a file as UTF-8 first. A find stops the commit: replace the value
 with `[removed: <kind>]` and check again. Never print a found value; say its kind and its place.
 The owner is told about every find. A secret that is already public stops the work until the
 owner answers, because it must be revoked first. The steps, and the two local files that hold

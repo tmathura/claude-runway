@@ -6,7 +6,8 @@
 //   check [--terms <path>]
 //          fail when a page is stale, an entry is malformed, a link is dead or text is sensitive
 //   scan [--terms <path>] <file>...
-//          the sensitive-text check for any file
+//          the sensitive-text check for any file (exit 2 when it cannot read one; it still checks
+//          the others)
 // Exit 0: done. Exit 1: `check` or `scan` found something. Exit 2: bad arguments, a file that is
 // not UTF-8 or UTF-16 text, or a read or write failed (run the command again to finish a write
 // that stopped). Exit 4: `export` found a
@@ -49,8 +50,12 @@ const COOKIE_PAIR = /([^\s=;,]{1,200})=((?:"[^"\n]{0,200}"|\[[^\]\n]{0,200}\]|[^
 // The attributes of a cookie in a `Set-Cookie` header. They are no secret.
 const COOKIE_ATTRIBUTE = /^(?:Expires|Max-Age|Domain|Path|SameSite|Priority)$/i;
 
+// What ends a value that is longer than the limit in its pattern.
+const LONG_END = /[;\s"'`<>]|\[removed:/g;
+
 // A secret stops an export, because it is already public. A private detail is only replaced.
-// `trim` cuts a match to the part that is the find.
+// `trim` cuts a match to the part that is the find. `last` is what such a long value can have
+// as its last character.
 export const PATTERNS = [
   // The whole block, so the key itself is replaced and its hash names this one key. A block with
   // no end line is taken to the end of the text: a key line can have any form (indented, quoted,
@@ -95,18 +100,19 @@ export const PATTERNS = [
   {
     kind: "connection string",
     group: "secret",
-    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>]){6,65536}/gi
+    re: /\b(?:Password|Pwd|AccountKey|SharedAccessKey)=(?:(?!\[removed:)[^;\s"'`<>]){6,65536}/gi,
+    last: /./
   },
   // `_` is a word character, so `\b` would miss a name with a part before it (`DB_PASSWORD`).
   // A quoted value with no closing quote on its line is cut text: it is read as an unquoted one.
   // An unquoted value ends with no punctuation, so the comma after it in prose is not part of it.
   // Its length has a limit, as in "connection string", because the search looks again from each key
-  // name inside a value. The limit is the longest text that GitHub keeps in one issue, PR or
-  // comment, so an export never cuts a value.
+  // name inside a value.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,65536}[^\s"'`<>${}[\]()|,;])/gi
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,65536}[^\s"'`<>${}[\]()|,;])/gi,
+    last: /[^${}[\]()|,]/
   },
   // Only with the header name: in prose and in code, `bearer` is a plain word.
   {
@@ -211,12 +217,15 @@ function allowed(kind, value, from) {
     // A sentence can hold a date or a file name, so its words have a stricter rule. The first word
     // does not: a password can have a space after it. But it ends at a quote, a bracket or a comma,
     // because a sentence can start with a template, a list or a quoted file name. The `~` keeps the
-    // rest of a word that was replaced in part from passing as a whole word.
+    // rest of a word that was replaced in part from passing as a whole word. With no quote, the text
+    // after the first word is most often code, such as the arguments of a call. So it counts only in
+    // the form `name=value`, and not when the first word is a call.
     const first = parts[0].match(/^[^\s"'`<>${}[\]()|,;]+/) ?? [];
     const words = /\s/.test(parts.join(""))
       ? parts.join("~").split(/[\s()[\]"'`\\]+/).filter((word) => /^[\w+/=]{12,}[.,:;!?]*$/.test(word))
       : parts;
-    const keyLike = [...first, ...words].some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
+    const all = match[3] !== "" || (match[0] === "=" && !parts[0].startsWith("(", first[0]?.length));
+    const keyLike = [...first, ...(all ? words : [])].some((word) => word.length >= 12 && /\d/.test(word) && /[A-Za-z]/.test(word));
     // Other `_token` names are common in code: `next_token=page.next_token`.
     const generic = /^(?!(?:access|auth|bearer)_)[a-z0-9]+_token/i.test(value);
     const config = !generic && match[2] === "=" && (match[3] !== "" || match[1] === "");
@@ -232,14 +241,25 @@ export function sha256(value) {
 // The finds in a text, in the order of the text. Finds that overlap become one find.
 export function findSensitive(text, terms = []) {
   const finds = [];
-  for (const { kind, group, re, trim } of PATTERNS) {
+  for (const { kind, group, re, trim, last } of PATTERNS) {
     const search = new RegExp(re.source, re.flags);
+    // A value that starts inside a long value ends where that one ends, so the end is looked for once.
+    let longEnd = 0;
     let match;
     while ((match = search.exec(text)) !== null) {
       const value = trim ? trim(match[0]) : match[0];
+      const end = match.index + value.length;
+      // A value that ends with its closing quote is complete.
+      if (last && end > longEnd && !/["']/.test(text[end - 1])) {
+        LONG_END.lastIndex = end;
+        longEnd = LONG_END.exec(text)?.index ?? text.length;
+        while (!last.test(text[longEnd - 1])) {
+          longEnd -= 1;
+        }
+      }
       const passed = allowed(kind, value, text.slice(match.index));
       if (!passed) {
-        finds.push({ kind, group, index: match.index, value });
+        finds.push({ kind, group, index: match.index, value: text.slice(match.index, Math.max(end, longEnd)) });
       }
       // A value can hold another key, also one whose own value goes on after the end of this one.
       // In a "connection string" both values end at the same place, so a find covers the inner key.
@@ -2055,17 +2075,23 @@ function main(argv) {
     if (command === "scan" && names.length > 0 && Object.keys(options).every((key) => key === "terms")) {
       const terms = termsOf();
       let found = 0;
+      let failed = false;
       for (const name of names) {
         let text;
         try {
           text = decodeText(fs.readFileSync(name));
         } catch (error) {
-          throw new Failure(2, `cannot read ${name}: ${error.message}`);
+          console.error(`cannot read ${name}: ${error.message}`);
+          failed = true;
+          continue;
         }
         for (const find of scanFile(text, terms)) {
           console.log(`${name}:${find.line}: ${find.kind}`);
           found += 1;
         }
+      }
+      if (failed) {
+        return 2;
       }
       return found > 0 ? 1 : 0;
     }

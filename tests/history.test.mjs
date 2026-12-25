@@ -2197,6 +2197,8 @@ test("a key name with a part before it, a quoted value with spaces and other wid
     [KEY_KIND, `${PASS}="correct horse\\\\"`], // two backslashes: the quote closes the value
     [KEY_KIND, `${API_KEY}=ab$cd,ef{gh}(i)j`],
     [KEY_KIND, `${API_KEY}=${"Ab1x9".repeat(2_400)}`],
+    [KEY_KIND, `API_${["TOK", "EN"].join("")}=12|${VALUE}`],
+    [KEY_KIND, `SERVICE_${["TOK", "EN"].join("")}=ab$${VALUE}`],
     [KEY_KIND, `${PASS}="\${NAME}-and-more-text"`],
     [KEY_KIND, `${PASS}="\${NAME:-correct-horse}"`], // the default of a template can be a real value
     [KEY_KIND, `${PASS}: "Zx81!kq00@aa11#Bv72 is old"`],
@@ -2248,6 +2250,16 @@ test("a quoted value with no closing quote is read as an unquoted one", () => {
   }
 });
 
+test("a value longer than the limit of its pattern is replaced to its end", () => {
+  const long = "Ab1!".repeat(17_000);
+  assert.equal(redacted(`Server=x;${PWD}${long};Port=1`), "Server=x;[removed: connection string];Port=1");
+  assert.equal(redacted(`${API_KEY}=${long}, then`), `[removed: ${KEY_KIND}], then`);
+  // The outer value is let pass, and the inner one is a find.
+  assert.equal(redacted(`${SECRET}: see(${API_KEY}=${long}, then`), `${SECRET}: see([removed: ${KEY_KIND}], then`);
+  // A quoted value is complete at its closing quote.
+  assert.equal(redacted(`${API_KEY}="${long}",then`), `[removed: ${KEY_KIND}],then`);
+});
+
 test("templates, placeholders, prose and GitHub's own addresses are no find", () => {
   const templates = ["${NAME_OF_IT}", "$NAME_OF_IT", "$(get-the-value)", "{{ the_value }}", "${{ the.value }}", "[your-value-here]"];
   for (const text of [
@@ -2257,6 +2269,11 @@ test("templates, placeholders, prose and GitHub's own addresses are no find", ()
     `${PASS} = "short"`,
     `the ${SECRET}: "removing the text" does not make it safe`,
     `const next_token = parser.read(input, 0);`,
+    "next_token = parser.read(input, 0)",
+    "next_token = parser.read(input,0)",
+    `const ${SECRET} = crypto.randomBytes(32).toString("hex");`,
+    `${SECRET}: createHash("sha256")`,
+    "client_token=uuid.uuid4(16).hex",
     "list(next_token=resp.next_token)",
     "pad_token=tokenizer.eos_token",
     "csrf_token=get_csrf_token()",
@@ -2379,6 +2396,17 @@ test("scan and its word list read UTF-16 with its mark, and other bytes give exi
   }
   fs.writeFileSync(terms, NOT_TEXT["broken UTF-8"]);
   assert.equal(scan("--terms", terms, SCRIPT).status, 2);
+});
+
+test("scan goes on after a file that it cannot read, and gives exit 2", () => {
+  const dir = makeTempDir();
+  const [bad, good] = ["bad.txt", "good.txt"].map((name) => path.join(dir, name));
+  fs.writeFileSync(bad, NOT_TEXT["broken UTF-8"]);
+  fs.writeFileSync(good, `token ${TOKEN}\n`);
+  const result = run(process.execPath, [SCRIPT, "scan", bad, good], { cwd: dir, timeout: 30_000 });
+  assert.equal(result.status, 2);
+  assert.equal(result.stderr.trim(), `cannot read ${bad}: ${NO_TEXT}`);
+  assert.equal(result.stdout.trim(), `${good}:1: GitHub token`);
 });
 
 test("check reads UTF-16 with its mark, and names each file that is no text", () => {
