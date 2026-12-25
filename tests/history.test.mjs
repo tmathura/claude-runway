@@ -3116,10 +3116,17 @@ test("a random value is found after the signs of code and in a YAML text block",
     ["", `${TOK}: Optional[str] = "${VALUE}"`],
     ["", `${TOK}: Annotated[Optional[str]] = "${VALUE}"`],
     ["char ", `${TOK}: char[64] = "${VALUE}"`, ";"],
+    // Before a value in quotes, each name of a type counts.
+    ...["SecretString", "Token | null", "number | string", "Final", "models.Token<string>", "a | b | c | d"].map((type) => ["", `${TOK}: ${type} = "${VALUE}"`, " after"]),
+    ["", `${TOK}: Final = \`${VALUE}`, "`;"],
+    ...["string", "str", "str | None"].map((type) => ["", `${TOK}: ${type} = ${VALUE}`, " after"]),
     // Here the text at the place of the type is the value.
     ["", `${TOK}: ${VALUE}`, " = pageStateFallback after"],
+    ["", `${TOK}: ${VALUE} = "pageStateFallback"`, " after"],
+    ["", `${TOK}: null|${VALUE} = "x"`, " after"],
     ...["|", ">", "|-", ">+", "|2", "|2-", ">-2", "| "].map((sign) => ["", `${TOK}: ${sign}\n  ${VALUE}`, "\nnext: x"]),
     ["", `${TOK}: |\r\n\t${VALUE}`, "\r\nnext: x"],
+    ...["\n", "\r\n"].map((end) => ["", `${TOK}: |- # note${end}  ${VALUE}`, `${end}next: x`]),
     ["", `${TOK}: |\n  ${VALUE}:x`, "\nnext: x"]
   ]);
   NONE([
@@ -3137,8 +3144,11 @@ test("a random value is found after the signs of code and in a YAML text block",
     `${TOK}: commit=${COMMIT}`,
     `${TOK}: sha256=${COMMIT}`,
     `${TOK}: id = ${COMMIT}`,
-    `${TOK}: commit = "${COMMIT}"`,
     `${TOK}: textId = ${COMMIT}`,
+    ...["commit", "sha256", "SHA1", "hash", "id", "rev", "ref", "md5", "digest", "checksum"].map((label) => `${TOK}: ${label} = "${COMMIT}"`),
+    ...["text=", "null = ", "text.sha=", "string.id="].map((label) => `${TOK}: ${label}${COMMIT}`),
+    `${TOK}: |- # commit ${COMMIT}\n  see the note`,
+    `${TOK}: |-#note\n  ${COMMIT}`, // no comment
     `${TOK}: |\n  see commit ${COMMIT}`,
     `${TOK}: |\n${COMMIT}`, // no space before it
     `${TOK}: |\n  ${COMMIT}: x`, // the next key
@@ -3164,6 +3174,7 @@ test("a random value is found in brackets, and after a name with spaces or tags 
     ["<my-", `${TOK} >${VALUE}`, "</x>"],
     ["<", `${TOK}>${VALUE}`, `</${TOK}>`],
     ["</", `${TOK}>${VALUE}`, " after"],
+    ...[">>", ">=", ">"].map((sign) => ["", `${TOK}${sign}${COMMIT}`, " after"]),
     ["((", `${TOK} ) ): ${VALUE}`, " after"],
     ["<b>", `${TOK}</b>: ${VALUE}`, " after"],
     ["<b><code>", `${TOK} </code> </b> = ${VALUE}`, " after"]
@@ -3181,13 +3192,16 @@ test("a random value is found in brackets, and after a name with spaces or tags 
     `(the ${TOK} ) ${COMMIT}`, // no sign
     `if (${TOK} > ${COMMIT})`,
     `if (${TOK} >= ${COMMIT})`,
+    `${TOK} >> ${COMMIT}`,
     `<b>${TOK}</b> ${COMMIT}`,
     `<td>${TOK}</td> ${COMMIT}`,
     // The text of a link.
     `${TOK}: ["${VALUE}"](https://x.io)`,
     `${TOK}: ['${VALUE}'](https://x.io)`,
     `${TOK}: ( ["${VALUE}"](https://x.io)`,
-    `${TOK}: [${COMMIT} ${"more words ".repeat(23)}](https://x.io)`
+    `${TOK}: [${COMMIT} ${"more words ".repeat(23)}](https://x.io)`,
+    `${TOK}: [${COMMIT}][commit]`,
+    `${TOK}: ["${VALUE}"][ref]`
   ]);
 });
 
@@ -3331,6 +3345,7 @@ test("a long text that repeats one short part is checked in a second", () => {
   parts.push(...["a&", "a*", "a$", "aaaaaaaaaaaa&a", `${VALUE}&${TOK}=`, "[", "(\"", `[${VALUE}`].map((part) => `${TOK}=${part}`));
   parts.push(...[" ", " *", " )", "</b> ", "</", ": a|", ": a.b<c>[] ", ": |\n ", ": |\n a:", ":=", "=>"].map((part) => TOK + part));
   parts.push(...[": Array<", ": a<a<string|", ": string|a", "?: text[", " >", ": [\"a", ": ([a ", ": |\n a "].map((part) => TOK + part));
+  parts.push(...[": |- #", ": |- # a\n ", ": a = \"", ": a|a = ", ": a = ((", ": str|a = a", ": [a][", " >>"].map((part) => TOK + part));
   parts.push(`<${TOK} >`, `</${TOK}>`, `<a-${TOK} > `, "/c/users/", "RS256&");
   parts.push("a&", "a*a", " *", "</b>", `${AUTH}: ${BASIC}a+R0`, "c:/users/", "/mnt/c/users/", "c:");
   // Each part is written before its check, so the last one is the slow one also when the time limit stops the run.

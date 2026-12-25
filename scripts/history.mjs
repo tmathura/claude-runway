@@ -132,20 +132,25 @@ const GAP = `(?:${MARK}|(?!</(?:tr|p|li|div|table|h[1-6])\\b)(?:${SEPARATOR})){1
 // The parts of the pattern for a key name with a value that looks random. The limits for marks and spaces (up to 6 marks
 // after a name, up to 20 spaces before each) keep a long line with many key names fast. More marks or spaces are missed.
 const KEY_NAME = /(?:password|passwd|secret|(?<!PublicKey)token|(?:api|private|access|secret)[_-]?key)(?<!\[removed: [^\]\n]{0,40})/.source;
-// The marks that close the name. An end tag (`</b>`) is one too, but not the `>` of `token >= x`.
-const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>=)["'`*_>)\]}\\]|<\/[a-z]\w{0,9}>)){0,6}[ \t]*/.source;
-// A type before the sign (`token?: string | null =`). Only known type words count, because `token: commit=<hash>` looks the same.
-const TYPE_WORD = /(?:string|str|text|chars?|bytes?|any|unknown|null|undefined|None|SecretStr)\b/.source;
-const TYPE = `\\??:[ \\t]{0,20}(?:[a-z][a-z.]{0,40}[<[]){0,2}${TYPE_WORD}[\\w.<>[\\]]{0,40}(?:[ \\t]?\\|[ \\t]?[\\w.<>[\\]]{1,40}){0,3}[ \\t]{0,20}=(?![=>])`;
-// The start of a text block in YAML, down to its first line. After an empty block that line is the next key.
-const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}\r?\n[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
+// The marks that close the name. An end tag (`</b>`) is one too, but not the `>` of `token >= x` or `token >> x`.
+const NAME_END = /(?:[ \t]{0,20}(?:(?!(?<=[ \t])>[>=])["'`*_>)\]}\\]|<\/[a-z]\w{0,9}>)){0,6}[ \t]*/.source;
+// A type before the sign (`token?: string | null =`). Before a value in quotes each name counts, but not a label for a
+// hash or an id (`token: commit = "<hash>"`). The value itself can stand there (`token: <value> = "x"`), so it is a group.
+// Before any other value only `string` and `str` count, because `token: text=<hash>` looks the same.
+const UNION = /(?:[ \t]?\|[ \t]?[\w.<>[\]]{1,40}){0,3}/.source;
+const LABEL = /(?:commit|sha\d*|hash|id|rev|ref|md5|digest|checksum)(?![\w.<>[\]])/.source;
+const QUOTED_TYPE = `(?!${LABEL})([a-z][\\w.<>[\\]]{0,40}${UNION})(?=[ \\t]{0,20}=[ \\t*_\\\\([{]{0,100}["'\`])`;
+const TYPE = `\\??:[ \\t]{0,20}(?:${QUOTED_TYPE}|(?:string|str)${UNION})[ \\t]{0,20}=(?![=>])`;
+// The start of a text block in YAML, down to its first line. A comment can stand after the sign. After an empty block
+// that line is the next key.
+const TEXT_BLOCK = /:[ \t]{0,20}[|>](?:[+-]\d?|\d[+-]?)?[ \t]{0,20}(?:(?<=[ \t])#[^\r\n]{0,200})?\r?\n[ \t]{1,100}(?![ \t]|\S*[ \t]{0,20}:(?:\s|$))/.source;
 // The `>` of a tag (`<token>`) is a sign too, but not a `>` after a space with no `<` before the name (`if (token > x)`),
 // and not the end of an end tag after the name (`<b>token</b> x`).
 const TAG_END = `(?<=[^ \\t]>|<[\\w.:-]{1,60}[ \\t]{1,20}>)(?<!</(?!\\w{0,9}${KEY_NAME}>)[a-z]\\w{0,9}>)`;
 const SIGN = `(?:${TYPE}|${TEXT_BLOCK}|:=|=>|[=:]|${TAG_END})[ \\t]{0,100}(?:[*_\\\\][ \\t]{0,100}){0,6}`;
 const QUOTED = /(?:[([{][ \t]{0,20}){0,2}(?:(?<!\\)"((?:[^"\\\n]|\\[^\n]){0,3000})"|(?<!\\)'((?:[^'\\\n]|\\[^\n]){0,3000})')/.source;
-// The text of a Markdown link (`[<hash>](address)`) is no value, also in quotes.
-const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\]\()/.source;
+// The text of a Markdown link (`[<hash>](address)`, `[<hash>][name]`) is no value, also in quotes.
+const NO_LINK = /(?!(?:[$({][ \t]{0,20}){0,2}\[[^\]\n]{0,1000}\][([])/.source;
 const OPENING = /["'`]?[$({[]{0,3}(?:(?<=["'`$({[])[ \t]{1,20})?/.source;
 // A value goes on after a `&`, `*` or `$`, but not into the next field of a query (`&name=`), an entity of HTML (`&amp;`)
 // or a hex number in code (`flags&0x9e37`).
@@ -248,7 +253,10 @@ export const PATTERNS = [
     re: new RegExp(`${KEY_NAME}${NAME_END}${SIGN}${NO_LINK}(?:${QUOTED}|${OPENING}${UNQUOTED}${AFTER_DOTS})`, "gi"),
     last: /./,
     stop: /[\s"'`<>,;|(){}[\]]/g,
-    ok: ([, double, single, plain, after]) => {
+    ok: ([, type = "", double, single, plain, after]) => {
+      if (looksRandom(type)) {
+        return true;
+      }
       if (plain) {
         // The parts between `&`, `*` and `$` are judged alone, so a value with only short parts is missed: as one, code such
         // as `a*b*c*d` or `$ONE$TWO` would be a find. A path after a mark makes no path of the text before it.
