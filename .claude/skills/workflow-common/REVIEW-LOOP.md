@@ -246,6 +246,10 @@ is a report. A `code-review` run that fails, or ends with no report, never count
 as a step skill that fails ("Questions to the user" in `REFERENCE.md`). When no local reviewer is ready,
 skip only their part of the round. The PR names each of them as not available.
 
+When the fixes of a round changed a file of the ticket's `.specify/specs/NNN-<name>/`, do "The analyze passes"
+(`REFERENCE.md`) right after them, before the tests and the end conditions. Their findings count as findings of
+`code-review`. The `Analyze:` line goes in the commit body too.
+
 `code-review` keeps no record between rounds, so the round keeps its own:
 
 - **The record.** Every round makes a `[#<n>] Address review round <k>` commit, also a round with no finding or no

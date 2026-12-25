@@ -180,6 +180,7 @@ as before, and the same stop holds it again.
 | Untracked files that this ticket did not create | At a push and its page commit: go on, and list them under "For you" (check 4 of `workflow-pr`). Otherwise: Not done |
 | An unclear review finding, or a blind-plan difference that needs the owner's decision | Not done |
 | A review round changed no requirement and no contract (`REVIEW-LOOP.md` "No requirement or contract change") | End the loop, and list the findings of the round under "To verify" at once, before the next step. |
+| `/speckit-analyze` is not clean after 3 passes, or a pass has an open finding for which nothing was changed ("The analyze passes" in REFERENCE.md) | Not done |
 | A review loop reaches its round limit | One more round. There is no cap. |
 | Push protection refuses a push ("Push protection" in `SENSITIVE-TEXT.md`) | Never retry and never bypass. Tell the owner at once in chat and with `PushNotification`: the kind and the place, never the value. The ticket is Not done, with a comment that gives no place and no value. In an export, it is a failed export, and the ticket stays under "Done". Both stop the run early. |
 | A step skill fails | Retry once, then Not done. Never retry after push protection refused a push (the row above), and never retry `workflow-ticket` for the fix ticket of a red CI run ("A red CI run on `main`") |

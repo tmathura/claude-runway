@@ -386,7 +386,8 @@ Run the skills in this order:
 2. `/speckit-clarify` (optional) answers open questions in the spec.
 3. `/speckit-plan` writes `plan.md`.
 4. `/speckit-tasks` writes `tasks.md`.
-5. `/speckit-analyze` (optional) checks the spec, plan and tasks against each other.
+5. `/speckit-analyze` checks the spec, plan and tasks against each other. It is required, and runs until it is
+   clean ("The analyze passes" in `.claude/skills/workflow-common/REFERENCE.md`).
 6. `/speckit-implement` works through `tasks.md`.
 
 `/speckit-checklist` (optional) writes a requirements checklist. Run it only after `/speckit-plan`.
@@ -491,7 +492,8 @@ one sweep before you push:
    `spec.md`; `plan.md` (summary, Technical Context, Constitution Check, project structure and
    phases); `data-model.md`; `contracts/`; the `tasks.md` task that did the work (add a suffixed
    task, such as `T053b`, if work was added); `checklists/`; and any file the feature added.
-3. Run `/speckit-analyze` and fix what it finds.
+3. Run `/speckit-analyze` until it is clean ("The analyze passes" in
+   `.claude/skills/workflow-common/REFERENCE.md`).
 4. Commit the spec changes with the code, in the same commit.
 5. Do not build the spec review page now. The page step builds it just before the next push (step 8 of
    "Ticket workflow", above).
