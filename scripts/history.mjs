@@ -100,16 +100,17 @@ export const PATTERNS = [
   // `_` is a word character, so `\b` would miss a name with a part before it (`DB_PASSWORD`).
   // A quoted value with no closing quote on its line is cut text: it is read as an unquoted one.
   // An unquoted value ends with no punctuation, so the comma after it in prose is not part of it.
+  // Its length has a limit, because the search looks again from each key name inside a value.
   {
     kind: "password or key value",
     group: "secret",
-    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,}[^\s"'`<>${}[\]()|,;])/gi
+    re: /(?<![A-Za-z0-9])(?:password|passwd|secret[_-]?(?:access[_-]?)?key|secret|api[_-]?key|access[_-]?token|auth[_-]?token|bearer[_-]?token|client[_-]?secret|[A-Za-z0-9]+_token)["']?\s*[=:]\s*(?:"(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\\\n]|\\[^\n])*'|["']?[^\s"'`<>${}[\]()|,;](?:[^\s"'`<>[;]|\[(?!removed:)){6,10000}[^\s"'`<>${}[\]()|,;])/gi
   },
   // Only with the header name: in prose and in code, `bearer` is a plain word.
   {
     kind: "bearer token",
     group: "secret",
-    re: /(?<![A-Za-z0-9])authorization[ \t"'`*\\[\]]{0,20}[:=,][ \t"'`*\\[\]]{0,20}bearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi
+    re: /(?<![A-Za-z0-9])authorization[ \t"'`*\\[\]]{0,200}[:=,][ \t"'`*\\[\]]{0,200}bearer[ \t]+[A-Za-z0-9._~+/-]{16,}=*/gi
   },
   { kind: "email address", group: "private", re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   { kind: "phone number", group: "private", re: /(?<![\w+])\+\d[\d ().-]{7,}\d/g },
@@ -208,8 +209,8 @@ function allowed(kind, value, from) {
     // A sentence can hold a date or a file name, so its words have a stricter rule. The `~` keeps
     // the rest of a word that was replaced in part from passing as a whole word.
     const spaced = /\s/.test(parts.join(""));
-    const words = spaced ? parts.join("~").split(/\s+/) : parts;
-    const long = spaced ? /^[\w+/=-]{12,}[.,:;!?)]*$/ : /^.{12,}$/;
+    const words = spaced ? parts.join("~").split(/[\s()[\]"'`\\]+/) : parts;
+    const long = spaced ? /^[\w+/=-]{12,}[.,:;!?]*$/ : /^.{12,}$/;
     const keyLike = words.some((word) => long.test(word) && /\d/.test(word) && /[A-Za-z]/.test(word));
     // Other `_token` names are common in code: `next_token=page.next_token`.
     const generic = /^(?!(?:access|auth|bearer)_)[a-z0-9]+_token/i.test(value);
@@ -231,14 +232,11 @@ export function findSensitive(text, terms = []) {
     let match;
     while ((match = search.exec(text)) !== null) {
       const value = trim ? trim(match[0]) : match[0];
-      const pass = allowed(kind, value, text.slice(match.index));
-      if (!pass) {
+      if (!allowed(kind, value, text.slice(match.index))) {
         finds.push({ kind, group, index: match.index, value });
       }
-      // A quoted value can hold another key, also one that goes on after its closing quote. So can
-      // a value that passed. Any other value is replaced whole: a second look at each key name in
-      // it would take very long on a long line.
-      if (kind === "password or key value" && (pass || /^[^=:]*[=:]\s*["']/.test(value))) {
+      // A value can hold another key, also one whose own value goes on after the end of this one.
+      if (kind === "password or key value") {
         search.lastIndex = match.index + 1;
       }
     }

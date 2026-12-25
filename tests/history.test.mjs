@@ -2196,6 +2196,7 @@ test("a key name with a part before it, a quoted value with spaces and other wid
     [KEY_KIND, `${PASS}="correct \\"horse\\" battery"`],
     [KEY_KIND, `${PASS}="correct horse\\\\"`], // two backslashes: the quote closes the value
     [KEY_KIND, `${API_KEY}=ab$cd,ef{gh}(i)j`],
+    [KEY_KIND, `${API_KEY}=${"Ab1x9".repeat(1000)}`],
     [KEY_KIND, `${PASS}="\${NAME}-and-more-text"`],
     [KEY_KIND, `${PASS}="\${NAME:-correct-horse}"`], // the default of a template can be a real value
     ["connection string", `${PWD}ab$cd{ef}gh`],
@@ -2206,6 +2207,8 @@ test("a key name with a part before it, a quoted value with spaces and other wid
     [KEY_KIND, `${PASS}="$ecretPass123"`],
     [KEY_KIND, `${PASS}="{${VALUE}}"`],
     [KEY_KIND, `${SECRET}: "it is ${VALUE}, for now"`],
+    ...["()", "[]", "''", "``"].map(([open, close]) => [KEY_KIND, `${SECRET}: "it is ${open}${VALUE}${close} now"`]),
+    [KEY_KIND, `${SECRET}: "it is (\\"${VALUE}\\") now"`],
     ["bearer token", `${AUTH}: ${BEARER}${VALUE}`],
     ["bearer token", `${AUTH.toUpperCase()}: ${BEARER.toUpperCase()}${VALUE}==`],
     ["bearer token", `${AUTH}": "${BEARER}${VALUE}`, '"'],
@@ -2291,6 +2294,9 @@ test("a value does not hide another key in it", () => {
     // The outer value ends at the opening quote of the inner one.
     [`${SECRET}="see ${API_KEY}="${VALUE}`, `[removed: ${KEY_KIND}]`],
     [`${SECRET}: "see ${API_KEY}="${VALUE}`, `${SECRET}: "see [removed: ${KEY_KIND}]`],
+    // The value of the inner key goes on after the end of an unquoted outer value.
+    [`${PASS}=abcdefgh,${API_KEY}="correct horse battery"`, `[removed: connection string]`],
+    [`${PASS}=hunter22xx,${SECRET}: ${VALUE}`, `[removed: connection string]`],
     // A second assignment after an escaped quote.
     [`${SECRET}: "a \\" ${API_KEY}="${VALUE}" end`, `${SECRET}: "a \\" [removed: ${KEY_KIND}] end`]
   ];
@@ -2322,7 +2328,7 @@ test("a long line is checked in little time", () => {
   const long = (part) => part.repeat(Math.ceil(50_000 / part.length));
   const lines = ['"', "'", "/", "\\", " ", `${PASS}=`, `${PASS} `, `${PASS}="`, `${PASS}="\\`, `${PWD}\${`, "_token "].map(long);
   lines.push(`${PASS}="${long('"')}`, `${PASS}="${long("\\")}`, `${PASS}=${long(" ")}`, `${PASS}=a${long(",")}`, `${AUTH}: ${BEARER}${long(" ")}`);
-  lines.push(`${PASS}=`.repeat(29_000));
+  lines.push(`${PASS}=`.repeat(29_000), `${SECRET}:`.repeat(37_000));
   const dir = makeTempDir();
   const file = path.join(dir, "file.txt");
   const terms = path.join(makeTempDir(), "terms.txt");
