@@ -359,6 +359,17 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-ticket/SKILL.md", "\n3. ", ["say that `#<n>` exists, so this skill must not be run again to create it."]],
     ["workflow-ticket/SKILL.md", "- The new names are set.", [
       "the `**Feature Branch**` and `**Branch**` lines that held the bare name hold `NNN-<name>`, and `feature_directory` in `$MAIN/.specify/feature.json` is `.specify/specs/NNN-<name>`."
+    ]],
+    ["workflow-pr/SKILL.md", "## Find the PR", [
+      '`gh pr list --head "<branch>" --base main --state all --limit 100 --json number,state,url,isDraft,isCrossRepository`',
+      "A command that fails is tried once more. After a second failure, or when the list has 100 PRs and can be cut off, stop and report.",
+      "Leave out each PR from a fork (`isCrossRepository` true).",
+      "Never edit or reopen a closed or merged PR."
+    ]],
+    ["workflow-pr/SKILL.md", "## Create or update", ['Do "Find the PR" again just before you create or edit']],
+    ["workflow-manual/resume.md", "\n3. ", [
+      "With no open PR and a merged one, stop and report it.",
+      "A closed PR counts as no PR"
     ]]
   ]) {
     // The passage ends at the next heading, bold paragraph or list item, numbered step or table row.
@@ -367,4 +378,9 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       assert.ok(passage.includes(part), `${file}, ${start.trim()}: missing: ${part}`);
     }
   }
+});
+
+test("no workflow skill calls gh pr view without a number, which also returns a closed or merged PR", () => {
+  const files = fs.readdirSync(SKILLS, { recursive: true }).filter((file) => /^workflow-.*\.md$/.test(file));
+  assert.deepEqual(files.filter((file) => /gh pr view -/.test(flat(read(path.join(SKILLS, file))))), []);
 });

@@ -32,17 +32,29 @@ Stop and report if one of these fails:
 
 Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not rebase or force.
 
+## Find the PR
+
+Run `gh pr list --head "<branch>" --base main --state all --limit 100 --json number,state,url,isDraft,isCrossRepository`.
+
+- A command that fails is tried once more. After a second failure, or when the list has 100 PRs and can be
+  cut off, stop and report. Never take this as "No PR yet".
+- Leave out each PR from a fork (`isCrossRepository` true).
+- One is `OPEN`: this is the case "PR already open" below. Use its number in each later command.
+- None is `OPEN`: this is the case "No PR yet", also when there are closed or merged ones. Never edit or
+  reopen a closed or merged PR.
+
 ## Body
 
 1. Read `git log origin/main..HEAD` (subjects and bodies), `git diff origin/main...HEAD --stat`, the
    diff, and the issue (`gh issue view <n>`). If the PR is open already, also read its present
-   body (`gh pr view --json body --jq .body`).
+   body (`gh pr view <number> --json body --jq .body`). With no open PR and a closed one, read the body of
+   the newest closed one in the same way: it can be the only place of a rejected finding.
 2. Write the body to `<scratchpad>/pr-body-<n>.md` in the "PR body" shape from REFERENCE.md. On an
    export branch, use the shape of "The export PR body" in `EXPORT.md` instead.
 3. **Review rounds** must hold each rejected finding of both loops with its reason, from the three
    sources that "PR body" names: `node .claude/skills/workflow-common/collect-rejected.mjs <n>`, the bodies
-   of the PR review loop commits, and the present PR body. Compare the new body with those three before you
-   go on. A rejected finding that is in a source and not in the new body is a mistake.
+   of the PR review loop commits, and the PR body that point 1 read. Compare the new body with those three
+   before you go on. A rejected finding that is in a source and not in the new body is a mistake.
 4. **Check the body for sensitive text**, as "PR body" in REFERENCE.md and "Sensitive text" in
    `SENSITIVE-TEXT.md` say: `npm run history -- scan "<scratchpad>/pr-body-<n>.md"` (with `--terms`
    when the list exists), and a read. On a find, stop: do not create or edit the PR. Replace the
@@ -51,7 +63,9 @@ Run `git push -u origin HEAD`. If the push is rejected, stop and report. Do not 
 
 ## Create or update
 
-Look for a PR: `gh pr view --json number,state,url,isDraft`.
+Do "Find the PR" again just before you create or edit. When the PR that was open is closed or merged now,
+stop and report: somebody did that while the body was written. When another PR is open now, do "Body" and
+this check again.
 
 **No PR yet:**
 
@@ -71,7 +85,8 @@ On an export branch the title is `[#<n>] Export the history of #<n>`, exactly.
 
 ## Output
 
-End the reply with two lines, the PR URL and then the PR number:
+Name each closed or merged PR that "Find the PR" gave, with its state. End the reply with two lines, the
+URL and then the number of the PR that was created or edited:
 
 ```
 https://github.com/tmathura/claude-runway/pull/<number>

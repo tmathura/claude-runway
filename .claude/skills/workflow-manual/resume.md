@@ -19,10 +19,13 @@ planning folder.
    `git -C "$MAIN" worktree list --porcelain`.
 2. Enter its worktree (see "Worktrees" in REFERENCE.md). If it has no worktree, invoke
    `workflow-branch` to add one.
-3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and
-   `gh pr view --json number,state,url,reviewDecision,isDraft`. Having no PR is fine. Do not open
-   an ended review loop again ("Resume" under "No requirement or contract change" in
-   `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file).
+3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch
+   ("Find the PR" in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of
+   the worktree has no such section, it is an older one that can edit a closed PR: follow
+   `$MAIN/.claude/skills/workflow-pr/SKILL.md` in its place, here and at each later step of the run. Go on
+   with an open PR. With no open PR and a merged one, stop and report it. A closed PR counts as no PR: name
+   it in the report. Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or
+   contract change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file).
    When `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec
    review page" in REFERENCE.md), a page step was cut off. Put the page back first:
    `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
