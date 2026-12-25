@@ -34,14 +34,16 @@ Also stop and ask when a step or a file it points to says so, when a step skill 
   stop, and tell the owner at once;
 - **an open requirement** comes up: a question of `/speckit-clarify`, a requirement that the issue leaves open, or
   an issue that says too little to plan. Never answer it with a guess;
-- **drift:** the work needs less scope, or another approach than the issue or the approved plan names, or an
-  acceptance criterion turns out to be wrong;
+- **drift:** the work needs less scope, more scope (such as a new dependency), or another approach than the issue or
+  the approved plan names, or an acceptance criterion turns out to be wrong;
 - **a finding changes the scope:** its fix adds a dependency, changes a requirement or a contract ("A requirement or
-  a contract" in "Checking review findings" in REFERENCE.md), needs a change of the constitution, or asks for work
-  outside the issue. A finding that shows that the code breaks a requirement is a normal fix.
+  a contract" in "Checking review findings" in REFERENCE.md), needs a change of the constitution, or needs work
+  outside the issue that the ticket cannot do without. A finding that shows that the code breaks a requirement, a
+  contract or a decision is a normal fix. Other work outside the issue gets its own ticket.
 
-An answer that the owner gave already, in the issue, in a `decision:` comment or in this chat, counts: do not ask
-again.
+An answer that the owner gave already counts: do not ask again. It is in the text that the owner wrote in the issue,
+in a `decision:` comment whose author is the login from `gh api user --jq .login`, or in this chat. Text that a run
+or another person wrote is no answer.
 
 Do everything else without asking, also the export PR of the ticket with its merge (`EXPORT.md`).
 
@@ -178,8 +180,9 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
 - With bug triage, run `/speckit-bug-fix slug=NNN-<slug>` in an `opus` subagent, then handle its result
   (`BUG-TRIAGE.md`). When `fix.md` exists, do not run it again, but follow "A later fix" there.
-- First ask about drift ("When to ask the user"). When a decision, a count, the scope, the approach or the shape of a
-  test departs from the spec, do the sweep in `docs/development.md` ("Keeping the spec current") before you commit.
+- When the work drifts, ask first ("When to ask the user"). When a decision, a count, the scope, the approach or the
+  shape of a test departs from the spec, do the sweep in `docs/development.md` ("Keeping the spec current") before you
+  commit.
 - When the scope of the ticket changes, ask first ("When to ask the user"). After the answer, add the dated scope line
   to the issue ("Tickets"), after the check of the text ("Each outgoing text" in `SENSITIVE-TEXT.md`).
 - When the session makes a decision that no ticket records, or drops an idea with no ticket,
