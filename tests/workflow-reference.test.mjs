@@ -380,8 +380,10 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ]],
     ["workflow-manual/pr-and-merge.md", "## Step 8. Push and PR", [
       "Then it is a new Step 4 change: go on at Step 5",
-      "Never commit an untracked file when it is not clear that this ticket made it and needs it"
+      "Never commit an untracked file when it is not clear that this ticket made it and needs it",
+      "A file that is not the ticket's must leave the planning folder before the push"
     ]],
+    ["workflow-common/PR-REVIEW-LOOP.md", "\n6. ", ["and the list of the files that the round changed, new ones too"]],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n7. ", ["go back to step 4 with it. It counts as a change there, so steps 5 to 7 run."]],
     ["workflow-auto/SKILL.md", "\n| Untracked files that this ticket did not create", ["At a push and its page commit: go on", "Otherwise: Not done"]],
     ["workflow-manual/resume.md", "\n3. ", [

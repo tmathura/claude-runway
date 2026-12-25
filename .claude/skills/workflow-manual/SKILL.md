@@ -26,7 +26,8 @@ Also stop and ask when a step or a file it points to says so, when a step skill 
 
 - no ticket id was given and no task was described;
 - untracked files appear that this ticket did not create. A push and its page commit do not stop for
-  them (check 4 of `workflow-pr`): the next other commit asks, or Step 9, because the cleanup after the merge removes the worktree;
+  them (check 4 of `workflow-pr`): the next other commit asks, or Step 9, because the cleanup
+  after the merge removes the worktree;
 - in a review that end condition 3 covers (`REVIEW-LOOP.md`), a fix changes a test that is on
   `main`, and the issue does not name that test as changed on purpose;
 - a sensitive-text check finds a secret that is already public (`SENSITIVE-TEXT.md`):
