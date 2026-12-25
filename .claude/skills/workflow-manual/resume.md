@@ -18,8 +18,12 @@ planning folder.
    `git -C "$MAIN" ls-remote --heads origin "feature/<n>-*" "bugfix/<n>-*"` (a branch pushed from
    another checkout is only there) and
    `git -C "$MAIN" worktree list --porcelain`.
-2. Enter its worktree (see "Worktrees" in REFERENCE.md). If it has no worktree, invoke
-   `workflow-branch` to add one.
+   Leave out the branch of a merged PR. The same name here and on `origin` is one branch. When more than one
+   branch is left, stop and ask which one to resume, and change none of them. After the answer to go on with an
+   open PR ("The state of the ticket" in `SKILL.md`), the branch of that PR is the one.
+2. Enter its worktree (see "Worktrees" in REFERENCE.md), then do "Catch up" in
+   `$MAIN/.claude/skills/workflow-branch/SKILL.md` before anything else, because the worktree can be older than
+   that section. If it has no worktree, invoke `workflow-branch` to add one: it does the same.
 3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch
    ("Find the PR" in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of
    the worktree has no such section, or its `SENSITIVE-TEXT.md` has no "Each outgoing text", the worktree is

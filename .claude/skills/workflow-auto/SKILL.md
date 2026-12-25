@@ -184,6 +184,7 @@ as before, and the same stop holds it again.
 | Bug triage asks to overwrite `test.md` after a later fix, or in a run that the after-compaction hook asks for (`.claude/settings.json`) | Yes |
 | The poll of an online reviewer times out | Trigger it again and poll again. After 3 timeouts in a row for the same head, the reviewer counts as down: this ticket is Not done, and the run stops early, because every later ticket would wait for it too. A poll exit code that belongs to one reviewer is not a timeout. Exit 2 is not one either: after a `gh` failure run the poll once more, and when it ends with exit 2 again, the ticket is Not done (an export: a failed export). A reviewer that this marks not available for the head never counts toward the 3 timeouts and never stops the run. |
 | A local reviewer becomes not ready during the run (`REVIEW-LOOP.md` "Background calls") | Not done |
+| Resume stops: more than one branch of the ticket ("Resume" in `resume.md`), or a branch that has diverged from its remote branch or cannot be fast-forwarded ("Catch up" in `workflow-branch`) | Not done |
 | The issue is open and a PR of it has merged ("The state of the ticket" in `workflow-manual`) | With an open PR of the ticket: go on with it. With none: Not done, because only the owner knows why the issue is open. The comment goes on the issue. |
 | The issue depends on another issue (`Depends on #n`) that is still open | Listed under "Not done", "waits for #n". No branch, no comment. |
 | Any other choice | The (Recommended) option, logged under "To verify" |
