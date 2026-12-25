@@ -63,10 +63,11 @@ Each round:
    them, run the commands again. Go on until one of the end conditions of that loop holds.
 6. **Review the diff:** Read "Code review round" in `REVIEW-LOOP.md` before this step. `code-review` on the working
    diff, with its list of rejected findings, then the docs check of `workflow-manual` Step 7. Both skip the spec
-   review page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`). Check the findings, fix the confirmed
-   ones, run the commands again, and repeat until no confirmed finding is left. Then **commit** with `workflow-commit`
-   and the description `Address PR review round <k>` (`<k>` is the round of this loop), and the list of the files that
-   the round changed, new ones too. The body has the form of "The record" in `REVIEW-LOOP.md`, and starts with
+   review page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`). When the round changed the spec folder,
+   also do the passes of "The analyze passes" (`REFERENCE.md`). Check the findings, fix the confirmed ones, run the
+   commands again, and repeat until no confirmed finding is left. Then **commit** with `workflow-commit` and the
+   description `Address PR review round <k>` (`<k>` is the round of this loop), and the list of the files that the
+   round changed, new ones too. The body has the form of "The record" in `REVIEW-LOOP.md`, and starts with
    `PR review round <k> (...)`. With no change to commit, make no commit. First look for a change of this ticket that
    is not committed, as step 7 says. Then put the record in the PR body as step 4 says, take out each `head moved:`
    and `not applied:` line that this round settled, and do step 7 only when a commit of the branch is not pushed yet.

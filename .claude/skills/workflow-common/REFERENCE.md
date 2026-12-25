@@ -209,6 +209,26 @@ report" in `RECOVERY.md` says.
 - `.specify/feature.json` points to the current spec. It is per checkout and gitignored.
 - `/speckit-specify`, `/speckit-plan` and `/speckit-tasks` rewrite their files. Make corrections by hand, then run `/speckit-analyze` again.
 
+### The analyze passes
+
+`/speckit-analyze` is required in the spec flow. Run it after `/speckit-tasks`, before the plan review, until it is
+clean. One run is a pass. It needs `.specify/feature.json` ("Spec Kit", above). A run that fails is no pass.
+
+1. Check each finding of the pass ("Checking review findings", below). Fix a confirmed one by hand in the spec folder,
+   or write the reason to leave it. A conflict with the constitution is always fixed. A finding stays open until one
+   of these is done, also when a later pass does not name it. Then run the next pass.
+2. A pass is clean when it reports nothing, or only findings that were left with a reason.
+3. Stop and ask after 3 passes that were not clean, or after a pass with an open finding for which nothing was
+   changed: **Leave the open findings, each with its reason (Recommended)** / **Three more passes** / **Stop**.
+4. Write the record in the `## Plan comparison` section of the issue, above the `Plan review:` line:
+   `Analyze: clean after <n> passes; left: <finding>: <reason>`, or `left: none`. A spec with no such line has not
+   passed. When the ticket is planned again, take the old line out first.
+
+Before a later change of a file in the spec folder, take the `Analyze:` line out of the issue, so that a resume never
+reads an old one. Then do the passes again and write the new line: in a plan review before its `Plan review:` line,
+in a sweep ("Keeping the spec current" in `docs/development.md`) before its commit, and in a code review round as
+"Code review round" in `REVIEW-LOOP.md` says. A tick in `tasks.md` and `review.html` are no such change.
+
 ### Planning mode
 
 "Touches the mod" is the file test in "Is this ticket a release?" below.

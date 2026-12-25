@@ -543,6 +543,12 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
       "the listed files are the ones that must change", "the Constitution Check is honest"
     ]],
     ["workflow-common/BUG-TRIAGE.md", "- **Review of the assessment:**", ["the assessment text"]],
+    ["workflow-common/REFERENCE.md", "\n`/speckit-analyze` is required in the spec flow", ["until it is clean"]],
+    ["workflow-common/REFERENCE.md", "\n3. Stop and ask after 3 passes that were not clean", ["for which nothing was changed"]],
+    ["workflow-common/REFERENCE.md", "\n4. Write the record in the `## Plan comparison`", ["`Analyze: clean after <n> passes; left: <finding>: <reason>`", "A spec with no such line has not passed"]],
+    ["workflow-common/REFERENCE.md", "\nBefore a later change of a file in the spec folder", ["take the `Analyze:` line out of the issue"]],
+    ["workflow-common/REVIEW-LOOP.md", "\nWhen the fixes of a round changed a file", ['"The analyze passes"', "before the tests and the end conditions", "count as findings of `code-review`"]],
+    ["workflow-auto/SKILL.md", "\n| `/speckit-analyze` is not clean after 3 passes", ["Not done"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
