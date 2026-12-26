@@ -229,10 +229,10 @@ Merge commit: 72050449e418319538e59b66867e6937d9690442
 | --- | --- | --- |
 | 1 `claude plugin validate` | pass | Exit 0, "Validation passed". One warning: the plugin has no icon. |
 | 2 `claude plugin test` | pass | Exit 0. 175 tests passed, 0 failed. |
-| 3 The band in a real session | unsure | Not read by anybody. The owner decided on 2026-12-26 to publish without this check (decision record 0019). |
+| 3 The band in a real session | pass | Read after the release. On 2026-12-26 the owner looked at the band in a new session and said that it is right. The session used the installed mod, version 0.7.0, whose files are the same as in the merge commit. The burn, the pulse and the emptying bar show only at certain moments, and were not reported as seen. |
 | 4 The CI run on the merge commit | pass | `success`: https://github.com/tmathura/claude-runway/actions/runs/51946311205 |
 
-The owner decided to publish v0.7.0 without step 3. All other steps passed.
+The owner decided to publish v0.7.0 without step 3 (decision record 0019). Step 3 was done later on the same day, and this table was corrected then. Every step passed.
 
 ***
 
