@@ -2,14 +2,14 @@
 kind: "issue"
 number: 87
 title: "Let workflow-auto start from a new task text"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:52Z"
-closed_at: null
+closed_at: "2026-12-26T02:10:02Z"
 url: "https://github.com/tmathura/claude-runway/issues/87"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #87: Let workflow-auto start from a new task text
@@ -50,3 +50,18 @@ The open #196 of copilot-plugin-cc asks for the same.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #86
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** `new <task text>` starts Step 1 of `workflow-manual` and goes on as a one-ticket run; `new` with no text stops before anything is done; the local reviewers are checked before an issue is made; the run approves the plan and the draft and lists both under "To verify"; a stop before the issue exists goes under "Not done" with the text, the question and the state; both flags work; the skill, `docs/development.md` and the text test change.
+- **Different:** nothing in the approach.
+- **Taken from Codex:** a text of only spaces counts as no text.
+
+Changed by the plan review:
+
+- After a failed `workflow-ticket`, the run looks for the issue on GitHub before it tries again, so that no second issue is made (Copilot CLI).
+
+Plan review: 1 round, Codex not available (usage limit), Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
