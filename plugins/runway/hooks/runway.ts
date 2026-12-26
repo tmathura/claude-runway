@@ -167,16 +167,18 @@ async function takeNewer($: EngineInterface) {
 // saved: another session shows no other. The saved limits are deleted only when this update took
 // the view's limits away. True means that this session saved a reading.
 async function follow($: EngineInterface, at: number, change: (before: View) => View): Promise<boolean> {
-  let isGone = false;
+  let hasTakenAway = false;
   // Compared outside the update, another event at the same time could hide that the limits left.
   await update($, view, (before) => {
     const after = change(before);
-    isGone = before.limits.length > 0 && after.limits.length === 0;
+    hasTakenAway = before.limits.length > 0 && after.limits.length === 0;
     return after;
   });
   const { limits, ownAt } = await read($, view);
   const lasting = limits.filter((limit) => !Number.isNaN(Date.parse(limit.resetsAt ?? "")));
   // The event that took the limits away deletes, also when a later event has set the times since.
+  // When that later event brought limits back, the saved reading is its own and stays.
+  const isGone = hasTakenAway && limits.length === 0;
   if (!isGone && (ownAt !== at || lasting.length === 0)) {
     return false;
   }

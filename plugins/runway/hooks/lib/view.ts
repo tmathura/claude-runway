@@ -137,7 +137,14 @@ export function withMeasure(view: View, reading: Reading, now: number): View {
   const next = withFigures(view, reading);
   // An empty list also comes before the first answer of a session. It clears a reading only when
   // Claude Code says the limits left, as after a change to an account that has none.
-  return limitsChanged(reading) ? withOwnLimits(next, cleanLimits(reading.rateLimits), now) : next;
+  const limits = limitsChanged(reading) ? usableLimits(reading.rateLimits) : null;
+  return limits ? withOwnLimits(next, limits, now) : next;
+}
+
+// An empty list says that the account has no limits. A list that is absent or wrong says nothing.
+function usableLimits(list: unknown): Limit[] | null {
+  const limits = cleanLimits(list);
+  return limits.length > 0 || (Array.isArray(list) && list.length === 0) ? limits : null;
 }
 
 // The figures of a reading that does not say the limits are new.
@@ -223,13 +230,10 @@ export function withTurn(view: View, turn: Turn): View {
   const own = cleanContext(turn.reading.context)?.tokens;
   const tokens = cache && isNumber(own) ? own : null;
   // After an answer, the list is what the account has. An empty one then means "no limits", also
-  // when the limits shown came from another session's saved reading. A list that is absent or
-  // wrong says nothing.
-  const list = turn.reading.rateLimits;
-  const limits = cleanLimits(list);
-  const isUsable = limits.length > 0 || (Array.isArray(list) && list.length === 0);
-  const next = cache && isUsable ? withOwnLimits(measured, limits, turn.now) : measured;
-  const mark = markOf(next.usd, limits);
+  // when the limits shown came from another session's saved reading.
+  const limits = usableLimits(turn.reading.rateLimits);
+  const next = cache && limits ? withOwnLimits(measured, limits, turn.now) : measured;
+  const mark = markOf(next.usd, limits ?? []);
   // The mark is this session's own figure. A turn that brings no 5-hour reading keeps the mark from
   // before, and never takes the figure that another session saved.
   if (mark.fiveHour === null && view.mark && next.limits.some((limit) => limit.kind === "five_hour")) {

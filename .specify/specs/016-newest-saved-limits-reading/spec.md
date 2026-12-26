@@ -36,6 +36,13 @@
 - When the limits left the account, a record with a later time stays (FR-007). Before, the record was always deleted
   ([research.md](research.md) §10).
 
+### Session 2026-12-26 (code review round 2)
+
+- A measure that names `rateLimits` but has no usable list changes no limits, as a turn (FR-002). Before, it took the
+  limits away, as version 0.1.2 does. With FR-011 the session would then also refuse each later record.
+- When a later event of the session brought limits again before the delete, the record stays (FR-007). Before, the
+  first event deleted the record that the later one had saved.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See the newest limits in every open session (Priority: P1)
@@ -114,7 +121,8 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
 - An answer with limits that have no reset time: the session shows them and saves nothing, as today. An
   older record does not replace them.
 - A new session has limits of its own at its start: it shows them and not the saved ones, as today.
-- A turn brings a list with no limit that can be read: the limits stay, as today.
+- A turn, or a measure that names `rateLimits`, brings no list, or a list with no limit that can be read: the limits
+  stay, with their time.
 - No person at the prompt: there is no timer, so there is no extra read.
 - The store fails on a tick: the band stays as it is, and the next tick tries again.
 - `/clear` and a resume: the limits stay, with their time.
@@ -127,9 +135,9 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
 
 - **FR-001**: The mod MUST save the limits as one record, `{ at, limits }`. `at` is the time of the event that
   brought them, in milliseconds.
-- **FR-002**: Only these events MUST write the record: the end of a main-thread turn that has token counts above zero
-  and a usable list of limits (one with a limit that can be read, or an empty one), and a measure that names
-  `rateLimits` in `changed`.
+- **FR-002**: Only these events MUST write the record: the end of a main-thread turn that has token counts above zero,
+  and a measure that names `rateLimits` in `changed`. Both only with a usable list of limits: one with a limit that
+  can be read, or an empty one.
 - **FR-003**: The mod MUST NOT replace a saved record whose time is later than the time of the event. A record with
   the same time, with no time or with a time later than now counts as older. The one exception is two saves within
   milliseconds ([research.md](research.md) §4).
@@ -141,7 +149,7 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
 - **FR-006**: A record with no time, or with a time later than now, MUST NOT replace any reading on a tick.
 - **FR-007**: The rules of today MUST hold: a saved limit whose reset time has passed is not shown, only a limit whose
   reset time is a date is saved, and the record is deleted when the limits left the account, unless its time is later
-  than the time of that event.
+  than the time of that event, or a later event has brought limits again.
 - **FR-008**: A record of another session MUST NOT change the cost mark, the context, the chart or the cache.
 - **FR-009**: A measure that does not name `rateLimits`, and a turn that sent nothing to the model, MUST NOT replace
   limits that came from a newer record of another session.

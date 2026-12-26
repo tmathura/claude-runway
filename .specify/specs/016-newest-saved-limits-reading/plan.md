@@ -33,8 +33,8 @@ whose it is. The comparison is in pure functions in `lib/view.ts`; `runway.ts` o
   - `withNewer(view, saved, now)` (tick): returns the same view when the record has no time, is not later than
     `limitsAt` (a `limitsAt` later than now counts as none), or has no limit whose reset is ahead, and when the last
     own limits of the session were an empty list. Otherwise the limits of the record, with `limitsAt`.
-  - `withMeasure(view, reading, now)`: a measure that names `rateLimits` sets the limits and both times. Another
-    one sets the limits only while `limitsAt` equals `ownAt`, and no time.
+  - `withMeasure(view, reading, now)`: a measure that names `rateLimits` and has a usable list sets the limits and
+    both times. Another one sets the limits only while `limitsAt` equals `ownAt`, and no time.
   - `withStart`: limits of the start replace those of the saved record, and set both times to `null`. This holds
     although the start names no `rateLimits`.
   - `withTurn`: a turn with token counts above zero and a usable list (one with a limit that can be read, or an empty
@@ -45,8 +45,8 @@ whose it is. The comparison is in pure functions in `lib/view.ts`; `runway.ts` o
     events at the same time do not hide from each other that the limits left. It saves only when `ownAt` equals that
     time after the update, so the event brought limits. It reads the record, then the clock, and does not save when
     `savedAt` of the record is later than the event. The event that took the limits away deletes the record by the
-    same rule, also when a later event has set `ownAt` since. After a save it notes that this session saved since the
-    last tick.
+    same rule, also when a later event has set `ownAt` since, but not when the view has limits again. After a save it
+    notes that this session saved since the last tick.
   - The tick reads the record, unless the session saved since the last tick, and updates the view only when
     `withNewer` gives another view. Then it asks for a new draw, because the draw of the tick came before the read.
   - The shape tag is `view-3`.

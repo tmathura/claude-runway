@@ -20,9 +20,9 @@ description: "Tasks for #16: Show the newest saved limits reading in every open 
   tick and at a second start), shown limits with a time in the future; the mark, the context, the chart and the cache
   stay (FR-004, FR-006, FR-007, FR-008, FR-011, FR-012)
 - [x] T003 [US2] Write tests in `tests/view.test.ts` for the times after a measure, a start, a turn and `/clear`, with
-  a newer record shown; a start with its own limits after a saved record with a time; a turn whose list has no limit
-  that can be read; an older record after limits that left the account, and after limits with no reset time (FR-002,
-  FR-009)
+  a newer record shown; a start with its own limits after a saved record with a time; a turn and a measure whose list
+  is absent or has no limit that can be read; an older record after limits that left the account, and after limits
+  with no reset time (FR-002, FR-009)
 - [x] T004 Change `plugins/runway/hooks/lib/view.ts`
 
 ## Phase 2: The hooks
@@ -34,8 +34,8 @@ description: "Tasks for #16: Show the newest saved limits reading in every open 
 - [x] T006 [US2] Write hooks tests: an answer and a measure that names `rateLimits` save with the time; a turn that
   sent nothing and another measure do not (at a later time than the last answer); a later saved record stays (the
   clock of the test moves between the event and the read of the record); a second event at the same time is saved; the
-  limits left while a later record is there; a measure and a turn at the same time when the limits left; another
-  session saves while the turn reads its figures (FR-001, FR-002, FR-003)
+  limits left while a later record is there; a measure and a turn at the same time when the limits left, and when the
+  turn brings limits again; another session saves while the turn reads its figures (FR-001, FR-002, FR-003)
 - [x] T007 [US3] Write hooks tests for a record with no time (FR-003, FR-006)
 - [x] T008 Change `plugins/runway/hooks/runway.ts`, with the shape tag `view-3`
 

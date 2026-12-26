@@ -766,6 +766,27 @@ test("a turn that ends while a measure takes the limits away does not keep the s
   expect(it.store.has("limits")).toBe(false);
 });
 
+test("a turn that brings limits while a measure takes them away keeps its saved reading", async ($, on) => {
+  const it = world(on, [usage(39, 60_000, 1.5), usage(40, 60_000, 2)], { limits: record(39, NOW - 1000) });
+  let isMeasuring = false;
+  on("state.set", async (_, e, next) => {
+    const result = await next(e);
+    // The whole turn runs between the write of the measure and what the measure does next.
+    if (isMeasuring) {
+      isMeasuring = false;
+      await $.turn.complete(TURN as never);
+    }
+    return result;
+  });
+  await $.session.start(START);
+  isMeasuring = true;
+  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+
+  expect(isMeasuring).toBe(false);
+  expect(await shown($, "terminal")).toContain("40%");
+  expect(it.store.get("limits")).toEqual(record(40, NOW));
+});
+
 test("a reading that another session saves while the turn reads its figures stays", async ($, on) => {
   const other = record(41, NOW + 1000);
   const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
