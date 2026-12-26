@@ -7,22 +7,22 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-type Window = { id: PartId; label: string; ms: number; alertWithin: number };
+type Window = { id: PartId; label: string; ms: number; alertWithin: number; minElapsed: number; minUsed: number };
 type Usage = { window: Window; used: number; left: number | null; elapsed: number | null };
 // A window that started again: its new share, and the filled cells of its old one.
 export type Drain = { kind: string; to: number; cells: number };
 type LimitEnd = { endsIn: number; isRecent: boolean; isAlert: boolean };
 
-const WINDOWS: Record<string, Window> = {
-  five_hour: { id: "5h", label: "5h", ms: 5 * HOUR, alertWithin: 30 * MINUTE },
-  seven_day: { id: "7d", label: "7d", ms: 7 * DAY, alertWithin: DAY }
-};
-
-export const CELLS = 8;
-
 // Early in a window a small use reads as a huge pace, so the forecast waits for both.
 const MIN_ELAPSED = 0.1;
 const MIN_USED = 5;
+
+const WINDOWS: Record<string, Window> = {
+  five_hour: { id: "5h", label: "5h", ms: 5 * HOUR, alertWithin: 30 * MINUTE, minElapsed: MIN_ELAPSED, minUsed: MIN_USED },
+  seven_day: { id: "7d", label: "7d", ms: 7 * DAY, alertWithin: DAY, minElapsed: DAY / (7 * DAY), minUsed: 15 }
+};
+
+export const CELLS = 8;
 
 export const RECENT_SPAN = 15 * MINUTE;
 const MIN_GAP = 2 * MINUTE;
@@ -36,7 +36,9 @@ function averageEnd({ window, used, left, elapsed }: Usage): number | null {
   }
 
   const endsIn = ((100 - used) * elapsed * window.ms) / used;
-  return endsIn < left ? endsIn : null;
+  // An end this near is too urgent to wait for the window's own start.
+  const counts = (elapsed >= window.minElapsed && used >= window.minUsed) || endsIn <= window.alertWithin;
+  return counts && endsIn < left ? endsIn : null;
 }
 
 export function isSameReset(one: string, other: string): boolean {

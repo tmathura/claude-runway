@@ -56,6 +56,39 @@ test("a 7-day limit ahead of its pace warns until one day is left", () => {
   assert.equal(text(part), "7d ▰▰▰▰▱▱▱▱ 50% 5d ends in 2d");
 });
 
+test("the 7-day forecast waits for a full day and 15% used, unless the limit ends within 24 hours", async (t) => {
+  const TENTH = 16 * HOUR + 48 * MINUTE;
+  // At 43.75% used, this pace ends the limit in exactly 24 hours.
+  const DAY_LEFT = 18 * HOUR + 40 * MINUTE;
+  const cases: [string, number, number, string, string | null][] = [
+    ["a busy first day", 17 * HOUR, 11, "calm", null],
+    ["a first day that ends the limit in 24h28m", 17 * HOUR, 41, "calm", null],
+    ["a first day that ends the limit in 17 hours", 17 * HOUR, 50, "alert", "17h"],
+    ["30% just before a full day", DAY - 1, 30, "calm", null],
+    ["30% at a full day", DAY, 30, "warn", "2d8h"],
+    ["14.9% at a full day", DAY, 14.9, "calm", null],
+    ["15% at a full day", DAY, 15, "warn", "5d16h"],
+    ["15% after two days, with an end after the reset", 2 * DAY, 15, "calm", null],
+    ["an end in 24 hours", DAY_LEFT, 43.75, "alert", "1d"],
+    ["an end just after 24 hours", DAY_LEFT + 1, 43.75, "calm", null],
+    ["50% just before one tenth of the window", TENTH - 1, 50, "calm", null],
+    ["50% at one tenth of the window", TENTH, 50, "alert", "16h48m"],
+    ["90% before one tenth of the window", 10 * HOUR, 90, "warn", null],
+    ["90% on the first day", 17 * HOUR, 90, "alert", "1h53m"],
+    ["100% on the first day", 17 * HOUR, 100, "alert", null]
+  ];
+
+  for (const [name, passed, percentUsed, tone, end] of cases) {
+    await t.test(name, () => {
+      const part = limitPart({ kind: "seven_day", percentUsed, resetsAt: at(7 * DAY - passed) }, [], NOW);
+
+      assert.equal(part?.tone, tone);
+      assert.equal(text(part)?.split(" ends in ")[1] ?? null, end);
+      assert.equal(text(part)?.includes("reached"), percentUsed === 100);
+    });
+  }
+});
+
 test("a limit that is reached says so and when it resets", () => {
   const part = limitPart({ kind: "five_hour", percentUsed: 100, resetsAt: at(40 * MINUTE) }, [], NOW);
 
