@@ -1,7 +1,7 @@
 ---
 name: workflow-auto
-description: Fix every open claude-runway ticket, or one, from plan to merge without asking, by running workflow-manual for each and answering its questions. A text after the issue number is the owner's instructions for that ticket. --ask-merge asks before each merge and release, --ask-band only for the band reading. Ends with a report of what is not done.
-argument-hint: "[issue number] [--ask-band] [--ask-merge] [instructions]"
+description: Fix every open claude-runway ticket, one of them, or a new task, from plan to merge without asking, by running workflow-manual for each and answering its questions. A text after the issue number is the owner's instructions for that ticket. --ask-merge asks before each merge and release, --ask-band only for the band reading. Ends with a report of what is not done.
+argument-hint: "[issue number] [--ask-band] [--ask-merge] [instructions] | new [--ask-band] [--ask-merge] <task text>"
 disable-model-invocation: true
 ---
 
@@ -17,19 +17,24 @@ has a (Recommended) option.
 
 ## Input
 
-`$ARGUMENTS` is empty, or one or more of these, in any order: an issue number (`12` or `#12`),
-`--ask-band` and `--ask-merge`. When there is a number, all text after these is the owner's instructions for that
-ticket ("Instructions of the owner", below).
+`$ARGUMENTS` is empty, or one or more of these, in any order: an issue number (`12` or `#12`), `--ask-band` and
+`--ask-merge`. The word `new` with a task text can take the place of the number. When there is a number, all text
+after these is the owner's instructions for that ticket ("Instructions of the owner", below).
 
-- No number: fix every open issue that this skill takes (a backlog run).
+- No number and no `new`: fix every open issue that this skill takes (a backlog run).
 - A number: fix that issue only (a one-ticket run).
+- `new` in place of the number, and a text after the flags: the text is a new task. Plan it, create its issue, and run
+  it as a one-ticket run ("A new task", below). `new` with no text, or only spaces: stop before you do anything.
+  Before anything else, also before the report is written, check the text ("Each outgoing text" in
+  `SENSITIVE-TEXT.md`). On a find, or when the check does not run to its end, stop, write no report, and say only the
+  kind or that the check failed.
 - `--ask-merge`: ask before each merge, for the band reading (step 3 of each release run) and before each
   release is published, as `workflow-manual` does.
 - `--ask-band`: ask the owner only for the band reading. Merge each PR that is ready, and publish each
   release whose release run allows it, without asking. With `--ask-merge` it changes nothing.
-- Any other argument: stop and say so before you do anything. That is also a text with no issue number, a text with no
-  letter in it (a second number), a flag in or after the text, and any other word that starts with a dash, because a
-  flag that was read as text could merge without the question that the owner wanted.
+- Any other argument: stop and say so before you do anything. That is also a text with no issue number and no `new`, a
+  text with no letter in it (a second number), a flag in or after the text, and any other word that starts with a
+  dash, because a flag that was read as text could merge without the question that the owner wanted.
 
 First check that `gh` is logged in as the repo owner: `gh api user --jq .login` must equal
 `gh repo view --json owner --jq .owner.login` (the repo is owned by a user, not an organization).
@@ -56,6 +61,26 @@ for the hold, and stop the run before any branch is made.
 Before the queue, also do the readiness check of each local reviewer ("Reviewers" in REFERENCE.md). If one of
 them is not installed or not ready, stop before any branch is made, and list every ticket under "Not done",
 waiting for it.
+
+## A new task
+
+All start checks of "Input" and "The report" end first, also the open exports, the release records and the mod
+version. Then `workflow-manual` starts at its Step 1 with the task text. The table in "Each ticket" answers its
+questions. The run approves the plan and the draft of the issue itself, and lists both under "To verify", with the
+link of the issue. From Step 2 on it is a one-ticket run.
+
+When `workflow-ticket` fails, GitHub can have made the issue all the same. When it gave a number, take that issue.
+Otherwise, before a retry, look for an open issue of the owner that has this title and this body and was made after
+this run started (`gh issue list --author @me --state open --limit 1000 --json number,title,body,createdAt`). When
+there is exactly one, take it. Do the steps of `workflow-ticket` that are left for an issue that you take by hand, and
+never give the skill the draft again; when they fail again, the ticket is Not done. With none, retry once. When the
+search fails twice or finds more than one, stop: the task is Not done, and the issue can exist.
+
+An open requirement ("When to ask the user" in `workflow-manual`) is never filled in. When the run stops before the
+issue exists, there is nothing to comment on or to label. Then write under "Not done": the task text, the question,
+and how far the plan is. An untracked planning folder in the main checkout stays there after each stop. Name its path,
+and say that no other ticket can use Spec Kit planning there until the owner goes on with the issue or, when there is
+no issue yet, deletes the folder and starts `new` again.
 
 ## Instructions of the owner
 

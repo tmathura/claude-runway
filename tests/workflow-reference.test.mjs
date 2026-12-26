@@ -574,6 +574,9 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/SKILL.md", "The one exception is a comment", ["also on a resume"]],
     ["workflow-auto/SKILL.md", "**Store them**", ["`workflow-auto: instructions`", "On a find, post nothing"]],
     ["workflow-auto/SKILL.md", "**Read them**", ["also in a backlog run and on a resume", "by the owner's login", "`workflow-auto: drop instructions`", "from another login is ignored", "does not mean that there are none"]],
+    ["workflow-auto/SKILL.md", "- `new` in place of the number", ["with no text, or only spaces: stop before you do anything", "also before the report is written, check the text"]],
+    ["workflow-auto/SKILL.md", "## A new task", ["All start checks of \"Input\" and \"The report\" end first", "lists both under \"To verify\""]],
+    ["workflow-auto/SKILL.md", "When `workflow-ticket` fails, GitHub", ["When it gave a number, take that issue", "before a retry, look for an open issue", "this title and this body and was made after this run started", "When the search fails twice or finds more than one, stop"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
