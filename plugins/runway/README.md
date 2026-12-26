@@ -40,6 +40,10 @@ the start of the window stays low for some time, but the recent pace shows it at
 two ends. The recent pace needs two readings that are at least 2 minutes apart. When the share does not rise any more,
 the end moves away again.
 
+When the recent pace ends the limit within 30 minutes, `ends in` changes between red and dim every 1.5 seconds. This
+pulse stops 2 minutes after the last new reading, or as soon as the pace is lower. The text then stays red while the end
+is near.
+
 When a prompt takes 1 point of the 5-hour limit or more, the share burns into its new value for a moment. The last digit
 glows after a cheap prompt. From 3 points, the whole number burns, for less than a second:
 

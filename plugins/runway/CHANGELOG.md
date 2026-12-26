@@ -2,6 +2,13 @@
 
 ## Runway mod
 
+### 0.6.0
+
+- When the pace of the last 15 minutes ends the 5-hour limit within 30 minutes, `ends in` pulses: it
+  changes between red and dim every 1.5 seconds.
+- The pulse stops 2 minutes after the last new reading, or as soon as the pace is lower. The text and
+  the width of the band do not change.
+
 ### 0.5.0
 
 - The 5-hour share burns into its new value after a prompt that took 3 points of the limit or more. After

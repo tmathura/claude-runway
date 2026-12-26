@@ -17,7 +17,7 @@ the time, and pure functions turn them into the parts of one row.
 flowchart LR
   subgraph Claude Code
     EV["session.start<br>session.end<br>session.measure<br>turn.complete<br>session.compact"]
-    TICK["clock, every 30 s<br>and 150 ms in an animation"]
+    TICK["clock, every 30 s<br>and faster in an animation"]
     DRAW["ui.render, AbovePrompt"]
   end
   EV --> HOOKS["hooks/runway.ts"]
@@ -37,7 +37,7 @@ flowchart LR
 | `hooks/runway.ts` | The hooks. It is the only file that calls Claude Code (`$`). It reads the figures, updates the view, starts the 30-second timer, runs the short animations and draws the row. |
 | `types/index.d.ts` | The state contract: the types of the view. Claude Code checks each state key of the mod against it. The types are written here once, and `lib/view.ts` reads them from here. |
 | `hooks/lib/view.ts` | The view and the functions that give a new view after each event: a measure, a turn's end, a compaction, `/clear`, an agents reading, a saved limits reading. |
-| `hooks/lib/limits.ts` | The `5h` and `7d` parts: the bar, the time to the reset and the forecast. |
+| `hooks/lib/limits.ts` | The `5h` and `7d` parts: the bar, the time to the reset, the forecast, and how long a high recent pace pulses. |
 | `hooks/lib/burn.ts` | The burn of the 5-hour share after a prompt: when it runs, and the text of each frame. |
 | `hooks/lib/context.ts` | The `ctx` part: the tokens, the share, the chart, the last change and the prompts left. |
 | `hooks/lib/cache.ts` | The `cache` part and its states. |
@@ -72,6 +72,9 @@ sequenceDiagram
   H->>CC: when the answer took 1 point of the 5-hour limit or more: start the timer of the burn
   CC->>H: frame, every 150 ms, 6 times at most
   H->>CC: draw again, and stop this timer after the last frame
+  H->>CC: when a new reading shows a high recent pace: start the timer of the pulse
+  CC->>H: step, every 1.5 seconds, for 2 minutes after the reading at most
+  H->>CC: draw again, and stop this timer after the last step
   CC->>H: tick, every 30 seconds
   H->>S: read the saved limits, unless this session saved its own since the last tick
   H->>V: the saved limits, when their time is later than that of the shown ones
@@ -80,7 +83,7 @@ sequenceDiagram
   CC->>H: session.end
   H->>V: reason clear or resume: reset the conversation's figures, keep the limits
   H->>CC: any other reason: stop the timer
-  H->>CC: each reason: stop the burn
+  H->>CC: each reason: stop the burn and the pulse
 ```
 
 - Each hook ends with the result of `next(e)`, with one exception: the draw hook returns its own row
@@ -95,8 +98,11 @@ sequenceDiagram
   of an answer, of a measure that names the limits, and of a saved reading. A lower share in the same window, or a
   reading of a window that is over, is an older figure and stays out.
 - An animation is no part of the view. `runway.ts` keeps it in a variable, and one function there (`play`) runs its
-  frames. The next answer, `session.start` and `session.end` end it. While the shown share is not the one that the
-  animation goes to, the band shows it as it is.
+  frames. `session.start` and `session.end` end it.
+- The next answer ends the burn too. While the shown share is not the one that the burn goes to, the band shows it as it
+  is.
+- The number of steps of the pulse is set when a reading comes, because between two readings only the time changes. A new
+  reading starts it again, or ends it when the pace is not high any more.
 - A subagent's turn does not count as a prompt. It changes only the agents count.
 - A function in `lib/` that gets an absent or wrong figure returns "no reading". A hook has no
   `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest. The start of an animation has
