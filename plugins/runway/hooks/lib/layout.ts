@@ -3,7 +3,7 @@ import { contextPart } from "./context";
 import { isNumber } from "./format";
 import { isLimitWindow, limitPart } from "./limits";
 import { agentsPart, costPart } from "./meters";
-import type { Part, PartId, Tone, View } from "./view";
+import type { Part, PartId, ShareReading, Tone, View } from "./view";
 
 export const SEPARATOR = " │ ";
 
@@ -17,14 +17,14 @@ const DROP_ORDER: PartId[] = ["agents", "cost", "cache", "context", "7d", "5h"];
 export function describe(view: View, facts: Facts): Part[] {
   // Only a 5-hour or a 7-day window marks a subscription: a gateway's spend limit does not.
   const isSubscription = view.limits.some((entry) => isLimitWindow(entry.kind));
-  const limit = (kind: string) => {
+  const limit = (kind: string, recent: ShareReading[]) => {
     const reading = view.limits.find((entry) => entry.kind === kind);
-    return reading ? limitPart(reading, facts.now) : null;
+    return reading ? limitPart(reading, recent, facts.now) : null;
   };
 
   const parts = [
-    limit("five_hour"),
-    limit("seven_day"),
+    limit("five_hour", view.recent),
+    limit("seven_day", []),
     contextPart(view.context, view.history, view.pace),
     cachePart(view.cache, view.isCompacted, {
       now: facts.now,

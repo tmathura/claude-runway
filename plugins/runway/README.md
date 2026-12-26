@@ -30,15 +30,20 @@ the window's time has passed:
 - A filled cell in yellow or red is use ahead of the clock: you use the limit faster than time passes.
 
 When your pace would reach the limit before it resets, the part adds `ends in 40m`: the time until
-the limit ends at this pace. The forecast starts when one tenth of the window has passed and 5% is
+the limit ends at this pace. This forecast starts when one tenth of the window has passed and 5% is
 used, because an early reading gives a wild pace.
+
+The `5h` part also looks at the pace of the last 15 minutes. When you start to use the limit fast, the average since
+the start of the window stays low for some time, but the recent pace shows it at once. The part shows the sooner of the
+two ends. The recent pace needs two readings that are at least 2 minutes apart. When the share does not rise any more,
+the end moves away again.
 
 ### The states
 
 | Part | Yellow | Red |
 | --- | --- | --- |
-| `5h` | The pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 30 minutes or less |
-| `7d` | The same | The limit is reached, or it ends in 24 hours or less |
+| `5h` | The average pace or the recent pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 30 minutes or less |
+| `7d` | The average pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 24 hours or less |
 | `ctx` | 75% of the window, or 10 prompts left or less | 90% of the window, or 3 prompts left or less |
 | `cache` | One sixth of its life is left, or the model changed | Cold |
 
@@ -98,7 +103,7 @@ a prompt, an answer or a tool call.
 
 It keeps the latest limits reading in the plugin's local storage, so that a new session can show
 it. It keeps the view of the present session (the figures above and the context size after each of
-the last 8 prompts) in the session's memory only.
+the last 8 prompts, and the 5-hour readings of the last 15 minutes) in the session's memory only.
 
 ## How it works
 

@@ -17,7 +17,7 @@ import {
 import type { Style, View } from "./lib/view";
 
 // Change the tag when the view's fields change: it declines what an earlier version stored.
-const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-3" });
+const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-4" });
 
 const SAVED_LIMITS = "limits";
 const TICK_MS = 30_000;

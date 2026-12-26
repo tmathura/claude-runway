@@ -1,4 +1,5 @@
 import { isNumber } from "./format";
+import { RECENT_SPAN, isSameReset } from "./limits";
 import type {
   Agents,
   CacheReading,
@@ -6,6 +7,7 @@ import type {
   CostMark,
   LastTurn,
   Limit,
+  ShareReading,
   View
 } from "../../types";
 
@@ -16,7 +18,7 @@ export type PartId = "5h" | "7d" | "context" | "cache" | "cost" | "agents";
 export type Part = { id: PartId; tone: Tone; runs: Run[] };
 
 // The view is the mod's state contract, which Claude Code reads from one file with no imports.
-export type { Agents, CacheReading, ContextReading, CostMark, LastTurn, Limit, View };
+export type { Agents, CacheReading, ContextReading, CostMark, LastTurn, Limit, ShareReading, View };
 
 // What Claude Code reports. Every field can be absent or wrong: the API is early access.
 export type Reading = { context?: unknown; rateLimits?: unknown; cost?: unknown; changed?: unknown };
@@ -38,6 +40,7 @@ export const EMPTY: View = {
   limits: [],
   limitsAt: null,
   ownAt: null,
+  recent: [],
   context: null,
   history: [],
   pace: [],
@@ -128,9 +131,24 @@ export function limitsChanged(reading: Reading): boolean {
   return Array.isArray(reading.changed) && reading.changed.includes("rateLimits");
 }
 
+function withShare(recent: ShareReading[], limits: Limit[], at: number): ShareReading[] {
+  const limit = limits.find((entry) => entry.kind === "five_hour");
+  const resetsAt = limit?.resetsAt;
+  if (!limit || resetsAt === undefined || Number.isNaN(Date.parse(resetsAt))) {
+    return recent;
+  }
+
+  const { percentUsed } = limit;
+  const kept = recent.filter(
+    (entry) => isSameReset(entry.resetsAt, resetsAt) && entry.at < at && at - entry.at <= RECENT_SPAN
+  );
+  // The share of one window only rises: a lower one is an older figure that came late.
+  return kept.some((entry) => entry.percentUsed > percentUsed) ? kept : [...kept, { at, percentUsed, resetsAt }];
+}
+
 // Limits that an event of this session brought: the shown ones are then its own.
 function withOwnLimits(view: View, limits: Limit[], now: number): View {
-  return { ...view, limits, limitsAt: now, ownAt: now };
+  return { ...view, limits, limitsAt: now, ownAt: now, recent: withShare(view.recent, limits, now) };
 }
 
 export function withMeasure(view: View, reading: Reading, now: number): View {
@@ -190,7 +208,8 @@ export function withSaved(view: View, saved: unknown, now: number): View {
   if (view.limits.length > 0 || limits.length === 0 || hasNoLimits(view)) {
     return view;
   }
-  return { ...view, limits, limitsAt: savedAt(saved, now) };
+  const at = savedAt(saved, now);
+  return { ...view, limits, limitsAt: at, recent: at === null ? view.recent : withShare(view.recent, limits, at) };
 }
 
 export function withNewer(view: View, saved: unknown, now: number): View {
@@ -203,7 +222,7 @@ export function withNewer(view: View, saved: unknown, now: number): View {
   if (at === null || (shownAt !== null && at <= shownAt) || limits.length === 0 || hasNoLimits(view)) {
     return view;
   }
-  return { ...view, limits, limitsAt: at };
+  return { ...view, limits, limitsAt: at, recent: withShare(view.recent, limits, at) };
 }
 
 export function withStart(view: View, reading: Reading): View {
@@ -220,8 +239,8 @@ export function withStart(view: View, reading: Reading): View {
 // No session.start comes for it, so the 5-hour mark stays as the start of its first prompt. The
 // dollar total is the old conversation's and goes.
 export function withClear(view: View): View {
-  const { limits, limitsAt, ownAt, agents, mark } = view;
-  return { ...EMPTY, limits, limitsAt, ownAt, agents, mark: mark && { ...mark, usd: null } };
+  const { limits, limitsAt, ownAt, recent, agents, mark } = view;
+  return { ...EMPTY, limits, limitsAt, ownAt, recent, agents, mark: mark && { ...mark, usd: null } };
 }
 
 export function withTurn(view: View, turn: Turn): View {

@@ -20,3 +20,4 @@ Built by `npm run history`. Do not edit. The rules for a record are in [docs/dev
 - [0016. Show fast usage as a pace figure in the band](0016-show-fast-usage-as-a-pace-figure.md): accepted, 2026-11-14
 - [0017. No constant animation in the band](0017-no-constant-animation-in-the-band.md): accepted, 2026-11-14
 - [0018. No CI check for a `specs/` folder at the repo root](0018-no-ci-check-for-a-root-specs-folder.md): accepted, 2026-11-15
+- [0019. Publish v0.2.0 and the releases of the band backlog without a band reading](0019-publish-the-band-backlog-without-a-band-reading.md): accepted, 2026-12-26

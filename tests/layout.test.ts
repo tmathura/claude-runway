@@ -21,6 +21,7 @@ const FULL: View = {
   ],
   limitsAt: NOW,
   ownAt: NOW,
+  recent: [],
   context: { tokens: 60_000, window: 200_000 },
   history: [60_000],
   pace: [60_000],
@@ -112,4 +113,36 @@ test("the width counts the separators between the parts", () => {
 
   assert.equal(width(parts), 8);
   assert.equal(width([]), 0);
+});
+
+test("the recent pace of the 5-hour limit shows in one row at 80 columns", () => {
+  const resetsAt = at(4 * HOUR + 32 * MINUTE);
+  const view: View = {
+    ...FULL,
+    limits: [{ kind: "five_hour", percentUsed: 41, resetsAt }, ...FULL.limits.slice(1)],
+    recent: [
+      { at: NOW - 15 * MINUTE, percentUsed: 35, resetsAt },
+      { at: NOW, percentUsed: 41, resetsAt }
+    ]
+  };
+  const row = arrange(describe(view, facts), 80);
+
+  assert.ok(width(row) <= 80);
+  assert.equal(row[0]?.id, "5h");
+  assert.equal(row[0]?.runs.at(-1)?.text, " ends in 2h27m");
+});
+
+test("the 7-day part does not use the 5-hour readings", () => {
+  // The two windows end together here, so only the kind of the limit keeps the readings out.
+  const resetsAt = at(4 * HOUR);
+  const limits = ["five_hour", "seven_day"].map((kind) => ({ kind, percentUsed: 41, resetsAt }));
+  const recent = [
+    { at: NOW - 15 * MINUTE, percentUsed: 20, resetsAt },
+    { at: NOW, percentUsed: 41, resetsAt }
+  ];
+  const parts = (view: View) => describe(view, facts).slice(0, 2);
+  const [before, after] = [parts({ ...FULL, limits }), parts({ ...FULL, limits, recent })];
+
+  assert.notDeepEqual(after[0], before[0]);
+  assert.deepEqual(after[1], before[1]);
 });
