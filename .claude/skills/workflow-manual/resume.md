@@ -26,18 +26,17 @@ planning folder.
    rev-parse -q --verify MERGE_HEAD` prints a commit that `git merge-base --is-ancestor MERGE_HEAD origin/main` finds
    on `main`, a merge of `origin/main` is not committed: go to row 1 of "Where the run goes on" now, because the next
    points need a clean tree.
-3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch
-   ("Find the PR" in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of
-   the worktree has no such section, or its `SENSITIVE-TEXT.md` has no "Each outgoing text", the worktree is
-   older than these rules. Then use every workflow file and script of `$MAIN`
-   (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each later step of the run, also where
-   a file names another one, and `node "$MAIN/scripts/history.mjs" scan` for each scan. Go on with an open PR.
-   With no open PR and a merged one, the PR merged after the check in "Input": do "The state of the ticket"
-   there again, which asks when the issue is open. A closed PR counts as no PR: name it in the report.
-   Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
-   change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When
-   `git status` lists the planning folder's `review.md`, and it was not written by hand ("Spec review page"
-   in REFERENCE.md), a page step was cut off. Put the page back first:
+3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch ("Find the PR"
+   in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of the worktree has no such
+   section, or its `SENSITIVE-TEXT.md` has no "Each outgoing text", the worktree is older than these rules. Then use
+   every workflow file and script of `$MAIN` (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each
+   later step of the run, also where a file names another one, and `node "$MAIN/scripts/history.mjs" scan` for each
+   scan. Go on with an open PR. With no open PR and a merged one, the PR merged after the check in "Input": do "The
+   state of the ticket" there again, which asks when the issue is open. A closed PR counts as no PR: name it in the
+   report. Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
+   change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When `git status` lists
+   the planning folder's `review.md`, or its old `review.html`, and it was not written by hand ("Spec review page" in
+   REFERENCE.md), a page step was cut off. Put each of these files back first:
    `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
    `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made

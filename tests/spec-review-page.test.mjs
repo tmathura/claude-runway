@@ -138,7 +138,7 @@ test("the build writes a page with the marker, the title and a link for each cit
     ""
   ].join("\n"));
   const last = result.stdout.trimEnd().split(/\r?\n/).at(-1);
-  assert.equal(last, `wrote ${ctx.page}  (${Buffer.byteLength(page).toLocaleString("en-US")} bytes)`);
+  assert.equal(last, `wrote ${ctx.page.replaceAll(path.sep, "/")}  (${Buffer.byteLength(page).toLocaleString("en-US")} bytes)`);
   assert.deepEqual(fs.readdirSync(ctx.spec).sort(), ["review.md", "spec.md"], "no temp file is left");
 });
 
@@ -291,6 +291,17 @@ for (const [name, code] of [
   test(`a citation in ${name} fails, also when the same citation is a link elsewhere`, { skip }, () => {
     const ctx = makeSpec({ "spec.md": SPEC_MD });
     assertFails(build(ctx, `${GOOD}\n${code}`), /as a link: spec\.md:3\./);
+    assert.ok(!fs.existsSync(ctx.page));
+  });
+}
+
+for (const [name, link] of [
+  ["a reference link", "[x][1]\n\n[1]: spec.md?plain=1#L3\n"],
+  ["an HTML link", '<a href="spec.md?plain=1#L3">x</a>\n']
+]) {
+  test(`${name} to a line, written by hand, fails, and nothing is written`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    assertFails(build(ctx, `${GOOD}\n${link}`), /write it as \[\[cite <file>:<line>\]\]/);
     assert.ok(!fs.existsSync(ctx.page));
   });
 }

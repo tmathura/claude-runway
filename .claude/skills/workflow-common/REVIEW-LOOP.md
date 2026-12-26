@@ -56,8 +56,9 @@ with a reason.
 ### The text of a spec or assessment review
 
 Copy the text word for word, with the path of the planning folder for `<folder>`. Name each Markdown file that the
-folder and its subfolders have now. The spec text is the focus text of the working-tree call. The assessment text
-goes in the prompt file, above `assessment.md` and the issue text (the task description, when there is no issue yet).
+folder and its subfolders have now, but not the review page `<folder>/review.md`. The spec text is the focus text of
+the working-tree call. The assessment text goes in the prompt file, above `assessment.md` and the issue text (the task
+description, when there is no issue yet).
 
 **Spec text:**
 

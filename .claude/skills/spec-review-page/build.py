@@ -322,6 +322,10 @@ def main() -> int:
         why = "there is no previous page" if prev is None else "the commit of the previous page does not exist"
         print(f'not written: the content has the section "What moved", but {why}; drop the section', file=sys.stderr)
         return 1
+    # Such a link would hide a citation that did not become a link, because the check compares counts.
+    if "?plain=1#L" in content:
+        print("not written: the content has its own link with ?plain=1#L; write it as [[cite <file>:<line>]]", file=sys.stderr)
+        return 1
 
     cites: dict[tuple[str, int], str] = {}
     wrong = []
@@ -408,7 +412,7 @@ def main() -> int:
             pass
         print(f"not written: {out}: {e.strerror or e}", file=sys.stderr)
         return 1
-    print(f"\nwrote {out}  ({len(data):,} bytes)")
+    print(f"\nwrote {out.as_posix()}  ({len(data):,} bytes)")
     return 0
 
 

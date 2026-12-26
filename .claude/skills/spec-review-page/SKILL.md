@@ -122,6 +122,10 @@ its line before you hand the page over.
 
 ## Step 4: Build and check
 
+The build sends the page to GitHub. So first do the two checks of `SENSITIVE-TEXT.md` (in
+`.claude/skills/workflow-common/`, "Each outgoing text") on `content.md` and the title: the scan must end with exit 0,
+and you read the text for a secret or a private detail. On a find, do not build. Say only its kind.
+
 ```bash
 uv run --no-project --python '>=3.9' python .claude/skills/spec-review-page/build.py "<spec dir>" "<scratchpad>/content.md" --ticket '#<n>' --title '<spec title>' --snapshot <hash> --date <yyyy-mm-dd>
 ```
@@ -130,7 +134,8 @@ Write each `'` in the title as `'\''`. Do not use double quotes.
 
 The build writes `<spec dir>/review.md`, and overwrites only a file that carries its own marker. It refuses a spec
 folder that is or holds a link, and a content file inside the spec folder. It fails when a citation names a file or a
-line that does not exist.
+line that does not exist, and when the content has a link of its own with `?plain=1#L`: write each such link as a
+citation.
 
 Before it writes, it sends the page to GitHub's renderer (`gh api markdown`), and fails when a citation is no link in
 the answer. So it needs `gh` with a login. Without it nothing is written.

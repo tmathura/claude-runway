@@ -427,7 +427,8 @@ To build the page:
    `RECOVERY.md`.
 3. The main session commits the page on its own: `workflow-commit` with the description `Refresh the spec review page`
    and the file list `<folder>/review.md`. An old `<folder>/review.html` with the skill's marker was the first
-   baseline: remove it in the same commit (`git rm -q -- '<folder>/review.html'`, and add it to the file list).
+   baseline: delete it (`rm -f -- '<folder>/review.html'`) and add it to the file list, so that the same commit
+   removes it.
 
 The page commit gets no review round, and it does not open an ended loop again.
 
