@@ -2,12 +2,12 @@
 kind: "issue"
 number: 16
 title: "Show the newest saved limits reading in every open session"
-state: "open"
-state_reason: null
-labels: ["enhancement","question"]
+state: "closed"
+state_reason: "completed"
+labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-14T23:26:08Z"
-closed_at: null
+closed_at: "2026-12-26T06:56:12Z"
 url: "https://github.com/tmathura/claude-runway/issues/16"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run","Plan comparison"]
 ---
@@ -90,6 +90,15 @@ Codex and Copilot each wrote a plan from this issue alone, before they saw Claud
 - **A write that checks and sets in one step.** Codex asked whether the store has one. It has (`ifVersion`). Claude does not use it in this ticket: it needs a versioned read, a retry loop and a new store stand-in in the tests, for a race of a few milliseconds that the next answer corrects. The spec names the race (research §4).
 - **The skipped read.** Both reviewers note that reading on every tick is simpler, and Codex notes that a record saved just before a skipped tick shows one tick later. Claude keeps the owner's decision and writes the 60-second bound into the spec (research §5).
 - **#17** planned the tag `view-3`; it now takes `view-4`.
+- **Planned again on 2026-12-25:** the folder of the first planning was not on this machine. The new spec is written from this issue and keeps each decision above. New: a saved time that is later than now counts as no time.
+- **Applied from the review of the new plan:** the band is drawn again after a session took a newer record; a test for one read and no write on an idle tick (Copilot CLI).
+- **Rejected in that review:** a write that checks and sets in one step (Copilot CLI): decided above, for a race of a few milliseconds that the next answer corrects. A time for the limits at the start (Copilot CLI): each answer saves its limits, so the saved record is never older than the last answer.
+- **Changed by `/speckit-analyze`:** the clock just after the read of the record decides if a saved time is in the future; limits that a session has at its start win over the saved ones, as today; a record with the same time counts as older; a list with no limit that can be read changes nothing.
+- **Rejected in round 2 of that review** (Copilot CLI): two sessions that get an answer in the same millisecond can show two readings. The next answer corrects it.
+
+Analyze: clean after 1 passes; left: none
+
+Plan review: 2 rounds, Codex not available (usage limit), Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
 
 Spec: .specify/specs/016-newest-saved-limits-reading/
 
@@ -110,3 +119,30 @@ workflow-auto: waits for the owner
 - Stop the ticket.
 
 Answer with a comment that starts with `decision:`, then remove the `question` label. Only a comment from the repo owner counts.
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T05:47:50Z, https://github.com/tmathura/claude-runway/issues/16#issuecomment-8085879202
+
+The hold of 2026-12-09 is over. On 2026-12-25 the owner told the running session to go on with every ticket and to take the recommended option. The spec folder of the first planning was never pushed and is not on this machine, so the spec is written again from this issue. Codex is at its usage limit until 2026-12-30, so the ticket goes on without it. Copilot CLI, `code-review`, Copilot on GitHub and CI still check it.
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T05:47:52Z, https://github.com/tmathura/claude-runway/issues/16#issuecomment-8085879643
+
+Plan review round 1 (2026-12-25): Copilot CLI needs-attention, 4 findings, on the new spec. Codex: not available (usage limit).
+
+fixed: Copilot CLI: the band must be drawn again after a session took a newer record. The plan and a test say so now.
+fixed: Copilot CLI: no test showed that an idle tick does one read and no write. There is a task for it now.
+rejected: Copilot CLI: a write that checks and sets in one step: rare case: a race of a few milliseconds that the next answer corrects (research.md, section 4).
+rejected: Copilot CLI: a time for the limits at the start of a session: by design: each answer saves its limits, so the saved record is never older than the last answer (research.md, section 2).
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T05:47:53Z, https://github.com/tmathura/claude-runway/issues/16#issuecomment-8085880055
+
+Plan review round 2 (2026-12-26): Copilot CLI needs-attention, 1 finding. Codex: not available (usage limit). Before this round, three passes of `/speckit-analyze` changed the spec: which clock decides that a time is in the future, the limits at the start, and two saves at the same time.
+
+rejected: Copilot CLI: two sessions that get an answer in the same millisecond can show two readings: rare case: the next answer corrects it (research.md, section 4).
+
+loop ended: no finding changed a requirement or a contract
