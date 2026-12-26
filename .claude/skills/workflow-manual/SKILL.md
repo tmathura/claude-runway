@@ -231,9 +231,13 @@ this step starts a new round on the current head, unless the loop has ended ("Re
 requirement or contract change" in `REVIEW-LOOP.md`).
 
 1. The docs check: check the diff against `CLAUDE.md` and the docs it links to. With Spec Kit feature planning, also
-   check it against `spec.md` and `plan.md`. With bug triage, check it against `assessment.md` and the "Deviations
-   from Assessment" in `fix.md`. In Claude plan mode, also check it against the acceptance criteria of the issue. Skip
-   the spec review page ("The spec review page is not reviewed" in `REVIEW-LOOP.md`).
+   check it against the whole spec folder, not only the files of the diff. In the changed text of the folder, report a
+   number, a rule, a contract shape or a decision that another file of the folder states too, and a step to operate
+   the mod, each with the file where it belongs ("Implementation-to-Spec Consistency" in the constitution). The dated
+   record and a copy that a `speckit-*` skill needs are allowed, but such a copy with an old value is a finding. With
+   bug triage, check it against `assessment.md` and the "Deviations from Assessment" in `fix.md`. In Claude plan mode,
+   also check it against the acceptance criteria of the issue. Skip the spec review page ("The spec review page is not
+   reviewed" in `REVIEW-LOOP.md`).
 2. Report the checks that ran and the findings, with `path:lines` and their source.
 3. Check the findings of all of them together (REFERENCE.md "Checking review findings" says which part a
    `sonnet` subagent does). Fix the confirmed ones by the rules of Step 4, code in an `opus` subagent, and run Step 5 again. With bug triage, a round that

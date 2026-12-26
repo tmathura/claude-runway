@@ -560,6 +560,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-manual/SKILL.md", "- With bug triage, run", ['"Failing test first" (`BUG-TRIAGE.md`) in its prompt']],
     ["workflow-common/PR-REVIEW-LOOP.md", "\n4. **Check the findings**", ['follow "A later fix" in `BUG-TRIAGE.md`']],
     ["workflow-auto/SKILL.md", "\n| The assessment says `Mode: spec flow`", ["Not done, unless the owner decided it already"]],
+    ["workflow-manual/SKILL.md", "\n1. The docs check:", ["the whole spec folder", "In the changed text of the folder, report a number", "that another file of the folder states too, and a step to operate the mod, each with the file where it belongs"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",
