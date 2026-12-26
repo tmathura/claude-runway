@@ -2,14 +2,14 @@
 kind: "issue"
 number: 20
 title: "Empty the bar in steps when a limit window resets"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-14T23:36:26Z"
-closed_at: null
+closed_at: "2026-12-26T12:15:37Z"
 url: "https://github.com/tmathura/claude-runway/issues/20"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run","Plan comparison"]
 ---
 
 # Issue #20: Empty the bar in steps when a limit window resets
@@ -64,3 +64,34 @@ When a reading shows that a limit window started again, its bar empties in a few
 - Planning mode: Spec Kit spec flow. Release: minor.
 
 Depends on #18
+
+## Plan comparison
+
+Copilot CLI wrote a plan from this issue alone, before it saw Claude's plan. The plan of Codex is missing: it is at its usage limit until 2026-12-30.
+
+- **Agreed:** a reset is a reset time that is one minute or more later, with a lower share; a pure function finds the resets of both windows; one cell for each frame of 150 ms, with `play` from #18; one timer for both bars; only the number of filled cells is replaced, so the text and the width come from the new reading; a start in the change of the view at the three places that bring limits; the guards of #18 and #19 (a person at the prompt, the counter); a `try`; the end at `/clear`, a resume, a new start and the end of the session.
+- **Different, the reading before it:** Copilot CLI adds a flag, so that only a reading that this session got itself counts as the earlier one. Claude's plan takes the limits that the band showed, also when another session saved them. The person saw that bar, and a new session takes no saved limit whose reset time has passed.
+- **Different, a new reading during the animation:** Copilot CLI ends the animation at each new reading. Claude's plan ends it only when the reading has another share or reset time for a window that empties. Claude Code sends the same limits again after each answer, and that would cut the animation short.
+- **Different, the place of the code:** Copilot CLI makes a new file for it. Claude's plan puts it in `lib/limits.ts`, which has the cells of the bar already.
+- **Different, the release:** Copilot CLI says 0.6.0. That version is #19, so this one is 0.7.0.
+- **Taken from Copilot CLI:** a test for a bar that goes from 8 cells to 0.
+
+Analyze: clean after 3 passes; left: none
+
+Plan review: 1 round, Copilot CLI needs-attention, Codex not available (usage limit); exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/020-empty-bar-at-reset/
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T11:52:41Z, https://github.com/tmathura/claude-runway/issues/20#issuecomment-8092288160
+
+Plan review round 1 (2026-12-26): Copilot CLI needs-attention. Codex: not available (usage limit).
+
+fixed: Copilot CLI: the spec does not say if a limit whose reset time has passed still counts as the reading before: wording only: the view keeps that reading and only hides its part. The spec says so now, and T006 has a test for a reading that comes some time after the end of the old window
+
+fixed: Copilot CLI: FR-001 leaves out the case of the same number of cells, and no text names a reading that has lost the window: wording only: the first was in story 2 and is now in FR-001 too; FR-006 and T005 name the second
+
+rejected: Copilot CLI: a rise from 4% to 5% during the animation cuts it short: by design: this issue says that a new reading during the animation cancels the timer. Only a reading with the same limits lets it go on
+
+loop ended: no finding changed a requirement or a contract

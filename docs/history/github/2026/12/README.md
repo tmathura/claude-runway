@@ -118,8 +118,10 @@ Built by `npm run history`. Do not edit.
 - [PR #199: [#21] Give the calm band more colour](pull-199.md), merged
 - [PR #201: [#18] Burn the 5-hour share into its new value after a prompt](pull-201.md), merged
 - [PR #203: [#19] Pulse the recent pace figure while the pace is high](pull-203.md), merged
+- [PR #205: [#20] Empty the bar in steps when a limit window resets](pull-205.md), merged
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published
 - [Release v0.5.0](release-v0.5.0.md), published
 - [Release v0.6.0](release-v0.6.0.md), published
+- [Release v0.7.0](release-v0.7.0.md), published
