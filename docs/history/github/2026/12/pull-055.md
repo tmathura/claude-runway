@@ -26,17 +26,6 @@ Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this fil
 
 **Body** by `dependabot[bot]`, 2026-12-18T09:54:18Z, https://github.com/tmathura/claude-runway/pull/55
 
-[//]: # (dependabot-start)
-⚠️  **Dependabot is rebasing this PR** ⚠️ 
-
-Rebasing might not happen immediately, so don't worry if this takes some time.
-
-Note: if you make any changes to this PR yourself, they will take precedence over the rebase.
-
----
-
-[//]: # (dependabot-end)
-
 Bumps [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node) from 26.6.6 to 26.6.12.
 <details>
 <summary>Commits</summary>
@@ -76,7 +65,7 @@ Bumps [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `e1933fd3-8121-4bfa-828b-3f539eb0bd00`
+> - **Run ID**: `159f8a2c-d7b1-4244-b17a-45baf2bb2ba3`
 > 
 > </dd>
 > </dl>
