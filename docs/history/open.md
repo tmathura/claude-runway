@@ -4,7 +4,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 ## Issues
 
-- [#17 Show the recent pace of the 5-hour limit in the band](github/2026/11/issue-017.md) (`enhancement`)
 - [#18 Burn the 5-hour share into its new value after a prompt](github/2026/11/issue-018.md) (`enhancement`)
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)

@@ -18,7 +18,7 @@ Merge commit: 4885e8e859e21c7895038e813f89f1355f232da1
 | --- | --- | --- |
 | 1 `claude plugin validate` | pass | Exit 0, "Validation passed". One warning: the plugin has no icon. |
 | 2 `claude plugin test` | pass | Exit 0. 59 tests passed, 0 failed. |
-| 3 The band in a real session | unsure | Not done. It needs a person who sees the band, and this run had no `--ask-band`. |
+| 3 The band in a real session | unsure | Not read by anybody. The owner decided on 2026-12-26 to publish without this check. |
 | 4 The CI run on the merge commit | pass | `success` on the first try: https://github.com/tmathura/claude-runway/actions/runs/51912180444 |
 
-The release waits for the owner. When step 3 passes, the owner updates this table and publishes v0.2.0.
+The owner decided to publish v0.2.0 without step 3. All other steps passed.

@@ -4,7 +4,7 @@
 - Issue: [#16](../../github/2026/11/issue-016.md), label `enhancement`
 - PR: [#195](../../github/2026/12/pull-195.md), merged 2026-12-26
 - Commit on `main`: `4885e8e859e21c7895038e813f89f1355f232da1`
-- State: merged with version 0.2.0, not released ([release run](release-run-v0.2.0.md))
+- State: released as v0.2.0 ([release](../../github/2026/12/release-v0.2.0.md), [release run](release-run-v0.2.0.md))
 - Planning notes: [`.specify/specs/016-newest-saved-limits-reading/`](../../../../.specify/specs/016-newest-saved-limits-reading)
 <!-- fields: `npm run history` fills a field only while it holds generated text -->
 
