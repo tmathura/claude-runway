@@ -26,8 +26,10 @@ dropped whole, so the band is always one row.
 The bar has 8 cells. A filled cell (`▰`) is a share that is used. The bar also knows how much of
 the window's time has passed:
 
+- A filled cell in green is use that is fine.
 - An empty cell in green is time that passed and that you did not use: your margin.
-- A filled cell in yellow or red is use ahead of the clock: you use the limit faster than time passes.
+- A filled cell in yellow or red is use ahead of the clock, while the part warns: you use the limit faster than time
+  passes.
 
 When your pace would reach the limit before it resets, the part adds `ends in 40m`: the time until
 the limit ends at this pace. This forecast starts when one tenth of the window has passed and 5% is
@@ -56,6 +58,9 @@ The cache part can also say:
   writes again.
 - `cache compacted`: the session was compacted. The next answer writes a new cache.
 - `· 70% read`: less than 90% of the last turn's input came from the cache.
+
+Each bar of the context chart has a colour of its own: green under 75% of the window, yellow from 75% and red from 90%.
+All colours are in the [configuration page](https://github.com/tmathura/claude-runway/blob/main/docs/configuration.md#colours).
 
 ## Install
 

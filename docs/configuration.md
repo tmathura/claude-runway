@@ -55,5 +55,24 @@ no network request.
 | Start of the forecast from the average pace | One tenth of the window has passed and 5% is used |
 | Start of the forecast from the recent pace, for the 5-hour limit | The share rose between two readings that are at least 2 minutes and at most 15 minutes apart, and the newest one is not older than 15 minutes |
 
+## Colours
+
+The mod uses the colour names of the Claude Code theme, so the band follows your theme. Claude Code calls them
+`suggestion`, `success`, `merged`, `warning` and `error`. There is no option for them.
+
+| Colour | Where | What it means |
+| --- | --- | --- |
+| Accent (`suggestion`) | The labels `5h`, `7d`, `ctx` and `cache` | Where a part starts. A label inside a yellow or red text has the colour of that text |
+| Green (`success`) | The filled cells of a limit bar while its part is calm | The limit is fine |
+| Green (`success`) | An empty cell of a limit bar | Time that passed and that you did not use |
+| Green (`success`) | A bar of the context chart | Under 75% of the window |
+| Second colour (`merged`) | The session cost | Only to tell the parts apart |
+| Yellow (`warning`), red (`error`) | A part, or a piece of it, that warns | The states in the mod's README |
+| Yellow (`warning`), red (`error`) | A bar of the context chart | 75% of the window or more, and 90% or more |
+| Dim | The separators and the secondary figures | Less important |
+| The colour of normal text | The other figures | Nothing |
+
+Each warning also has its own text or figure, so the band can be read with no colour.
+
 The limits at which a part turns yellow or red are in the
 [mod's README](../plugins/runway/README.md#the-states).

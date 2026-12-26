@@ -25,6 +25,8 @@ const TICK_MS = 30_000;
 const LOOKS: Record<Style, { color?: string; dimColor?: boolean }> = {
   plain: {},
   dim: { dimColor: true },
+  label: { color: "suggestion" },
+  quiet: { color: "merged" },
   good: { color: "success" },
   warn: { color: "warning" },
   alert: { color: "error" }

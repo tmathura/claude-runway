@@ -2,6 +2,14 @@
 
 ## Runway mod
 
+### 0.4.0
+
+- A calm band has more colour. The labels have the accent colour of your theme, the filled cells of a
+  calm limit bar are green, and the cost has a colour of its own.
+- Each bar of the context chart is green, yellow or red by its share of the window. The limits are
+  those of the `ctx` part: 75% and 90%.
+- In a calm limit bar, no cell is yellow any more. The text of the band is the same as before.
+
 ### 0.3.0
 
 - The `5h` part also uses the pace of the last 15 minutes. When that pace reaches the limit before the

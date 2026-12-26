@@ -7,7 +7,7 @@ export function costPart(usd: number | null, last: LastTurn | null, isSubscripti
   }
 
   // On a subscription the figure is what the API would charge, not a bill.
-  const runs: Run[] = [{ text: `${isSubscription ? "≈ " : ""}${money(usd)}`, style: "plain" }];
+  const runs: Run[] = [{ text: `${isSubscription ? "≈ " : ""}${money(usd)}`, style: "quiet" }];
 
   const added: string[] = [];
   if (last && isNumber(last.usd) && last.usd >= 0.005) {

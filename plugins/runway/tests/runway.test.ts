@@ -55,7 +55,8 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     beforeRead: (_read: number): void | Promise<void> => {},
     beforeUsage: (): void | Promise<void> => {},
     // Runs once, between the next write of the view and what its writer does after it.
-    afterWrite: null as (() => Promise<void>) | null
+    afterWrite: null as (() => Promise<void>) | null,
+    agents: [] as { status: string }[]
   };
   on("state.set", async (_, e, next) => {
     const result = await next(e);
@@ -85,7 +86,7 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     return { value: readings[Math.min(asked++, readings.length - 1)] } as never;
   });
   on("session.model", () => ({ value: "model-a" }) as never);
-  on("agent.list", () => ({ value: [] }) as never);
+  on("agent.list", () => ({ value: it.agents }) as never);
   on("session.start", (_, e) => ({ cwd: e.cwd }) as never);
   on("session.measure", (_, e) => ({ changed: e.changed }));
   on("turn.complete", () => ({ text: "done" }) as never);
@@ -471,7 +472,8 @@ test("a running turn shows the cache as warm", async ($, on) => {
   await $.turn.complete(TURN as never);
 
   const ui = await $.ui.mount({ ...band(120, true), surface: "terminal" } as never);
-  expect((await ui.find({ type: "Text", text: /cache/ }))?.text).toBe("cache warm");
+  const texts = await ui.findAll({ type: "Text" });
+  expect(texts.map((text) => text.text).join("").split(" │ ")).toContain("cache warm");
   await ui.unmount();
 });
 
@@ -924,4 +926,55 @@ test("a reading of another session counts for the recent pace with its own time"
   expect(await shown($, "terminal")).toContain("ends in");
   await it.clock.advance(TICK);
   expect(await shown($, "terminal")).not.toContain("ends in");
+});
+
+test("a full calm band has its colours on every surface, and none of them warns", async ($, on) => {
+  const seven = { kind: "seven_day", percentUsed: 12, resetsAt: new Date(NOW + 100 * HOUR).toISOString() };
+  const full = (percentUsed: number, tokens: number, usd: number) => {
+    const reading = usage(percentUsed, tokens, usd);
+    return { ...reading, rateLimits: [...reading.rateLimits, seven] };
+  };
+  const it = world(on, [full(34, 60_000, 1), full(35, 60_000, 1.5), full(35.5, 80_000, 2.08)]);
+  it.agents = [{ status: "running" }, { status: "completed" }];
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await $.turn.complete(TURN as never);
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...band(200), surface } as never);
+    const texts = await ui.findAll({ type: "Text" });
+    await ui.unmount();
+
+    const looks = texts.map(({ text, props }) => [text, props.color ?? (props.dimColor ? "dim" : "none")]);
+    expect(looks).toEqual([
+      ["5h ", "suggestion"],
+      ["▰▰▰▱", "success"],
+      ["▱▱▱▱", "dim"],
+      [" 36%", "none"],
+      [" 2h30m", "dim"],
+      [" │ ", "dim"],
+      ["7d ", "suggestion"],
+      ["▰▱▱", "success"],
+      ["▱▱▱▱▱", "dim"],
+      [" 12%", "none"],
+      [" 4d4h", "dim"],
+      [" │ ", "dim"],
+      ["ctx ", "suggestion"],
+      ["80k", "none"],
+      [" 40%", "dim"],
+      [" ", "none"],
+      ["▁", "success"],
+      ["█", "success"],
+      [" +20k", "dim"],
+      [" │ ", "dim"],
+      ["cache ", "suggestion"],
+      ["1h", "none"],
+      [" │ ", "dim"],
+      ["≈ $2.08", "merged"],
+      [" (+$0.58 · +0.5% 5h)", "dim"],
+      [" │ ", "dim"],
+      ["1 agent running", "none"],
+      [" · 2 total", "dim"]
+    ]);
+  }
 });
