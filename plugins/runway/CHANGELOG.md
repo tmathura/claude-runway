@@ -2,6 +2,13 @@
 
 ## Runway mod
 
+### 0.8.0
+
+- The `7d` part waits longer before it warns about your pace: until one full day has passed and 15% of
+  the limit is used. So one busy first day does not turn it yellow any more.
+- When your average pace ends the 7-day limit within 24 hours, the part is still red on the first day,
+  from 16 hours 48 minutes on, as before. The `5h` part is the same as before.
+
 ### 0.7.0
 
 - When a limit window starts again, its bar empties cell by cell, in 1.2 seconds at most. This holds for

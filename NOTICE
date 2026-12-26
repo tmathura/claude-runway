@@ -19,7 +19,8 @@ The runway mod was written for this repo. It follows the idea of
 token-weather-usage by Eric Cologni (https://github.com/augiefra/claude-mods,
 Apache-2.0): one band above the prompt with the context, the usage limits
 against the clock, the prompt cache, the session cost and the running agents.
-No code was copied from it.
+The time at which the forecast of the 7-day limit starts also follows it. No
+code was copied from it.
 
 Repo tooling from copilot-plugin-cc
 

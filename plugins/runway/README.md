@@ -35,8 +35,10 @@ When a window starts again, its bar empties cell by cell, down to the new share.
 at once.
 
 When your pace would reach the limit before it resets, the part adds `ends in 40m`: the time until
-the limit ends at this pace. This forecast starts when one tenth of the window has passed and 5% is
-used, because an early reading gives a wild pace.
+the limit ends at this pace. An early reading gives a wild pace, so this forecast waits. For
+`5h` it starts when 30 minutes have passed and 5% is used. For `7d` it starts when one full day has passed and 15% is
+used, because one busy day says little about the week. When the 7-day limit would end within 24 hours, the forecast
+starts sooner: after 16 hours 48 minutes.
 
 The `5h` part also looks at the pace of the last 15 minutes. When you start to use the limit fast, the average since
 the start of the window stays low for some time, but the recent pace shows it at once. The part shows the sooner of the
@@ -63,7 +65,7 @@ glows after a cheap prompt. From 3 points, the whole number burns, for less than
 | Part | Yellow | Red |
 | --- | --- | --- |
 | `5h` | The average pace or the recent pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 30 minutes or less |
-| `7d` | The average pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 24 hours or less |
+| `7d` | The average pace reaches the limit before the reset, once the forecast has started, or 90% is used | The limit is reached, or it ends in 24 hours or less |
 | `ctx` | 75% of the window, or 10 prompts left or less | 90% of the window, or 3 prompts left or less |
 | `cache` | One sixth of its life is left, or the model changed | Cold |
 

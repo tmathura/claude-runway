@@ -52,7 +52,8 @@ no network request.
 | Redraw, and the look for a newer saved reading | Every 30 seconds. The redraw also at each event |
 | Cells in a limit bar | 8 |
 | Prompts in the context chart | The last 8 |
-| Start of the forecast from the average pace | One tenth of the window has passed and 5% is used |
+| Start of the forecast from the average pace, for the 5-hour limit | One tenth of the window (30 minutes) has passed and 5% is used |
+| Start of the forecast from the average pace, for the 7-day limit | One full day has passed and 15% is used. From one tenth of the window (16 hours 48 minutes) and 5% used, only an end within 24 hours counts |
 | Start of the forecast from the recent pace, for the 5-hour limit | The share rose between two readings that are at least 2 minutes and at most 15 minutes apart, and the newest one is not older than 15 minutes |
 | Burn of the 5-hour share after a prompt | From a rise of 1 point: 2 frames. From 3 points: 6 frames. The frames are 150 milliseconds apart |
 | Pulse of `ends in` while the recent pace is high | One change every 1.5 seconds, until 2 minutes after the newest reading at most |
