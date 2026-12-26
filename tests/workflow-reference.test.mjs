@@ -588,8 +588,10 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ["workflow-common/REVIEW-LOOP.md", "- **Form:** that of", ["`Plan review round <k> (<date>): ...`", "never starts with `decision:`"]],
     ["workflow-common/REVIEW-LOOP.md", "- **Before each post:**", ["`SENSITIVE-TEXT.md`", "`gh api --paginate`"]],
     ["workflow-common/REVIEW-LOOP.md", "- **A post that fails twice:**", ["only when every round has its comment"]],
-    ["workflow-common/REVIEW-LOOP.md", "- **Before the issue exists,**", ["as soon as the issue exists"]],
-    ["workflow-common/REVIEW-LOOP.md", "- **Resume:** a comment counts", ["The next round is the highest `<k>` plus one", "`rejected:` lines of all rounds", "does not mean that there are none"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **Before the issue exists,**", ["leave the `Plan review:` line out of the draft", "As soon as the issue exists", "Then add the line"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **A ticket that is planned again:**", ["`Plan review: planned again`", "Only the rounds after the newest one count"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **Resume:** a comment counts", ["does not mean that there are none", "has a `loop ended:` line, the review has ended", "the next round is the highest `<k>` plus one", "the `fixed:` lines of all rounds", "A `not applied:` line of the newest round is still open"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **Rejected findings:** from round 2", ["the `rejected:` lines of all rounds go to each reviewer"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",

@@ -89,15 +89,24 @@ findings of the round are checked and the plan is changed.
 - **Form:** that of "The record" in "Code review round", with `Plan review round <k> (<date>): ...` as its first line
   and no `reviewed head:` line. It never starts with `decision:`.
 - **Before each post:** check the text ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then read the comments
-  (`gh api --paginate`), also before a second try, and post only when the owner has none for this round.
+  (`gh api --paginate`), also before a second try, and post only when this round has no comment yet.
 - **A post that fails twice:** keep its text, and post it before the next one. The `Plan review:` line is added only
   when every round has its comment. When one still cannot be posted then, stop and report.
-- **Before the issue exists,** keep each text. Post them all, one comment for each round, as soon as the issue exists,
-  also when `workflow-ticket` stopped after it made the issue.
+- **Before the issue exists,** keep each text, and leave the `Plan review:` line out of the draft. As soon as the
+  issue exists, also when `workflow-ticket` stopped after it made the issue, post them all, one comment for each
+  round. Then add the line.
+- **A ticket that is planned again:** post the comment `Plan review: planned again`. Only the rounds after the newest
+  one count, and the next round is round 1.
 - **Resume:** a comment counts only when its author is the owner of the repo
-  (`gh repo view --json owner --jq .owner.login`). The next round is the highest `<k>` plus one. The `rejected:` lines
-  of all rounds go to each reviewer, with the text of "Rejected findings reach `code-review`". A read that fails twice
-  does not mean that there are none: stop and report.
+  (`gh repo view --json owner --jq .owner.login`). A read that fails twice does not mean that there are none: stop and
+  report. Then:
+  - When the newest round has a `loop ended:` line, the review has ended: add the missing `Plan review:` line, and run
+    no new round.
+  - Otherwise the next round is the highest `<k>` plus one. Before it, put the `fixed:` lines of all rounds into a
+    plan that was written again. A `not applied:` line of the newest round is still open.
+- **Rejected findings:** from round 2 on, the `rejected:` lines of all rounds go to each reviewer, with the text of
+  "Rejected findings reach `code-review`": in the prompt file, or for a spec at the end of the focus text, one short
+  line for each, with each `'` written as `'\''`.
 
 ### The spec review page is not reviewed
 

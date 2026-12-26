@@ -153,16 +153,17 @@ Run the local review loop on the approved plan (`REVIEW-LOOP.md`; a spec and an 
 Before each round, read REFERENCE.md "Checking review findings". Apply confirmed findings to the plan, but ask first
 about one that changes the scope. Correct Spec Kit files by hand. In the spec flow, `/speckit-analyze` is clean before
 the loop starts and again after the fixes of each round ("The analyze passes" in REFERENCE.md). Record each round
-("The record of a plan review round" in `REVIEW-LOOP.md`). When the loop ends, add the `Plan review:` line
-(REFERENCE.md "Blind plan", point 5).
+("The record of a plan review round" in `REVIEW-LOOP.md`). When the loop ends and the issue exists, add the
+`Plan review:` line (REFERENCE.md "Blind plan", point 5).
 
 Draft the ticket from the plan: its title, body and one type label, as "Tickets" in `docs/development.md` says, with the `## Plan comparison` section.
 
 With Spec Kit, also pass the planning folder (`.specify/specs/<name>/` or `.specify/bugs/<slug>/`, still
 without the issue number). `workflow-ticket` adds the number and the folder line.
 
-Ask: **Create as drafted (Recommended)** / **Edit first** / **Stop**. Say what the reviewers changed in the
-plan. Then invoke `workflow-ticket` with the draft and keep the issue number.
+Ask: **Create as drafted (Recommended)** / **Edit first** / **Stop**. Say what the reviewers changed in the plan. Then
+invoke `workflow-ticket` with the draft and keep the issue number. Then post the comments of the plan review rounds,
+and add the `Plan review:` line.
 
 ## Step 2. Branch
 
