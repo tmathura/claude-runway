@@ -66,7 +66,8 @@ sequenceDiagram
   H->>V: limits, context, cost
   H->>S: save the limits that can be saved, or delete the saved ones when the limits left the account (configuration.md)
   CC->>H: turn.complete (main thread)
-  H->>V: context after this prompt, cache counts, model, time
+  H->>V: limits, context after this prompt, cost, cache counts, model, time
+  H->>S: save or delete the limits, as after a measure
   CC->>H: session.compact (after it happened, main thread)
   H->>V: cache marked as compacted
   CC->>H: session.end
