@@ -54,6 +54,11 @@
 - An event does not save when a later event of the session brought limits since. Before, limits that had just left the
   account could be saved again ([research.md](research.md) §4).
 
+### Session 2026-12-26 (code review round 5)
+
+- The rule of round 4 for the save works now for two events that run side by side, and it counts only a later event
+  ([research.md](research.md) §4). Before, it read the view again, which cannot see the other event.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See the newest limits in every open session (Priority: P1)

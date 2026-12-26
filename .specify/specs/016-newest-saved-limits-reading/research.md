@@ -36,7 +36,8 @@ until the next answer.
 The record then holds the older one of two answers that came within milliseconds, until the next answer. In the same
 way, an event that takes the limits away can delete a record that was saved in these milliseconds. What an event saves
 or deletes comes only from its own change of the view. It skips a save when a later event of the session brought
-limits since, because that one saves or deletes for itself.
+limits since, because that one saves or deletes for itself. The time of that later event is in a variable of the
+module: every read of `$.state` inside one event shows the same moment, so a second read of the view would not see it.
 
 **Rejected**: a write that checks and sets in one step (`ifVersion` of the store). It needs a read with a version, a
 loop that tries again and a new stand-in for the store in the tests, for a case that corrects itself.

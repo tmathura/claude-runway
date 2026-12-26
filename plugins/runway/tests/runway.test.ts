@@ -753,16 +753,32 @@ test("limits that left the account leave a later reading of another session in t
   expect(it.deletes).toBe(0);
 });
 
+// Holds one event at a point, so that another one can run beside it. An event that a test starts
+// inside the other one would not do: the other one can then read what it wrote.
+function hold() {
+  let reach = () => {};
+  let release = () => {};
+  const reached = new Promise<void>((resolve) => (reach = resolve));
+  const released = new Promise<void>((resolve) => (release = resolve));
+  const wait = () => {
+    reach();
+    return released;
+  };
+  return { reached, release, wait };
+}
+
 test("a turn that ends while a measure takes the limits away does not keep the saved reading", async ($, on) => {
   const it = world(on, [usage(39, 60_000, 1.5), EMPTIED], { limits: record(39, NOW - 1000) });
   await $.session.start(START);
-  it.afterWrite = async () => {
-    await it.clock.set(NOW + 1000);
-    await $.turn.complete(TURN as never);
-  };
-  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  const pause = hold();
+  it.afterWrite = pause.wait;
+  const first = $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  await pause.reached;
+  await it.clock.set(NOW + 1000);
+  await $.turn.complete(TURN as never);
+  pause.release();
+  await first;
 
-  expect(it.afterWrite).toBe(null);
   expect(await shown($, "terminal")).not.toContain("5h");
   expect(it.store.has("limits")).toBe(false);
 });
@@ -770,13 +786,15 @@ test("a turn that ends while a measure takes the limits away does not keep the s
 test("a turn that brings limits while a measure takes them away keeps its saved reading", async ($, on) => {
   const it = world(on, [usage(39, 60_000, 1.5), usage(40, 60_000, 2)], { limits: record(39, NOW - 1000) });
   await $.session.start(START);
-  it.afterWrite = async () => {
-    await it.clock.set(NOW + 1000);
-    await $.turn.complete(TURN as never);
-  };
-  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  const pause = hold();
+  it.afterWrite = pause.wait;
+  const first = $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  await pause.reached;
+  await it.clock.set(NOW + 1000);
+  await $.turn.complete(TURN as never);
+  pause.release();
+  await first;
 
-  expect(it.afterWrite).toBe(null);
   expect(await shown($, "terminal")).toContain("40%");
   expect(it.store.get("limits")).toEqual(record(40, NOW + 1000));
 });
@@ -784,13 +802,15 @@ test("a turn that brings limits while a measure takes them away keeps its saved 
 test("a turn whose limits are never saved does not keep the reading that a measure takes away", async ($, on) => {
   const it = world(on, [usage(39, 60_000, 1.5), bare], { limits: record(39, NOW - 1000) });
   await $.session.start(START);
-  it.afterWrite = async () => {
-    await it.clock.set(NOW + 1000);
-    await $.turn.complete(TURN as never);
-  };
-  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  const pause = hold();
+  it.afterWrite = pause.wait;
+  const first = $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  await pause.reached;
+  await it.clock.set(NOW + 1000);
+  await $.turn.complete(TURN as never);
+  pause.release();
+  await first;
 
-  expect(it.afterWrite).toBe(null);
   expect(await shown($, "terminal")).toContain("34%");
   expect(it.store.has("limits")).toBe(false);
 });
@@ -798,13 +818,15 @@ test("a turn whose limits are never saved does not keep the reading that a measu
 test("a measure with the old limits does not save them again after a turn took them away", async ($, on) => {
   const it = world(on, [usage(39, 60_000, 1.5), EMPTIED], { limits: record(39, NOW - 1000) });
   await $.session.start(START);
-  it.afterWrite = async () => {
-    await it.clock.set(NOW + 1000);
-    await $.session.measure(measured(39, ["context"]));
-  };
-  await $.turn.complete(TURN as never);
+  const pause = hold();
+  it.afterWrite = pause.wait;
+  const first = $.turn.complete(TURN as never);
+  await pause.reached;
+  await it.clock.set(NOW + 1000);
+  await $.session.measure(measured(39, ["context"]));
+  pause.release();
+  await first;
 
-  expect(it.afterWrite).toBe(null);
   expect(await shown($, "terminal")).not.toContain("5h");
   expect(it.store.has("limits")).toBe(false);
   expect(it.writes).toBe(0);
@@ -813,16 +835,38 @@ test("a measure with the old limits does not save them again after a turn took t
 test("a turn does not save its limits after a later measure took them away", async ($, on) => {
   const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
   await $.session.start(START);
-  it.afterWrite = async () => {
-    await it.clock.set(NOW + 1000);
-    await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
-  };
-  await $.turn.complete(TURN as never);
+  const pause = hold();
+  it.afterWrite = pause.wait;
+  const first = $.turn.complete(TURN as never);
+  await pause.reached;
+  await it.clock.set(NOW + 1000);
+  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  pause.release();
+  await first;
 
-  expect(it.afterWrite).toBe(null);
   expect(await shown($, "terminal")).not.toContain("5h");
   expect(it.store.has("limits")).toBe(false);
   expect(it.writes).toBe(0);
+});
+
+test("a measure saves its limits when a turn with an earlier time changes the view after it", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  const usageRead = hold();
+  it.beforeUsage = usageRead.wait;
+  const turn = $.turn.complete(TURN as never);
+  await usageRead.reached;
+  await it.clock.set(NOW + 1000);
+  const write = hold();
+  it.afterWrite = write.wait;
+  const measure = $.session.measure(measured(40, ["rateLimits"]));
+  await write.reached;
+  usageRead.release();
+  await turn;
+  write.release();
+  await measure;
+
+  expect(it.store.get("limits")).toEqual(record(40, NOW + 1000));
 });
 
 test("a reading that another session saves while the turn reads its figures stays", async ($, on) => {

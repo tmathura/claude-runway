@@ -45,9 +45,11 @@ whose it is. The comparison is in pure functions in `lib/view.ts`; `runway.ts` o
   - `follow` gets the time of the event. It takes the view before and after its own change inside the update, and
     decides from these two what it saves or deletes. It saves only when its change set `ownAt` to that time, so the
     event brought limits. It reads the record, then the clock, and does not save when `savedAt` of the record is later
-    than the event, or when the view has a later `ownAt` by then: that later event saves or deletes for itself. The
-    event that took the limits away deletes the record, unless `savedAt` of the record is later than the event. It
-    does not look at the view again (research §4). After a save it notes that this session saved since the last tick.
+    than the event, or when a later event of this session brought limits since: that one saves or deletes for itself.
+    A variable in `register` holds the time of the last event that brought limits, because a read of the view inside
+    one event shows one moment only (research §4). The event that took the limits away deletes the record, unless
+    `savedAt` of the record is later than the event. It does not look at the view again (research §4). After a save it
+    notes that this session saved since the last tick.
   - The tick reads the record, unless the session saved since the last tick, and updates the view only when
     `withNewer` gives another view. Then it asks for a new draw, because the draw of the tick came before the read.
   - The shape tag is `view-3`.
