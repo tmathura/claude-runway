@@ -2,14 +2,14 @@
 kind: "issue"
 number: 90
 title: "Build the spec review page as Markdown that GitHub shows"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:19:01Z"
-closed_at: null
+closed_at: "2026-12-26T04:10:09Z"
 url: "https://github.com/tmathura/claude-runway/issues/90"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #90: Build the spec review page as Markdown that GitHub shows
@@ -55,3 +55,14 @@ The skill writes `review.md`, which GitHub shows with its headings, tables, diag
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #63 and #68
+
+
+## Plan comparison
+
+Copilot CLI wrote a plan from the issue text alone. The plan of Codex is missing: its account hit the usage limit on 2026-12-25.
+
+- **Both agree:** the builder checks the citations first, sends the exact text to `gh api markdown`, checks that each citation is a link, and only then replaces a page with the marker; `review.md` is left out of each rule that looks at the Markdown of the folder; an old `review.html` is the first baseline; no "What moved" when its commit does not exist; `template.html` and `--out` go away; a fake `gh` in the tests; the constitution sentence is corrected.
+- **Different:** Copilot CLI writes links with the address of the repo and a commit. The plan writes links that are relative to the page, because the page and its sources are in the same folder of the same commit, also on `main` after the merge.
+- **Taken from Copilot CLI:** `workflow-commit` and `.gitattributes` in the list of files.
+
+Plan review: 1 round, Codex not available (usage limit), Copilot CLI approve; exit: every reviewer approves
