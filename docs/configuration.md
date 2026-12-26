@@ -56,6 +56,7 @@ no network request.
 | Start of the forecast from the recent pace, for the 5-hour limit | The share rose between two readings that are at least 2 minutes and at most 15 minutes apart, and the newest one is not older than 15 minutes |
 | Burn of the 5-hour share after a prompt | From a rise of 1 point: 2 frames. From 3 points: 6 frames. The frames are 150 milliseconds apart |
 | Pulse of `ends in` while the recent pace is high | One change every 1.5 seconds, until 2 minutes after the newest reading at most |
+| Emptying bar when a limit window started again | One cell every 150 milliseconds, down to the new share. The window started again when its reset time is one minute or more later and its share is lower |
 
 ## Colours
 

@@ -31,6 +31,9 @@ the window's time has passed:
 - A filled cell in yellow or red is use ahead of the clock, while the part warns: you use the limit faster than time
   passes.
 
+When a window starts again, its bar empties cell by cell, down to the new share. The share and the time are the new ones
+at once.
+
 When your pace would reach the limit before it resets, the part adds `ends in 40m`: the time until
 the limit ends at this pace. This forecast starts when one tenth of the window has passed and 5% is
 used, because an early reading gives a wild pace.

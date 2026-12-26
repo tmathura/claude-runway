@@ -3,6 +3,7 @@ import { cachePart } from "./cache";
 import { contextPart } from "./context";
 import { isNumber } from "./format";
 import { isLimitWindow, limitPart } from "./limits";
+import type { Drain } from "./limits";
 import { agentsPart, costPart } from "./meters";
 import type { Part, PartId, ShareReading, Tone, View } from "./view";
 
@@ -15,6 +16,9 @@ export type Facts = {
   burn: Burn | null;
   // The pulse of the recent pace is at a dim step.
   isDim: boolean;
+  // The bars that empty, and the frame that shows now.
+  drains: Drain[];
+  frame: number;
 };
 
 const URGENCY: Record<Tone, number> = { alert: 0, warn: 1, calm: 2 };
@@ -27,7 +31,12 @@ export function describe(view: View, facts: Facts): Part[] {
   const isSubscription = view.limits.some((entry) => isLimitWindow(entry.kind));
   const limit = (kind: string, recent: ShareReading[]) => {
     const reading = view.limits.find((entry) => entry.kind === kind);
-    return reading ? limitPart(reading, recent, facts.now, facts.burn, facts.isDim) : null;
+    if (!reading) {
+      return null;
+    }
+    const drain = facts.drains.find((entry) => entry.kind === kind && entry.to === reading.percentUsed);
+    const cells = drain ? drain.cells - facts.frame : 0;
+    return limitPart(reading, recent, facts.now, facts.burn, facts.isDim, cells);
   };
 
   const parts = [

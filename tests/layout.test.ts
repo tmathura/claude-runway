@@ -12,7 +12,7 @@ const NOW = Date.parse("2026-11-13T10:00:00Z");
 
 const at = (ms: number) => new Date(NOW + ms).toISOString();
 const ids = (parts: Part[]) => parts.map((part) => part.id);
-const facts = { now: NOW, model: "model-a", isWorking: false, burn: null, isDim: false };
+const facts = { now: NOW, model: "model-a", isWorking: false, burn: null, isDim: false, drains: [], frame: 0 };
 
 const FULL: View = {
   limits: [
@@ -179,4 +179,30 @@ test("a dim step shows in the 5-hour part only, and the band keeps its order and
   assert.deepEqual(dim.slice(1), still.slice(1));
   assert.deepEqual(ids(dim), ids(still));
   assert.equal(width(dim), width(still));
+});
+
+test("each bar empties by one cell for each frame, and the shorter one is still first", () => {
+  const drains = [
+    { kind: "five_hour", to: 34, cells: 7 },
+    { kind: "seven_day", to: 20, cells: 4 }
+  ];
+  const still = describe(FULL, facts);
+  const filled = (parts: Part[]) =>
+    parts.slice(0, 2).map((part) => part.runs.map((run) => run.text).join("").replace(/[^▰]/g, "").length);
+  const words = (parts: Part[]) =>
+    parts.map((part) => part.runs.map((run) => run.text).join("").replace(/[▰▱]/g, "-"));
+
+  for (const [frame, cells] of [[7, 4], [6, 3], [5, 2], [4, 2], [3, 2]].entries()) {
+    const parts = describe(FULL, { ...facts, drains, frame });
+    assert.deepEqual(filled(parts), cells);
+    assert.deepEqual(words(parts), words(still));
+    assert.deepEqual(parts.slice(2), still.slice(2));
+  }
+  assert.deepEqual(describe(FULL, { ...facts, drains, frame: 4 }), still);
+});
+
+test("a bar does not empty for another share than the one that shows", () => {
+  const drains = [{ kind: "five_hour", to: 35, cells: 7 }];
+
+  assert.deepEqual(describe(FULL, { ...facts, drains }), describe(FULL, facts));
 });

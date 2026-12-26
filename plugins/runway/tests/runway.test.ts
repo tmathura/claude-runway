@@ -1033,7 +1033,11 @@ async function shareRuns($: Engine, surface: (typeof SURFACES)[number] = "termin
 
 // A session whose answers bring these shares, with a count of the redraws that the mod asks for.
 function burnWorld(on: On, ...shares: number[]) {
-  const it = Object.assign(world(on, shares.map(share)), { draws: 0 });
+  return drawWorld(on, shares.map(share));
+}
+
+function drawWorld(on: On, readings: unknown[]) {
+  const it = Object.assign(world(on, readings), { draws: 0 });
   on("ui.invalidate", () => {
     it.draws += 1;
     return { value: undefined } as never;
@@ -1467,19 +1471,21 @@ test("the end of the session ends the pulse, and no timer is left", async ($, on
 
 type World = ReturnType<typeof burnWorld>;
 
-// The three events that bring limits, each with the place of its first wait.
+// The three events that bring limits, each with the place of its first wait. An answer brings the
+// next reading of its world.
+const HIGH = usage(85, 60_000, 1.5);
 const BRING = {
   "a measure": {
-    run: ($: Engine, _: World) => $.session.measure(measured(85, ["rateLimits"])),
+    run: ($: Engine, _: World, reading = HIGH) => $.session.measure({ ...reading, changed: ["rateLimits"] } as never),
     holdFirst: (it: World, wait: () => Promise<void>) => void (it.beforeNow = wait)
   },
   "an answer": {
-    run: ($: Engine, _: World) => $.turn.complete(TURN as never),
+    run: ($: Engine, _: World, _reading = HIGH) => $.turn.complete(TURN as never),
     holdFirst: (it: World, wait: () => Promise<void>) => void (it.beforeNow = wait)
   },
   "a look for a saved reading": {
-    run: (_: Engine, it: World) => {
-      it.store.set("limits", record(85, NOW + 10 * MINUTE));
+    run: (_: Engine, it: World, reading = HIGH, at = NOW + 10 * MINUTE) => {
+      it.store.set("limits", { at, limits: reading.rateLimits });
       // The clock is 5 seconds after a tick: this stops it at the next one.
       return it.clock.advance(TICK - 5000);
     },
@@ -1643,3 +1649,306 @@ for (const [event, { run }] of Object.entries(BRING)) {
     expect(await shareRuns($)).toEqual([[" 85%", "error"]]);
   });
 }
+
+// The first window ends soon, and the next one 5 hours later.
+const OVER = NOW + 5 * MINUTE;
+const NEXT = OVER + 5 * HOUR;
+const windows = (reset: number, five: number, seven?: number) => {
+  const resetsAt = new Date(reset).toISOString();
+  const week = seven === undefined ? [] : [{ kind: "seven_day", percentUsed: seven, resetsAt }];
+  return { ...usage(five, 60_000, 1.5), rateLimits: [{ kind: "five_hour", percentUsed: five, resetsAt }, ...week] };
+};
+const named = (reading: object) => ({ ...reading, changed: ["rateLimits"] }) as never;
+
+// The number of filled cells of each bar.
+async function bars($: Engine, surface: (typeof SURFACES)[number] = "terminal") {
+  const found = (await shown($, surface)).match(/[▰▱]+/g) ?? [];
+  expect(found.every((cells) => cells.length === 8)).toBe(true);
+  return found.map((cells) => cells.replaceAll("▱", "").length);
+}
+
+// A session whose first window is over since some seconds. Its next answer brings the second reading.
+async function overWorld($: Engine, on: On, first = windows(OVER, 80), second = windows(NEXT, 4), start = START) {
+  const it = drawWorld(on, [first, second]);
+  await $.session.start(start);
+  await it.clock.advance(5 * MINUTE + 5000);
+  expect(await shown($, "terminal")).not.toContain("5h");
+  it.draws = 0;
+  return it;
+}
+
+async function drainWorld($: Engine, on: On) {
+  const it = await overWorld($, on);
+  await $.session.measure(named(windows(NEXT, 4)));
+  await it.clock.advance(FRAME);
+  expect(await bars($)).toEqual([5]);
+  return it;
+}
+
+test("a window that started again empties its bar cell by cell, on every surface", async ($, on) => {
+  const it = await overWorld($, on);
+  await $.session.measure(named(windows(NEXT, 4)));
+  expect(it.draws).toBe(0);
+
+  for (const cells of [6, 5, 4, 3, 2, 1]) {
+    for (const surface of SURFACES) {
+      expect(await bars($, surface)).toEqual([cells]);
+      expect(await shown($, surface)).toContain("▱ 4% 4h59m │");
+    }
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(5);
+  expect(await bars($)).toEqual([1]);
+  await expectQuiet(it);
+});
+
+test("a full bar is empty after 1.2 seconds", async ($, on) => {
+  const it = await overWorld($, on, windows(OVER, 100));
+  await $.session.measure(named(windows(NEXT, 0)));
+  expect(await bars($)).toEqual([8]);
+  await it.clock.advance(1200);
+
+  expect(await bars($)).toEqual([0]);
+  expect(it.draws).toBe(8);
+  await expectQuiet(it);
+});
+
+test("two windows that started again empty on one timer", async ($, on) => {
+  const it = await overWorld($, on, windows(OVER, 80, 40));
+  await $.session.measure(named(windows(NEXT, 4, 1)));
+
+  for (const cells of [[6, 3], [5, 2], [4, 1], [3, 1], [2, 1], [1, 1]]) {
+    expect(await bars($)).toEqual(cells);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(5);
+  await expectQuiet(it);
+});
+
+test("a window that ended an hour ago still empties from its old cells", async ($, on) => {
+  const it = await overWorld($, on);
+  await it.clock.advance(HOUR);
+  await $.session.measure(named(windows(NEXT, 4)));
+
+  expect(await bars($)).toEqual([6]);
+  await it.clock.advance(FRAME);
+  expect(await bars($)).toEqual([5]);
+});
+
+for (const [name, leave] of Object.entries(LEAVE)) {
+  test(`${name} ends the emptying at once`, async ($, on) => {
+    const it = await drainWorld($, on);
+    await leave($);
+
+    expect(await bars($)).toEqual([1]);
+    await expectQuiet(it);
+  });
+}
+
+test("the end of the session ends the emptying, and no timer is left", async ($, on) => {
+  const it = await drainWorld($, on);
+  await $.session.end({ ...END, reason: "other" } as never);
+
+  expect(await bars($)).toEqual([1]);
+  it.draws = 0;
+  await it.clock.advance(MINUTE);
+  expect(it.draws).toBe(0);
+});
+
+const STOP = {
+  "a slightly higher share": [windows(NEXT, 5), [1]],
+  "a much higher share": [windows(NEXT, 60), [5]],
+  "a reset time one minute later": [windows(NEXT + MINUTE, 4), [1]],
+  "a reset time one minute earlier": [windows(NEXT - MINUTE, 4), [1]],
+  "no limits": [{ ...windows(NEXT, 4), rateLimits: [] }, []],
+  "the other window only": [{ ...windows(NEXT, 4), rateLimits: windows(NEXT, 4, 30).rateLimits.slice(1) }, [2]]
+} as const;
+
+for (const [name, [reading, cells]] of Object.entries(STOP)) {
+  test(`a reading with ${name} ends the emptying`, async ($, on) => {
+    const it = await drainWorld($, on);
+    await $.session.measure(named(reading));
+
+    expect(await bars($)).toEqual([...cells]);
+    await expectQuiet(it);
+  });
+}
+
+test("a reading with the same limits leaves the emptying as it is, also with a reset time some seconds away", async ($, on) => {
+  const it = await drainWorld($, on);
+  await $.turn.complete(TURN as never);
+  expect(await bars($)).toEqual([5]);
+  await $.session.measure(named(windows(NEXT + 59_000, 4)));
+  expect(await bars($)).toEqual([5]);
+
+  await it.clock.advance(4 * FRAME);
+  expect(await bars($)).toEqual([1]);
+  expect(it.draws).toBe(5);
+  await expectQuiet(it);
+});
+
+test("a later reset replaces the emptying, and leaves one timer", async ($, on) => {
+  const it = await overWorld($, on);
+  await $.session.measure(named(windows(NEXT, 50)));
+  await it.clock.advance(FRAME);
+  expect(await bars($)).toEqual([5]);
+
+  await $.session.measure(named(windows(NEXT + HOUR, 4)));
+  it.draws = 0;
+  for (const cells of [4, 3, 2, 1]) {
+    expect(await bars($)).toEqual([cells]);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(3);
+  await expectQuiet(it);
+});
+
+test("a reset of the other window replaces the emptying, and leaves one timer", async ($, on) => {
+  const it = await overWorld($, on, windows(OVER, 80, 40));
+  await $.session.measure(named(windows(NEXT, 4, 40)));
+  await it.clock.advance(FRAME);
+  expect(await bars($)).toEqual([5, 3]);
+
+  const week = windows(NEXT + HOUR, 4, 1).rateLimits.slice(1);
+  await $.session.measure(named({ ...windows(NEXT, 4), rateLimits: [...windows(NEXT, 4).rateLimits, ...week] }));
+  it.draws = 0;
+  for (const cells of [[1, 3], [1, 2], [1, 1]]) {
+    expect(await bars($)).toEqual(cells);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(2);
+  await expectQuiet(it);
+});
+
+for (const [event, { run, holdFirst }] of Object.entries(BRING)) {
+  const reset = ($: Engine, it: World) => run($, it, windows(NEXT, 4), OVER);
+
+  test(`${event} that brings a reset empties the bar at once`, async ($, on) => {
+    const it = await overWorld($, on);
+    await reset($, it);
+
+    expect(await bars($)).toEqual([6]);
+    await it.clock.advance(FRAME);
+    expect(await bars($)).toEqual([5]);
+    await it.clock.advance(4 * FRAME);
+    await expectQuiet(it);
+  });
+
+  test(`${event} whose emptying gets no timer still shows its limits, and the saved ones stay`, async ($, on) => {
+    on("clock.every", { ms: FRAME }, () => {
+      throw new Error("no timer");
+    });
+    const it = await overWorld($, on);
+    await reset($, it);
+
+    expect(await shown($, "terminal")).toContain(" 4% 4h59m");
+    expect(it.store.get("limits")).toMatchObject({ limits: windows(NEXT, 4).rateLimits });
+  });
+
+  for (const [name, leave] of Object.entries(LEAVE)) {
+    test(`${event} that still waits at ${name} empties no bar`, async ($, on) => {
+      const it = await overWorld($, on);
+      const pause = hold();
+      holdFirst(it, pause.wait);
+      const running = reset($, it);
+      await pause.reached;
+      await leave($);
+      pause.release();
+      await running;
+
+      expect(await bars($)).toEqual([1]);
+      await expectQuiet(it);
+    });
+
+    test(`${event} whose write runs again after ${name} empties no bar`, async ($, on) => {
+      const it = await overWorld($, on);
+      const pause = hold();
+      it.beforeWrite = pause.wait;
+      const running = reset($, it);
+      await pause.reached;
+      await leave($);
+      pause.release();
+      await running;
+
+      expect(await bars($)).toEqual([1]);
+      await expectQuiet(it);
+    });
+  }
+}
+
+test("a change of the view that runs again leaves one timer of the emptying", async ($, on) => {
+  const it = await overWorld($, on);
+  it.sets = 0;
+  it.beforeWrite = async () => void (await $.session.measure({ ...windows(OVER, 80), changed: ["cost"] } as never));
+  await $.session.measure(named(windows(NEXT, 4)));
+  expect(it.sets).toBe(3);
+
+  await it.clock.advance(5 * FRAME);
+  expect(it.draws).toBe(5);
+  await expectQuiet(it);
+});
+
+test("the first reading of a session empties no bar", async ($, on) => {
+  const it = drawWorld(on, [NOTHING]);
+  await $.session.start(START);
+  await $.session.measure(named(windows(NOW + 5 * HOUR, 4)));
+
+  expect(await bars($)).toEqual([1]);
+  await expectQuiet(it);
+});
+
+test("a lower share with the same reset time empties no bar", async ($, on) => {
+  const it = burnWorld(on, 80);
+  await $.session.start(START);
+  await $.session.measure(measured(4, ["rateLimits"]));
+
+  expect(await bars($)).toEqual([1]);
+  await expectQuiet(it);
+});
+
+test("a reset to as many cells starts no fast timer", async ($, on) => {
+  const it = await overWorld($, on, windows(OVER, 10));
+  await $.session.measure(named(windows(NEXT, 4)));
+
+  expect(await bars($)).toEqual([1]);
+  await expectQuiet(it);
+});
+
+test("a run with no person at the prompt empties no bar", async ($, on) => {
+  const start = { cwd: "/", surface: null, isInteractive: false } as never;
+  const it = await overWorld($, on, undefined, windows(NEXT + HOUR, 4), start);
+  await $.session.measure(named(windows(NEXT, 4)));
+  expect(await bars($)).toEqual([1]);
+  await $.session.measure(named(windows(NEXT, 80)));
+  await $.turn.complete(TURN as never);
+
+  expect(await bars($)).toEqual([1]);
+  await it.clock.advance(MINUTE);
+  expect(it.draws).toBe(0);
+});
+
+test("the burn, the pulse and a reset of the 7-day window run at the same time", async ($, on) => {
+  const both = (five: number, seven: number, reset: number) => ({
+    ...usage(five, 60_000, 1.5),
+    rateLimits: [...usage(five, 0, 0).rateLimits, ...windows(reset, 0, seven).rateLimits.slice(1)]
+  });
+  const old = both(70, 80, OVER);
+  const it = drawWorld(on, [old, both(85, 4, NEXT)]);
+  await $.session.start(START);
+  await $.session.measure(named(old));
+  await it.clock.advance(10 * MINUTE + 5000);
+  it.draws = 0;
+  await $.turn.complete(TURN as never);
+  expect(await bars($)).toEqual([7, 6]);
+  expect(await shown($, "terminal")).toContain("▱ 70% 2h19m");
+
+  await it.clock.advance(6 * FRAME);
+  expect(await bars($)).toEqual([7, 1]);
+  expect(await shown($, "terminal")).toContain("▱ 85% 2h19m");
+  expect(await endLook($)).toBe("error");
+  // 6 frames of the burn, and 5 of the bar.
+  expect(it.draws).toBe(11);
+  await it.clock.advance(STEP - 6 * FRAME);
+  expect(await endLook($)).toBe("dim");
+  expect(it.draws).toBe(12);
+});

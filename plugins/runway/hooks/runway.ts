@@ -4,7 +4,8 @@ import type { EngineInterface, Register } from "claude-code";
 import { burnOf } from "./lib/burn";
 import type { Burn } from "./lib/burn";
 import { SEPARATOR, arrange, describe } from "./lib/layout";
-import { PULSE_MS, pulseSteps } from "./lib/limits";
+import { PULSE_MS, cellsOf, drainsOf, goesOn, pulseSteps } from "./lib/limits";
+import type { Drain } from "./lib/limits";
 import {
   EMPTY,
   savedAt,
@@ -42,6 +43,7 @@ const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean 
 };
 
 type Pulse = { timer: { cancel: () => void } | null; isDim: boolean };
+type Emptying = { timer: { cancel: () => void } | null; drains: Drain[]; frame: number };
 
 export const register: Register = (on) => {
   let timer: { cancel: () => void } | null = null;
@@ -51,6 +53,7 @@ export const register: Register = (on) => {
   let burn: Burn | null = null;
   let burning: { cancel: () => void } | null = null;
   const pulse: Pulse = { timer: null, isDim: false };
+  const emptying: Emptying = { timer: null, drains: [], frame: 0 };
   // Counts the starts and the ends, so that an event from before one leaves the animations alone.
   let era = 0;
 
@@ -64,6 +67,7 @@ export const register: Register = (on) => {
     era += 1;
     endBurn();
     endPulse(pulse);
+    endEmptying(emptying);
     const usage = await $.session.usage();
     const saved = await $.store.get(SAVED_LIMITS);
     const now = await $.clock.now();
@@ -84,6 +88,7 @@ export const register: Register = (on) => {
             const after = withNewer(before, saved, now);
             if (era === ownEra) {
               setPulse($, pulse, before, after, now);
+              setEmptying($, emptying, before, after);
             }
             return after;
           };
@@ -107,6 +112,7 @@ export const register: Register = (on) => {
     era += 1;
     endBurn();
     endPulse(pulse);
+    endEmptying(emptying);
     // After /clear or a resume the process goes on with a new conversation, and no session.start
     // comes for it: the timer must go on, and the old conversation's figures must go.
     if (e.reason === "clear" || e.reason === "resume") {
@@ -127,6 +133,7 @@ export const register: Register = (on) => {
       // The slow timer runs only with a person at the prompt.
       if (era === ownEra && timer) {
         setPulse($, pulse, before, after, now);
+        setEmptying($, emptying, before, after);
       }
       return after;
     };
@@ -166,6 +173,7 @@ export const register: Register = (on) => {
         }
         if (timer) {
           setPulse($, pulse, before, after, now);
+          setEmptying($, emptying, before, after);
         }
         return after;
       };
@@ -195,7 +203,8 @@ export const register: Register = (on) => {
 
     const now = await $.clock.now();
     const model = await $.session.model().catch(() => null);
-    const facts = { now, model, isWorking: e.props.isWorking, burn, isDim: pulse.isDim };
+    const { drains, frame } = emptying;
+    const facts = { now, model, isWorking: e.props.isWorking, burn, isDim: pulse.isDim, drains, frame };
     const parts = arrange(describe(await read($, view), facts), e.props.bodyColumns);
     if (parts.length === 0) {
       return next(e);
@@ -255,6 +264,31 @@ function setPulse($: EngineInterface, pulse: Pulse, before: View, after: View, a
     }
   } catch {
     // Without a timer the end stays red.
+  }
+}
+
+function endEmptying(emptying: Emptying) {
+  emptying.timer?.cancel();
+  emptying.timer = null;
+  emptying.drains = [];
+}
+
+function setEmptying($: EngineInterface, emptying: Emptying, before: View, after: View) {
+  try {
+    const drains = drainsOf(before.limits, after.limits);
+    if (drains.length > 0 || !emptying.drains.every((drain) => goesOn(drain, before.limits, after.limits))) {
+      endEmptying(emptying);
+    }
+    if (drains.length > 0) {
+      const frames = Math.max(...drains.map((drain) => drain.cells - cellsOf(drain.to)));
+      emptying.timer = play($, FRAME_MS, frames, (frame) => {
+        emptying.drains = frame < frames ? drains : [];
+        emptying.frame = frame;
+      });
+    }
+  } catch {
+    // The change of the view goes on, with still bars.
+    endEmptying(emptying);
   }
 }
 
