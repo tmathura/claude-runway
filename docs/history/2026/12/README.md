@@ -66,5 +66,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v0.5.0](release-run-v0.5.0.md), PR #201.
 - 2026-12-26: [#19 Pulse the recent pace figure while the pace is high](ticket-019.md). Commit `c19a73f`, PR #203, released as v0.6.0 (release, release run).
 - 2026-12-26: [Release run v0.6.0](release-run-v0.6.0.md), PR #203.
+- 2026-12-26: [#20 Empty the bar in steps when a limit window resets](ticket-020.md). Commit `7205044`, PR #205, released as v0.7.0 (release, release run).
+- 2026-12-26: [Release run v0.7.0](release-run-v0.7.0.md), PR #205.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
