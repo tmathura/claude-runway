@@ -492,12 +492,11 @@ one sweep before you push:
 
 1. In `research.md`, record the new decision with its date and reason. Keep the old decision as the
    rejected alternative.
-2. Add a dated entry under "Clarifications" in `spec.md`. Change the fact in the one file that states it.
-   For added work, add a suffixed task to `tasks.md`, such as `T053b`. Then search the rest of the folder for
-   the old fact: `plan.md`, `tasks.md`, `data-model.md`, `contracts/`, `checklists/` and any file the feature
-   added. Replace each copy with a link to the file that states it.
-   Keep the dated record, and keep a copy that a `speckit-*` skill needs, with the new value. Move a step
-   to operate the mod to `docs/operations.md`. The constitution has the rule.
+2. Add a dated entry under "Clarifications" in `spec.md`. Change the fact in the one file that states it. For added
+   work, add a suffixed task to `tasks.md`, such as `T053b`. Then search every file of the folder for other statements
+   of the fact, with the old or the new value. Replace each copy with a link to the file that states it. Keep the
+   dated record, and keep a copy that a `speckit-*` skill needs, with the new value. Move a step to operate the mod to
+   `docs/operations.md`. The constitution has the rule.
 3. Run `/speckit-analyze` until it is clean ("The analyze passes" in
    `.claude/skills/workflow-common/REFERENCE.md`).
 4. Commit the spec changes with the code, in the same commit.
