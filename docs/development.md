@@ -367,13 +367,35 @@ GitHub secret scanning and push protection are on for this repo. They find only 
 of known providers, so they do not replace these checks. If GitHub blocks a push, stop and
 report. Never push again and never bypass the block.
 
+## Refused commands and edits
+
+`permissions` in `.claude/settings.json` guards against a slip in a long session. It is not a security wall. Claude
+Code refuses there, also with `git -C <folder>` and after `&&`:
+
+- a force-push, and a push that names `main`;
+- `git reset --hard`, and `rm` with `-r`, `-R` or `--recursive`. To remove a folder, use `git worktree remove`, or
+  ask the owner;
+- the Edit and Write tools on the managed files of Spec Kit (below). The `specify` commands of an upgrade are
+  programs, so they still write these files.
+
+The list does not catch these:
+
+- a bare `git push` while `main` is checked out. The ruleset on GitHub refuses that push;
+- `--force-with-lease=<ref>` with a value, which the first push of an export branch needs;
+- another path of the program (`/bin/rm`), `sh -c '...'`, a script file, and joined flags that no rule names, such
+  as `rm -rfv`;
+- a managed file in a checkout that is not below the folder of the session.
+
+A branch whose name ends in `/main` cannot be pushed by its name. Claude Code also runs some read-only `gh` calls
+without a question. Nothing that writes is in that list.
+
 ## Spec Kit
 
 The repo uses [Spec Kit](https://github.com/github/spec-kit) 1.2.2 with the Claude Code
 integration (`.claude/skills/speckit-*`) and bash scripts (`.specify/scripts/bash/`). It has one
 extension, the bundled `bug` extension ("Bug fixes", below). The `speckit-*` skills and the files
 under `.specify/`, except the constitution and the files under `.specify/specs/` and `.specify/bugs/`, are managed
-files: do not edit them.
+files: do not edit them. Claude Code refuses it ("Refused commands and edits", above).
 
 ### Using it
 

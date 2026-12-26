@@ -63,6 +63,9 @@ docs/decisions/                   decision records, one file each
 - The `SessionStart` hook with the matcher `compact` runs after each summary. It tells a workflow
   session what to read again, and when a check counts. Its text is inline, because a script named by
   a path could be the copy of a worktree.
+- `permissions` refuses a force-push, a push to `main`, `git reset --hard`, `rm -r` and an edit of a managed Spec Kit
+  file, and allows some read-only `gh` calls. "Refused commands and edits" in `docs/development.md` says what it does
+  not catch.
 
 ## Commands
 
