@@ -621,21 +621,21 @@ test("a new conversation and a compaction keep the 5-hour readings", () => {
   assert.deepEqual(withCompact(first).recent, first.recent);
 });
 
-test("a late reading of the window before leaves the kept ones of the new window", () => {
+test("a late reading of a window that is over leaves the kept ones of the new window", () => {
+  const over = Date.parse(RESET);
   const next = "2026-11-13T17:00:00Z";
-  const first = answered(answered(EMPTY, 2, NOW, next), 4, NOW + MINUTE, next);
-  const late = answered(first, 90, NOW + 2 * MINUTE);
+  const first = answered(answered(EMPTY, 2, over + MINUTE, next), 4, over + 2 * MINUTE, next);
+  const late = answered(first, 90, over + 3 * MINUTE);
 
   assert.equal(share(late), 90);
   assert.deepEqual(late.recent, first.recent);
-  assert.deepEqual(answered(late, 6, NOW + 3 * MINUTE, next).recent, [...first.recent, kept(6, NOW + 3 * MINUTE, next)]);
+  assert.deepEqual(answered(late, 6, over + 4 * MINUTE, next).recent, [...first.recent, kept(6, over + 4 * MINUTE, next)]);
+  assert.deepEqual(answered(EMPTY, 90, over).recent, []);
+  assert.deepEqual(answered(EMPTY, 90, over - 1).recent, [kept(90, over - 1)]);
 });
 
-test("a kept reading of a later window holds an earlier one off for 15 minutes only", () => {
-  const next = "2026-11-13T17:00:00Z";
-  const first = answered(answered(EMPTY, 2, NOW, next), 4, NOW + MINUTE, next);
-  const end = NOW + 16 * MINUTE;
+test("a reading of another window that is still open starts the kept ones again, also when it resets earlier", () => {
+  const first = answered(answered(EMPTY, 2, NOW, "2026-11-13T14:00:00Z"), 4, NOW + MINUTE, "2026-11-13T14:00:00Z");
 
-  assert.deepEqual(answered(first, 35, end).recent, [kept(4, NOW + MINUTE, next)]);
-  assert.deepEqual(answered(first, 35, end + 1).recent, [kept(35, end + 1)]);
+  assert.deepEqual(answered(first, 35, NOW + 2 * MINUTE).recent, [kept(35, NOW + 2 * MINUTE)]);
 });

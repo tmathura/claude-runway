@@ -134,17 +134,15 @@ export function limitsChanged(reading: Reading): boolean {
 function withShare(recent: ShareReading[], limits: Limit[], at: number): ShareReading[] {
   const limit = limits.find((entry) => entry.kind === "five_hour");
   const resetsAt = limit?.resetsAt;
-  if (!limit || resetsAt === undefined || Number.isNaN(Date.parse(resetsAt))) {
+  // A long answer can end after the reset and still bring the share of the window that is over.
+  if (!limit || resetsAt === undefined || !(Date.parse(resetsAt) > at)) {
     return recent;
   }
 
   const { percentUsed } = limit;
-  const inSpan = recent.filter((entry) => entry.at < at && at - entry.at <= RECENT_SPAN);
-  const kept = inSpan.filter((entry) => isSameReset(entry.resetsAt, resetsAt));
-  // A long answer can end after the reset and still bring the share of the window before.
-  if (inSpan.some((entry) => !kept.includes(entry) && Date.parse(entry.resetsAt) > Date.parse(resetsAt))) {
-    return inSpan;
-  }
+  const kept = recent.filter(
+    (entry) => isSameReset(entry.resetsAt, resetsAt) && entry.at < at && at - entry.at <= RECENT_SPAN
+  );
   // The share of one window only rises: a lower one is an older figure that came late.
   return kept.some((entry) => entry.percentUsed > percentUsed) ? kept : [...kept, { at, percentUsed, resetsAt }];
 }

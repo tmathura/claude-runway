@@ -18,10 +18,10 @@ description: "Tasks for #17: Show the recent pace of the 5-hour limit in the ban
 - [x] T002 [US1] [US2] Write tests in `tests/view.test.ts` for the kept readings: an answer, a measure that names the
   limits, a later saved reading and a saved reading at the start add one with its time; a start with own limits, a
   measure that does not name them, a turn that sent nothing and a reading with no date as reset time add none; the cut
-  to the span; a lower share, and the next one that is not lower; a later window; an earlier window, inside the span
-  and after it; reset times less than a minute apart; a clock that was set back, where the new reading replaces the
-  later ones; a list with no 5-hour limit and an empty one; a saved record with no usable time; `/clear` (FR-001,
-  FR-002)
+  to the span; a lower share, and the next one that is not lower; a later window; an earlier window that is still
+  open; a window that is over; reset times less than a minute apart; a clock that was set back, where the new reading
+  replaces the later ones; a list with no 5-hour limit and an empty one; a saved record with no usable time; `/clear`
+  (FR-001, FR-002)
 - [x] T003 Change `plugins/runway/hooks/lib/view.ts`
 
 ## Phase 2: The forecast
