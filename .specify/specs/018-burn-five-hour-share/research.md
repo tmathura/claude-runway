@@ -65,3 +65,6 @@ not the start of the event: else the first timer would be lost and could not be 
   the two files would import each other.
 - Five tests on `main` read the band just after a rise of 1 point or more. They now wait for 1 second first.
   **Rejected**: a smaller rise in these tests, because it would change what they check.
+- A counter tells `turn.complete` that a `/clear`, a resume or a new start came while it ran. Such an old answer
+  starts and ends no animation. **Rejected**: only cancel the timer at these events, as first planned: the answer
+  could start it again just after them.

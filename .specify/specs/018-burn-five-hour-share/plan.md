@@ -45,7 +45,8 @@ raised the share, and cancels them on each event that ends the old state.
     new rise, and then starts the new one, in a `try` (research §6, §7). `update` can run that change again, so each
     run must leave one timer at most. It starts only when the timer of 30 seconds runs, because that one runs only
     with a person at the prompt.
-  - `session.start` and `session.end` end the animation.
+  - `session.start` and `session.end` end the animation. An answer that was still running then starts none (research
+    §7).
 - Docs: `docs/configuration.md` (the colours, and the fixed values), `docs/architecture.md` (the timer),
   `plugins/runway/README.md` (what the burn means), `plugins/runway/CHANGELOG.md`.
 - Release: minor, `0.5.0`: a new behaviour that breaks nothing.

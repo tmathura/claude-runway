@@ -1226,3 +1226,62 @@ test("a burn whose timer fails leaves the saved limits and the event as they are
   expect(await $.turn.complete(TURN as never)).toMatchObject({ text: "done" });
   expect(it.store.get("limits")).toEqual(record(41, NOW));
 });
+
+const LEAVE = {
+  "a clear": ($: Engine) => $.session.end({ ...END, reason: "clear" } as never),
+  "a resume": ($: Engine) => $.session.end({ ...END, reason: "resume" } as never),
+  "a new start": ($: Engine) => $.session.start(START)
+};
+
+for (const [name, leave] of Object.entries(LEAVE)) {
+  test(`an answer that still reads its figures at ${name} shows no burn`, async ($, on) => {
+    const it = burnWorld(on, 38, 41);
+    await $.session.start(START);
+    const pause = hold();
+    it.beforeUsage = pause.wait;
+    const turn = $.turn.complete(TURN as never);
+    await pause.reached;
+    it.beforeUsage = () => {};
+    await leave($);
+    pause.release();
+    await turn;
+
+    expect(await shareRuns($)).toEqual(STILL);
+    await expectQuiet(it);
+  });
+
+  test(`an answer whose write runs again after ${name} shows no burn`, async ($, on) => {
+    const it = burnWorld(on, 38, 41);
+    await $.session.start(START);
+    const pause = hold();
+    it.beforeWrite = pause.wait;
+    const turn = $.turn.complete(TURN as never);
+    await pause.reached;
+    await leave($);
+    pause.release();
+    await turn;
+
+    expect(await shareRuns($)).toEqual(STILL);
+    await expectQuiet(it);
+  });
+}
+
+test("an answer from before a clear does not end the burn of a later answer", async ($, on) => {
+  const it = burnWorld(on, 38, 41);
+  await $.session.start(START);
+  const pause = hold();
+  it.beforeUsage = pause.wait;
+  const old = $.turn.complete(TURN as never);
+  await pause.reached;
+  it.beforeUsage = () => {};
+  await $.session.end({ ...END, reason: "clear" } as never);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(FRAME);
+  pause.release();
+  await old;
+
+  expect(await shareRuns($)).toEqual(BURN[1]);
+  await it.clock.advance(5 * FRAME);
+  expect(it.draws).toBe(6);
+  await expectQuiet(it);
+});

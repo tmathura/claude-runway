@@ -47,6 +47,8 @@ export const register: Register = (on) => {
   const lastOwn = { at: 0 };
   let burn: Burn | null = null;
   let burning: { cancel: () => void } | null = null;
+  // Counts the starts and the ends, so that an answer from before one leaves the burn alone.
+  let era = 0;
 
   const endBurn = () => {
     burning?.cancel();
@@ -55,6 +57,7 @@ export const register: Register = (on) => {
   };
 
   on("session.start", async ($, e, next) => {
+    era += 1;
     endBurn();
     const usage = await $.session.usage();
     const saved = await $.store.get(SAVED_LIMITS);
@@ -88,6 +91,7 @@ export const register: Register = (on) => {
   });
 
   on("session.end", async ($, e, next) => {
+    era += 1;
     endBurn();
     // After /clear or a resume the process goes on with a new conversation, and no session.start
     // comes for it: the timer must go on, and the old conversation's figures must go.
@@ -113,6 +117,7 @@ export const register: Register = (on) => {
   on("turn.complete", async ($, e, next) => {
     // A subagent's turn is not a prompt of the main thread: it changes the agents count only.
     if (e.agentId === undefined) {
+      const ownEra = era;
       // Another session can save while the calls below run: its reading must be the later one.
       const now = await $.clock.now();
       const usage = await $.session.usage();
@@ -120,6 +125,9 @@ export const register: Register = (on) => {
       const turn = { reading: usage, tokens: e.usage ?? null, now, model };
       const change = (before: View) => {
         const after = withTurn(before, turn);
+        if (era !== ownEra) {
+          return after;
+        }
         // The write of this change draws the first frame. The change can run again, so it ends the
         // burn of its run before too.
         try {
