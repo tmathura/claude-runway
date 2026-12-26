@@ -11,7 +11,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](github/2026/12/issue-141.md) (`enhancement`)
 
 ## PRs
 

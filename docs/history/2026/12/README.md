@@ -54,5 +54,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#90 Build the spec review page as Markdown that GitHub shows](ticket-090.md). Commit `3866fa6`, PR #185, merged, not a release.
 - 2026-12-26: [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](ticket-091.md). Commit `009e816`, PR #187, merged, not a release.
 - 2026-12-26: [#92 Post each plan review round as a comment on the issue](ticket-092.md). Commit `82519ce`, PR #189, merged, not a release.
+- 2026-12-26: [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](ticket-141.md). Commit `9ae0722`, PR #191, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
