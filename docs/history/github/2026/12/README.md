@@ -55,6 +55,8 @@ Built by `npm run history`. Do not edit.
 - [Issue #123: Make the sensitive-text check fast on long repeated texts](issue-123.md), closed
 - [Issue #127: Find the forms of secrets that #122 left out of the sensitive-text check](issue-127.md), closed
 - [Issue #141: Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](issue-141.md), closed
+- [Issue #207: Decide in April 2027 whether to raise the minimum Node version](issue-207.md), open
+- [Issue #208: Keep the Node types at the minimum Node version](issue-208.md), closed
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -62,8 +64,8 @@ Built by `npm run history`. Do not edit.
 - [PR #44: [#39] Use the singular for one find in the export message](pull-044.md), merged
 - [PR #46: [#42] Check the release tag again just before each publish](pull-046.md), merged
 - [PR #51: [#43] Hold the run while a release waits for a fix ticket or a publish answer](pull-051.md), merged
-- [PR #54: build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](pull-054.md), open
-- [PR #55: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](pull-055.md), open
+- [PR #54: build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](pull-054.md), merged
+- [PR #55: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](pull-055.md), merged
 - [PR #56: [#50] Resume a history export after a summary](pull-056.md), merged
 - [PR #94: [#93] Pause the macOS job in CI](pull-094.md), merged
 - [PR #97: [#61] End a review loop when no finding changes a requirement or a contract](pull-097.md), merged
@@ -82,7 +84,7 @@ Built by `npm run history`. Do not edit.
 - [PR #126: [#122] Find more forms of secrets in the sensitive-text check](pull-126.md), merged
 - [PR #129: [#60] Open a new PR when the only PR of the branch is closed](pull-129.md), merged
 - [PR #131: [#73] Stop workflow-pr from committing unreviewed changes](pull-131.md), merged
-- [PR #133: build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](pull-133.md), open
+- [PR #133: build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](pull-133.md), merged
 - [PR #134: [#72] Check every text before it becomes public or permanent](pull-134.md), merged
 - [PR #136: [#48] Push the release tag before the release is created](pull-136.md), merged
 - [PR #138: [#49] Read every release with the tag, drafts too](pull-138.md), merged
@@ -119,6 +121,7 @@ Built by `npm run history`. Do not edit.
 - [PR #201: [#18] Burn the 5-hour share into its new value after a prompt](pull-201.md), merged
 - [PR #203: [#19] Pulse the recent pace figure while the pace is high](pull-203.md), merged
 - [PR #205: [#20] Empty the bar in steps when a limit window resets](pull-205.md), merged
+- [PR #209: [#208] Keep the Node types at the minimum Node version](pull-209.md), merged
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published

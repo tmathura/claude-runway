@@ -4,10 +4,8 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 ## Issues
 
-None.
+- [#207 Decide in April 2027 whether to raise the minimum Node version](github/2026/12/issue-207.md) (`enhancement`, `question`): waits for the owner
 
 ## PRs
 
-- [#54 build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](github/2026/12/pull-054.md) (`dependencies`, `github_actions`)
-- [#55 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](github/2026/12/pull-055.md) (`dependencies`, `javascript`)
-- [#133 build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](github/2026/12/pull-133.md) (`dependencies`, `javascript`)
+None.

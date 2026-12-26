@@ -68,5 +68,9 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v0.6.0](release-run-v0.6.0.md), PR #203.
 - 2026-12-26: [#20 Empty the bar in steps when a limit window resets](ticket-020.md). Commit `7205044`, PR #205, released as v0.7.0 (release, release run).
 - 2026-12-26: [Release run v0.7.0](release-run-v0.7.0.md), PR #205.
+- 2026-12-26: [PR #54 build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](pr-054.md). Commit `599ca2f`, PR #54, merged, not a release.
+- 2026-12-26: [PR #55 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](pr-055.md). Commit `eed58e7`, PR #55, merged, not a release.
+- 2026-12-26: [PR #133 build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](pr-133.md). Commit `8b89def`, PR #133, merged, not a release.
+- 2026-12-26: [#208 Keep the Node types at the minimum Node version](ticket-208.md). Commit `425af23`, PR #209, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
