@@ -68,7 +68,7 @@ minutes, although the average pace since the start of the window is still low, o
    pace is used.
 2. **Given** a newest reading that is older than 15 minutes, **When** the band draws, **Then** only the average pace is
    used.
-3. **Given** a reading with another reset time than the ones before, **When** the band draws, **Then** no earlier
+3. **Given** a reading with a later reset time than the ones before, **When** the band draws, **Then** no earlier
    reading counts, until there are enough new ones.
 4. **Given** a reading with a lower share and the same reset time, **When** the band draws, **Then** there is no recent
    pace. **When** the next reading is as high as the highest kept one, **Then** the earlier readings count again.
@@ -92,10 +92,11 @@ minutes, although the average pace since the start of the window is still low, o
 
 - **FR-001**: The mod MUST keep the 5-hour readings of the last 15 minutes in the view, each with its time, its share
   and its reset time. Only an answer, a measure that names the limits, or a saved reading with a usable time adds one.
-- **FR-002**: The kept readings MUST be of one window with no fall of the share. A reading of another window starts the
-  list again. A reading of the same window with a lower share than a kept one is not kept. A new
-  reading replaces the kept ones that are not earlier than it. This happens mainly after a clock was set back, because
-  an older saved record is never taken (#16).
+- **FR-002**: The kept readings MUST be of one window with no fall of the share. A reading of a later window starts
+  the list again, and one of an earlier window is not kept while a reading of the later window is in the span. A
+  reading of the same window with a lower share than a kept one is not kept. A new reading replaces the kept ones that
+  are not earlier than it. This happens mainly after a clock was set back, because an older saved record is never
+  taken (#16).
 - **FR-003**: The recent pace MUST be the rise from the oldest kept reading to the newest one, over the time from the
   oldest one to now. There is none when the two are less than 2 minutes apart, when the share did not rise, when the
   newest one is older than 15 minutes or later than now, or when the shown limit is of another window or has a lower

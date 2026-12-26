@@ -23,6 +23,11 @@ the old one, so the two cases cannot be mixed up.
 **Rejected**: equal texts. A source that writes a part of a second in another way would start the list again with each
 reading, and the figure would never show. It was not seen; the rule costs one comparison.
 
+Changed 2026-12-26 (code review round 1): a reading of an earlier window is an old figure of a long answer that ended
+after the reset. It stays out while a reading of the later window is in the span. Before, it took the readings of the
+new window away. The cut to the span comes first, so that after a change of the account an old reading blocks the new
+ones for 15 minutes at most.
+
 ## §3 A list, not one old reading (2026-12-26)
 
 **Decision**: a short list in the view. The oldest reading in the span changes with each new one, so one kept reading

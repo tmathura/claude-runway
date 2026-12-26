@@ -87,8 +87,8 @@ sequenceDiagram
   the limits moved, replaces them with the session's own. A session whose last answer said that the account has no
   limits takes none from another session.
 - The view keeps the 5-hour readings of the last 15 minutes, for the recent pace. Only limits with a time get in: those
-  of an answer, of a measure that names the limits, and of a saved reading. A lower share in the same window is an older
-  figure and stays out.
+  of an answer, of a measure that names the limits, and of a saved reading. A lower share in the same window, or a
+  reading of an earlier window, is an older figure and stays out.
 - A subagent's turn does not count as a prompt. It changes only the agents count.
 - A function in `lib/` that gets an absent or wrong figure returns "no reading". A hook has no
   `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest.

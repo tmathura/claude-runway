@@ -620,3 +620,22 @@ test("a new conversation and a compaction keep the 5-hour readings", () => {
   assert.deepEqual(withClear(first).recent, first.recent);
   assert.deepEqual(withCompact(first).recent, first.recent);
 });
+
+test("a late reading of the window before leaves the kept ones of the new window", () => {
+  const next = "2026-11-13T17:00:00Z";
+  const first = answered(answered(EMPTY, 2, NOW, next), 4, NOW + MINUTE, next);
+  const late = answered(first, 90, NOW + 2 * MINUTE);
+
+  assert.equal(share(late), 90);
+  assert.deepEqual(late.recent, first.recent);
+  assert.deepEqual(answered(late, 6, NOW + 3 * MINUTE, next).recent, [...first.recent, kept(6, NOW + 3 * MINUTE, next)]);
+});
+
+test("a kept reading of a later window holds an earlier one off for 15 minutes only", () => {
+  const next = "2026-11-13T17:00:00Z";
+  const first = answered(answered(EMPTY, 2, NOW, next), 4, NOW + MINUTE, next);
+  const end = NOW + 16 * MINUTE;
+
+  assert.deepEqual(answered(first, 35, end).recent, [kept(4, NOW + MINUTE, next)]);
+  assert.deepEqual(answered(first, 35, end + 1).recent, [kept(35, end + 1)]);
+});

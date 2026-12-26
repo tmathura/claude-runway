@@ -139,9 +139,12 @@ function withShare(recent: ShareReading[], limits: Limit[], at: number): ShareRe
   }
 
   const { percentUsed } = limit;
-  const kept = recent.filter(
-    (entry) => isSameReset(entry.resetsAt, resetsAt) && entry.at < at && at - entry.at <= RECENT_SPAN
-  );
+  const inSpan = recent.filter((entry) => entry.at < at && at - entry.at <= RECENT_SPAN);
+  const kept = inSpan.filter((entry) => isSameReset(entry.resetsAt, resetsAt));
+  // A long answer can end after the reset and still bring the share of the window before.
+  if (inSpan.some((entry) => !kept.includes(entry) && Date.parse(entry.resetsAt) > Date.parse(resetsAt))) {
+    return inSpan;
+  }
   // The share of one window only rises: a lower one is an older figure that came late.
   return kept.some((entry) => entry.percentUsed > percentUsed) ? kept : [...kept, { at, percentUsed, resetsAt }];
 }

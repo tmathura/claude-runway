@@ -26,9 +26,10 @@ the one from the average pace, as today, and the one from these readings. The te
 - `lib/view.ts`:
   - `EMPTY` has an empty `recent`. `withClear` keeps it.
   - One helper gives the new list from the old one, the new limits and their time (FR-001, FR-002). It takes the
-    `five_hour` limit. With none, or with a reset time that is not a date, the list stays. Otherwise it
-    drops the readings that are of another window, are not earlier than the new one, or are more than the span older
-    than it. Then it adds the new one, unless a reading that is left has a higher share.
+    `five_hour` limit. With none, or with a reset time that is not a date, the list stays. Otherwise it drops the
+    readings that are not earlier than the new one or are more than the span older than it. When a reading that is
+    left is of a later window, the new one stays out. Otherwise it drops the readings of an earlier window. Then it
+    adds the new one, unless a reading that is left has a higher share.
   - `withOwnLimits` uses it with the time of the event. `withSaved` and `withNewer` use it with the time of the
     record, when that one is usable.
 - `lib/limits.ts`:
