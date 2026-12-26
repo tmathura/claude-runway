@@ -2,14 +2,14 @@
 kind: "issue"
 number: 92
 title: "Post each plan review round as a comment on the issue"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:19:06Z"
-closed_at: null
+closed_at: "2026-12-26T04:52:02Z"
 url: "https://github.com/tmathura/claude-runway/issues/92"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #92: Post each plan review round as a comment on the issue
@@ -49,3 +49,33 @@ Each plan review round is a comment on the issue. The history export then brings
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #72 and #78
+
+
+## Plan comparison
+
+Copilot CLI wrote a plan from the issue text alone. The plan of Codex is missing: its account hit the usage limit on 2026-12-25.
+
+- **Both agree:** one checked comment for each round, in the form of #78; only the comments of the owner's login count; a resume takes the round number and the rejected findings from them; rounds before the issue exists are posted once it exists; no comment starts with `decision:`; no `review-rounds.md`; the history script does not change.
+- **Different:** Copilot CLI posts the rounds from before the issue in `workflow-ticket`, and copies all comments into the PR body. The plan posts them from `workflow-manual`, because only that session has the rounds and `workflow-ticket` only makes the issue. It does not copy the comments, because the export of the issue brings them into the repo.
+
+Changed by the plan review (all from Copilot CLI):
+
+- A comment that could not be posted is posted before the next one, and the `Plan review:` line waits for all of them.
+- Rounds from before the issue are posted also when `workflow-ticket` stopped after it made the issue.
+- A read of the comments that fails twice stops the ticket.
+- The comments are read before each try, so that no round gets two comments.
+
+Plan review: 1 round, Codex not available (usage limit), Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T04:39:01Z, https://github.com/tmathura/claude-runway/issues/92#issuecomment-8084710561
+
+Plan review round 1 (2026-12-25): Copilot CLI needs-attention, 4 findings. Codex: not available (usage limit).
+
+fixed: Copilot CLI: a comment that could not be posted was lost. It is now posted before the next one, and the `Plan review:` line waits for all of them.
+fixed: Copilot CLI: the rounds from before the issue were lost when `workflow-ticket` stopped after it made the issue. They are now posted in that case too.
+fixed: Copilot CLI: a failed read of the comments looked like "no comments". A read that fails twice now stops the ticket.
+fixed: Copilot CLI: a second try could post a round twice. The comments are now read before each try.
+
+loop ended: no finding changed a requirement or a contract
