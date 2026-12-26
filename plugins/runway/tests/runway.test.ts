@@ -883,3 +883,45 @@ test("a reading that another session saves while the turn reads its figures stay
   expect(it.store.get("limits")).toEqual(other);
   expect(it.writes).toBe(0);
 });
+
+const EARLY_RESET = new Date(NOW + 4 * HOUR + 47 * MINUTE).toISOString();
+const early = (percentUsed: number) => ({
+  ...usage(percentUsed, 60_000, 1.5),
+  rateLimits: [{ kind: "five_hour", percentUsed, resetsAt: EARLY_RESET }]
+});
+
+test("two answers 15 minutes apart show when the limit ends at the recent pace, on every surface", async ($, on) => {
+  const it = world(on, [NOTHING, early(35), early(41)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  expect(await shown($, "terminal")).not.toContain("ends in");
+
+  await it.clock.advance(15 * MINUTE);
+  await $.turn.complete(TURN as never);
+
+  for (const surface of SURFACES) {
+    expect(await shown($, surface)).toContain("41% 4h32m ends in 2h27m");
+    const ui = await $.ui.mount({ ...band(80), surface } as never);
+    const end = await ui.find({ type: "Text", text: /ends in/ });
+    expect(end?.props).toMatchObject({ color: "warning" });
+    await ui.unmount();
+  }
+  expect([...it.store]).toEqual([["limits", { at: NOW + 15 * MINUTE, limits: early(41).rateLimits }]]);
+  expect(it.writes).toBe(2);
+});
+
+test("a reading of another session counts for the recent pace with its own time", async ($, on) => {
+  const it = world(on, [NOTHING, usage(35, 60_000, 1.5)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(14 * MINUTE);
+  it.store.set("limits", record(47, NOW + 10 * MINUTE));
+  await it.clock.advance(MINUTE);
+  expect(await shown($, "terminal")).toContain("47% 2h15m ends in 1h6m");
+
+  // The reading stops counting 15 minutes after its own time, not after the tick that took it.
+  await it.clock.advance(10 * MINUTE);
+  expect(await shown($, "terminal")).toContain("ends in");
+  await it.clock.advance(TICK);
+  expect(await shown($, "terminal")).not.toContain("ends in");
+});

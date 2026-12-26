@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.3.0
+
+- The `5h` part also uses the pace of the last 15 minutes. When that pace reaches the limit before the
+  reset, the part shows `ends in` in yellow or red, also when the average pace is still low.
+- The part still shows one `ends in`: the sooner of the two. The `7d` part is the same as before.
+
 ### 0.2.0
 
 - Every open session shows the newest limits that any session on this computer got, within a minute.

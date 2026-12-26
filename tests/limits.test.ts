@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { limitPart } from "../plugins/runway/hooks/lib/limits";
-import type { Part } from "../plugins/runway/hooks/lib/view";
+import { limitEnd, limitPart } from "../plugins/runway/hooks/lib/limits";
+import type { Limit, Part, ShareReading } from "../plugins/runway/hooks/lib/view";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -13,7 +13,7 @@ const at = (ms: number) => new Date(NOW + ms).toISOString();
 const text = (part: Part | null) => part?.runs.map((run) => run.text).join("");
 
 test("a limit under its pace is calm and has no forecast", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) }, [], NOW);
 
   assert.equal(part?.id, "5h");
   assert.equal(part?.tone, "calm");
@@ -21,7 +21,7 @@ test("a limit under its pace is calm and has no forecast", () => {
 });
 
 test("the bar marks the time that passed unused", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) }, [], NOW);
 
   assert.deepEqual(part?.runs.slice(1, 4), [
     { text: "▰▰▰", style: "plain" },
@@ -31,7 +31,7 @@ test("the bar marks the time that passed unused", () => {
 });
 
 test("a limit ahead of its pace warns and says when it ends", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 60, resetsAt: at(4 * HOUR) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 60, resetsAt: at(4 * HOUR) }, [], NOW);
 
   assert.equal(part?.tone, "warn");
   assert.equal(text(part), "5h ▰▰▰▰▰▱▱▱ 60% 4h ends in 40m");
@@ -43,14 +43,14 @@ test("a limit ahead of its pace warns and says when it ends", () => {
 });
 
 test("a 5-hour limit that ends within 30 minutes is an alert", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 80, resetsAt: at(4 * HOUR) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 80, resetsAt: at(4 * HOUR) }, [], NOW);
 
   assert.equal(part?.tone, "alert");
   assert.match(text(part) ?? "", /ends in 15m$/);
 });
 
 test("a 7-day limit ahead of its pace warns until one day is left", () => {
-  const part = limitPart({ kind: "seven_day", percentUsed: 50, resetsAt: at(5 * DAY) }, NOW);
+  const part = limitPart({ kind: "seven_day", percentUsed: 50, resetsAt: at(5 * DAY) }, [], NOW);
 
   assert.equal(part?.id, "7d");
   assert.equal(part?.tone, "warn");
@@ -58,62 +58,166 @@ test("a 7-day limit ahead of its pace warns until one day is left", () => {
 });
 
 test("a limit that is reached says so and when it resets", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 100, resetsAt: at(40 * MINUTE) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 100, resetsAt: at(40 * MINUTE) }, [], NOW);
 
   assert.equal(part?.tone, "alert");
   assert.equal(text(part), "5h ▰▰▰▰▰▰▰▰ 100% reached · resets in 40m");
 });
 
 test("a share over 100 is drawn as reached", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 140, resetsAt: at(40 * MINUTE) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 140, resetsAt: at(40 * MINUTE) }, [], NOW);
 
   assert.match(text(part) ?? "", / 100% reached/);
 });
 
 test("a share just under 100 is not drawn as 100", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 99.6, resetsAt: at(40 * MINUTE) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 99.6, resetsAt: at(40 * MINUTE) }, [], NOW);
 
   assert.match(text(part) ?? "", / 99% /);
 });
 
 test("a high share early in the window warns without a forecast", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 95, resetsAt: at(4.75 * HOUR) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 95, resetsAt: at(4.75 * HOUR) }, [], NOW);
 
   assert.equal(part?.tone, "warn");
   assert.doesNotMatch(text(part) ?? "", /ends in/);
 });
 
 test("a limit with no reset time shows its share only", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 34 }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 34 }, [], NOW);
 
   assert.equal(part?.tone, "calm");
   assert.equal(text(part), "5h ▰▰▰▱▱▱▱▱ 34%");
 });
 
 test("a share of zero draws an empty bar", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 0, resetsAt: at(2.5 * HOUR) }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 0, resetsAt: at(2.5 * HOUR) }, [], NOW);
 
   assert.equal(text(part), "5h ▱▱▱▱▱▱▱▱ 0% 2h30m");
 });
 
 test("a reading with no part to draw", async (t) => {
   await t.test("its reset time has passed", () => {
-    assert.equal(limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: at(-MINUTE) }, NOW), null);
+    assert.equal(limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: at(-MINUTE) }, [], NOW), null);
   });
   await t.test("its window is not known", () => {
-    assert.equal(limitPart({ kind: "spend_limit", percentUsed: 34 }, NOW), null);
-    assert.equal(limitPart({ kind: "constructor", percentUsed: 34 }, NOW), null);
+    assert.equal(limitPart({ kind: "spend_limit", percentUsed: 34 }, [], NOW), null);
+    assert.equal(limitPart({ kind: "constructor", percentUsed: 34 }, [], NOW), null);
   });
   await t.test("its share is not a number", () => {
-    assert.equal(limitPart({ kind: "five_hour", percentUsed: Number.NaN }, NOW), null);
+    assert.equal(limitPart({ kind: "five_hour", percentUsed: Number.NaN }, [], NOW), null);
   });
   await t.test("its share is negative", () => {
-    assert.equal(limitPart({ kind: "five_hour", percentUsed: -3 }, NOW), null);
+    assert.equal(limitPart({ kind: "five_hour", percentUsed: -3 }, [], NOW), null);
   });
 });
 
 test("a reset time that is not a date is read as no reset time", () => {
-  const part = limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: "soon" }, NOW);
+  const part = limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: "soon" }, [], NOW);
 
   assert.equal(text(part), "5h ▰▰▰▱▱▱▱▱ 34%");
+});
+
+const reading = (ago: number, percentUsed: number, resetsAt: string): ShareReading => ({ at: NOW - ago, percentUsed, resetsAt });
+const fiveHour = (percentUsed: number, left: number): Limit => ({ kind: "five_hour", percentUsed, resetsAt: at(left) });
+
+const EARLY = 4 * HOUR + 32 * MINUTE;
+const BURST = [reading(15 * MINUTE, 35, at(EARLY)), reading(0, 41, at(EARLY))];
+
+test("a burst early in the window warns and says when the limit ends", () => {
+  const part = limitPart(fiveHour(41, EARLY), BURST, NOW);
+
+  assert.equal(part?.tone, "warn");
+  assert.equal(text(part), "5h ▰▰▰▱▱▱▱▱ 41% 4h32m ends in 2h27m");
+  assert.deepEqual(part?.runs.at(-1), { text: " ends in 2h27m", style: "warn" });
+  assert.deepEqual(limitEnd(fiveHour(41, EARLY), BURST, NOW), { endsIn: 147.5 * MINUTE, isRecent: true, isAlert: false });
+});
+
+test("a burst shows its end although the average pace does not reach the limit", () => {
+  const limit = fiveHour(47, 2.5 * HOUR);
+  const recent = [reading(15 * MINUTE, 35, at(2.5 * HOUR)), reading(0, 47, at(2.5 * HOUR))];
+
+  assert.equal(limitEnd(limit, [], NOW), null);
+  assert.match(text(limitPart(limit, recent, NOW)) ?? "", / ends in 1h6m$/);
+});
+
+test("a recent pace that ends the limit within 30 minutes is an alert", () => {
+  const limit = fiveHour(70, 2 * HOUR);
+  const recent = [reading(15 * MINUTE, 55, at(2 * HOUR)), reading(0, 70, at(2 * HOUR))];
+  const part = limitPart(limit, recent, NOW);
+
+  assert.equal(part?.tone, "alert");
+  assert.deepEqual(part?.runs.at(-1), { text: " ends in 30m", style: "alert" });
+  assert.deepEqual(limitEnd(limit, recent, NOW), { endsIn: 30 * MINUTE, isRecent: true, isAlert: true });
+});
+
+test("the shown end is the sooner one of the two paces", () => {
+  // The average pace alone ends this limit in 40 minutes.
+  const limit = fiveHour(60, 4 * HOUR);
+  const fast = [reading(15 * MINUTE, 40, at(4 * HOUR)), reading(0, 60, at(4 * HOUR))];
+  const slow = [reading(15 * MINUTE, 55, at(4 * HOUR)), reading(0, 60, at(4 * HOUR))];
+
+  assert.deepEqual(limitEnd(limit, fast, NOW), { endsIn: 30 * MINUTE, isRecent: true, isAlert: true });
+  assert.deepEqual(limitEnd(limit, slow, NOW), { endsIn: 40 * MINUTE, isRecent: false, isAlert: false });
+  assert.equal(text(limitPart(limit, slow, NOW))?.match(/ends in/g)?.length, 1);
+});
+
+// The average pace gives no end here, so each end comes from the readings.
+const HALF = 2.5 * HOUR;
+
+test("the recent pace fades while no reading comes, and stops after the span", () => {
+  const limit = fiveHour(47, HALF);
+  const recent = [reading(15 * MINUTE, 35, at(HALF)), reading(0, 47, at(HALF))];
+
+  assert.equal(limitEnd(limit, recent, NOW)?.endsIn, 66.25 * MINUTE);
+  assert.equal(limitEnd(limit, recent, NOW + 15 * MINUTE)?.endsIn, 132.5 * MINUTE);
+  assert.equal(limitEnd(limit, recent, NOW + 15 * MINUTE + 1), null);
+});
+
+test("two readings give a pace from 2 minutes apart", () => {
+  const limit = fiveHour(41, HALF);
+  const pair = (gap: number) => [reading(gap, 35, at(HALF)), reading(0, 41, at(HALF))];
+
+  assert.equal(limitEnd(limit, pair(2 * MINUTE), NOW)?.isRecent, true);
+  assert.equal(limitEnd(limit, pair(2 * MINUTE - 1), NOW), null);
+  // The time since the newest reading does not make up for a small gap.
+  assert.equal(limitEnd(limit, pair(MINUTE), NOW + 5 * MINUTE), null);
+});
+
+test("reset times less than a minute apart are one window", () => {
+  assert.equal(limitEnd(fiveHour(41, EARLY + MINUTE - 1), BURST, NOW)?.isRecent, true);
+  assert.equal(limitEnd(fiveHour(41, EARLY + MINUTE), BURST, NOW), null);
+});
+
+test("readings that give no recent pace", async (t) => {
+  const limit = fiveHour(41, EARLY);
+  const cases: [string, Limit, ShareReading[]][] = [
+    ["none", limit, []],
+    ["one only", limit, BURST.slice(1)],
+    ["a rise too slow to reach the limit before the reset", limit, [reading(15 * MINUTE, 40, at(EARLY)), reading(0, 41, at(EARLY))]],
+    ["no rise", limit, [reading(15 * MINUTE, 41, at(EARLY)), reading(0, 41, at(EARLY))]],
+    ["the newest one is later than now", limit, [reading(10 * MINUTE, 35, at(EARLY)), reading(-1, 41, at(EARLY))]],
+    ["the shown limit is of another window", fiveHour(41, 4.75 * HOUR), BURST],
+    ["the shown limit has a lower share", fiveHour(40, EARLY), BURST],
+    ["the shown limit has no reset time", { kind: "five_hour", percentUsed: 41 }, BURST]
+  ];
+
+  for (const [name, shown, recent] of cases) {
+    await t.test(name, () => {
+      assert.equal(limitEnd(shown, recent, NOW), null);
+      assert.deepEqual(limitPart(shown, recent, NOW), limitPart(shown, [], NOW));
+    });
+  }
+});
+
+test("a limit that is reached has no end, also after a burst", () => {
+  const limit = fiveHour(100, 40 * MINUTE);
+  const recent = [reading(15 * MINUTE, 80, at(40 * MINUTE)), reading(0, 100, at(40 * MINUTE))];
+
+  assert.equal(limitEnd(limit, recent, NOW), null);
+  assert.equal(text(limitPart(limit, recent, NOW)), "5h ▰▰▰▰▰▰▰▰ 100% reached · resets in 40m");
+});
+
+test("a reading with no part has no end", () => {
+  assert.equal(limitEnd(fiveHour(41, -MINUTE), BURST, NOW), null);
 });

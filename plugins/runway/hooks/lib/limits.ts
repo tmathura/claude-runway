@@ -1,11 +1,13 @@
 import { clamp, isNumber, span } from "./format";
-import type { Limit, Part, PartId, Run, Style, Tone } from "./view";
+import type { Limit, Part, PartId, Run, ShareReading, Style, Tone } from "./view";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 type Window = { id: PartId; label: string; ms: number; alertWithin: number };
+type Usage = { window: Window; used: number; left: number | null; elapsed: number | null };
+type LimitEnd = { endsIn: number; isRecent: boolean; isAlert: boolean };
 
 const WINDOWS: Record<string, Window> = {
   five_hour: { id: "5h", label: "5h", ms: 5 * HOUR, alertWithin: 30 * MINUTE },
@@ -18,12 +20,38 @@ export const CELLS = 8;
 const MIN_ELAPSED = 0.1;
 const MIN_USED = 5;
 
-function forecast(used: number, elapsed: number | null, window: Window, left: number | null): number | null {
+export const RECENT_SPAN = 15 * MINUTE;
+const MIN_GAP = 2 * MINUTE;
+
+function averageEnd({ window, used, left, elapsed }: Usage): number | null {
   if (elapsed === null || left === null || elapsed < MIN_ELAPSED || used < MIN_USED || used >= 100) {
     return null;
   }
 
   const endsIn = ((100 - used) * elapsed * window.ms) / used;
+  return endsIn < left ? endsIn : null;
+}
+
+export function isSameReset(one: string, other: string): boolean {
+  return Math.abs(Date.parse(one) - Date.parse(other)) < MINUTE;
+}
+
+function recentEnd(limit: Limit, { used, left }: Usage, recent: ShareReading[], now: number): number | null {
+  const oldest = recent[0];
+  const newest = recent.at(-1);
+  if (!oldest || !newest || left === null || used >= 100) {
+    return null;
+  }
+
+  const isCurrent = newest.at <= now && now - newest.at <= RECENT_SPAN;
+  const isShown = isSameReset(newest.resetsAt, limit.resetsAt ?? "") && limit.percentUsed >= newest.percentUsed;
+  const rise = newest.percentUsed - oldest.percentUsed;
+  if (!isCurrent || !isShown || newest.at - oldest.at < MIN_GAP || rise <= 0) {
+    return null;
+  }
+
+  // The time counts up to now, so that the warning fades when the use stops.
+  const endsIn = ((100 - used) * (now - oldest.at)) / rise;
   return endsIn < left ? endsIn : null;
 }
 
@@ -57,7 +85,7 @@ export function isLimitWindow(kind: string): boolean {
   return Object.hasOwn(WINDOWS, kind);
 }
 
-export function limitPart(limit: Limit, now: number): Part | null {
+function usageOf(limit: Limit, now: number): Usage | null {
   const window = isLimitWindow(limit.kind) ? WINDOWS[limit.kind] : undefined;
   if (!window || !isNumber(limit.percentUsed) || limit.percentUsed < 0) {
     return null;
@@ -73,12 +101,35 @@ export function limitPart(limit: Limit, now: number): Part | null {
 
   const left = hasReset ? reset - now : null;
   const elapsed = left === null ? null : clamp((window.ms - left) / window.ms, 0, 1);
-  const endsIn = forecast(used, elapsed, window, left);
+  return { window, used, left, elapsed };
+}
 
+export function limitEnd(limit: Limit, recent: ShareReading[], now: number): LimitEnd | null {
+  const usage = usageOf(limit, now);
+  if (!usage) {
+    return null;
+  }
+
+  const average = averageEnd(usage) ?? Infinity;
+  const latest = recentEnd(limit, usage, recent, now) ?? Infinity;
+  const endsIn = Math.min(average, latest);
+  return endsIn === Infinity
+    ? null
+    : { endsIn, isRecent: latest < average, isAlert: endsIn <= usage.window.alertWithin };
+}
+
+export function limitPart(limit: Limit, recent: ShareReading[], now: number): Part | null {
+  const usage = usageOf(limit, now);
+  if (!usage) {
+    return null;
+  }
+
+  const { window, used, left, elapsed } = usage;
+  const end = limitEnd(limit, recent, now);
   let tone: Tone = "calm";
-  if (used >= 100 || (endsIn !== null && endsIn <= window.alertWithin)) {
+  if (used >= 100 || end?.isAlert) {
     tone = "alert";
-  } else if (endsIn !== null || used >= 90) {
+  } else if (end || used >= 90) {
     tone = "warn";
   }
 
@@ -95,8 +146,8 @@ export function limitPart(limit: Limit, now: number): Part | null {
     if (left !== null) {
       runs.push({ text: ` ${span(left)}`, style: "dim" });
     }
-    if (endsIn !== null) {
-      runs.push({ text: ` ends in ${span(endsIn)}`, style: tone === "alert" ? "alert" : "warn" });
+    if (end) {
+      runs.push({ text: ` ends in ${span(end.endsIn)}`, style: tone === "alert" ? "alert" : "warn" });
     }
   }
 

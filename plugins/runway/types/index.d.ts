@@ -9,12 +9,14 @@ export type CacheReading = {
 };
 export type CostMark = { usd: number | null; fiveHour: number | null; resetsAt?: string | null };
 export type LastTurn = { usd: number | null; fiveHourPoints: number | null };
+export type ShareReading = { at: number; percentUsed: number; resetsAt: string };
 export type Agents = { running: number; total: number };
 
 export type View = {
   limits: Limit[];
   limitsAt: number | null;
   ownAt: number | null;
+  recent: ShareReading[];
   context: ContextReading | null;
   history: number[];
   pace: number[];

@@ -38,7 +38,8 @@ account has a `five_hour` or `seven_day` limit, and 5 minutes on any other accou
 
 | What | Where | How long |
 | --- | --- | --- |
-| The view of the session: the limits, the context, the context after each of the last 8 prompts, the cache counts of the last turn, the cost marks, the agents count | The session's state in Claude Code (`$.state`) | The session. `/clear` and a resume reset all but the limits and the agents count |
+| The view of the session: the limits, the context, the context after each of the last 8 prompts, the cache counts of the last turn, the cost marks, the agents count | The session's state in Claude Code (`$.state`) | The session. `/clear` and a resume reset all but the limits, the 5-hour readings and the agents count |
+| The 5-hour readings of the last 15 minutes, from any session: for each its time, the share used and the reset time | The session's state in Claude Code (`$.state`) | Each new reading drops the ones that are more than 15 minutes older than it. A reading of another window drops them all |
 | The latest limits reading: the time of the answer that brought it, and for each window whose reset time is a date, its name, the share used and the reset time. Any other limit is not saved | The mod's local storage in Claude Code (`$.store`, key `limits`) | Until a later reading that has such a limit replaces it, from any session on this computer. Every open session reads it every 30 seconds, and shows it when it is newer than its own, unless its own last answer said that the account has no limits. A session that saved a reading of its own since the last 30 seconds skips one read. A reading that version 0.1.2 or earlier saved has no time and counts as the oldest. The mod deletes the reading when an answer shows that the account has no limits any more, unless another session saved a later one. A saved limit whose reset time has passed is not shown. At the start of a session, the mod deletes a saved reading that has no limit left in its window |
 
 The mod keeps numbers, times, the model id and window names only. It reads no file, and it makes
@@ -51,7 +52,8 @@ no network request.
 | Redraw, and the look for a newer saved reading | Every 30 seconds. The redraw also at each event |
 | Cells in a limit bar | 8 |
 | Prompts in the context chart | The last 8 |
-| Start of a limit forecast | One tenth of the window has passed and 5% is used |
+| Start of the forecast from the average pace | One tenth of the window has passed and 5% is used |
+| Start of the forecast from the recent pace, for the 5-hour limit | The share rose between two readings that are at least 2 minutes and at most 15 minutes apart, and the newest one is not older than 15 minutes |
 
 The limits at which a part turns yellow or red are in the
 [mod's README](../plugins/runway/README.md#the-states).

@@ -138,6 +138,7 @@ test("a new conversation keeps the limits, the agents and the 5-hour mark", () =
     limits: first.limits,
     limitsAt: NOW,
     ownAt: NOW,
+    recent: first.recent,
     agents: { running: 1, total: 1 },
     mark
   });
@@ -513,4 +514,128 @@ test("shown limits with a time in the future give way to a saved reading with a 
 
   assert.deepEqual(times(withNewer(before, record(41, NOW - 1000), NOW)), [NOW - 1000, NOW + 5000]);
   assert.equal(withNewer(before, record(41, NOW - 1000), NOW + 5000), before);
+});
+
+const MINUTE = 60_000;
+const kept = (percentUsed: number, at: number, resetsAt = RESET) => ({ at, percentUsed, resetsAt });
+const answered = (view: View, percentUsed: number, now: number, resetsAt = RESET) =>
+  withTurn(view, { ...answer(percentUsed, now), reading: { rateLimits: [{ kind: "five_hour", percentUsed, resetsAt }] } });
+
+test("each event that brings limits with a time keeps a 5-hour reading", () => {
+  const named = { ...reading(37, 60_000, 1.5), changed: ["rateLimits"] };
+  const started = withSaved(EMPTY, record(34, NOW - MINUTE), NOW);
+  const first = withTurn(started, answer(35, NOW));
+  const second = withMeasure(first, named, NOW + MINUTE);
+  const third = withNewer(second, record(39, NOW + 2 * MINUTE), NOW + 3 * MINUTE);
+
+  assert.deepEqual(third.recent, [
+    kept(34, NOW - MINUTE),
+    kept(35, NOW),
+    kept(37, NOW + MINUTE),
+    kept(39, NOW + 2 * MINUTE)
+  ]);
+});
+
+test("limits with no time of their own keep no reading", () => {
+  const first = withTurn(EMPTY, answer(35, NOW));
+  const later = NOW + MINUTE;
+
+  assert.deepEqual(withStart(EMPTY, reading(34, 60_000, 1.5)).recent, []);
+  for (const at of [undefined, "soon", NOW + 1]) {
+    assert.deepEqual(withSaved(EMPTY, record(41, at), NOW).recent, []);
+  }
+
+  const measured = withMeasure(first, { ...reading(37, 60_000, 1.5), changed: ["cost"] }, later);
+  assert.equal(share(measured), 37);
+  assert.deepEqual(measured.recent, first.recent);
+  assert.deepEqual(withTurn(first, { ...answer(37, later), tokens: null }).recent, first.recent);
+});
+
+test("a limit with no date as reset time, and a list with no 5-hour limit, leave the kept readings", () => {
+  const first = withTurn(EMPTY, answer(35, NOW));
+  const lists = [
+    [{ kind: "five_hour", percentUsed: 37 }],
+    [{ kind: "five_hour", percentUsed: 37, resetsAt: "soon" }],
+    [{ kind: "seven_day", percentUsed: 37, resetsAt: RESET }],
+    []
+  ];
+
+  for (const rateLimits of lists) {
+    const view = withTurn(first, { ...answer(37, NOW + MINUTE), reading: { rateLimits } });
+    assert.deepEqual(view.limits, rateLimits);
+    assert.deepEqual(view.recent, [kept(35, NOW)]);
+  }
+});
+
+test("a new reading drops the ones that are more than 15 minutes older", () => {
+  const first = answered(answered(EMPTY, 34, NOW), 35, NOW + 1);
+
+  assert.deepEqual(answered(first, 41, NOW + 15 * MINUTE + 1).recent, [kept(35, NOW + 1), kept(41, NOW + 15 * MINUTE + 1)]);
+});
+
+test("a lower share in the same window is not kept, and the next one that is not lower is", () => {
+  const first = answered(answered(EMPTY, 35, NOW), 41, NOW + MINUTE);
+  const lower = answered(first, 40, NOW + 2 * MINUTE);
+  const back = answered(lower, 41, NOW + 3 * MINUTE);
+
+  assert.equal(share(lower), 40);
+  assert.deepEqual(lower.recent, first.recent);
+  assert.deepEqual(back.recent, [...first.recent, kept(41, NOW + 3 * MINUTE)]);
+});
+
+test("a reading of another window starts the kept ones again", () => {
+  const next = "2026-11-13T17:00:00Z";
+  const first = answered(answered(EMPTY, 35, NOW), 41, NOW + MINUTE);
+
+  for (const percentUsed of [1, 50]) {
+    assert.deepEqual(answered(first, percentUsed, NOW + 2 * MINUTE, next).recent, [
+      kept(percentUsed, NOW + 2 * MINUTE, next)
+    ]);
+  }
+});
+
+test("reset times less than a minute apart are the same window", () => {
+  const near = "2026-11-13T12:00:59.999Z";
+  const apart = "2026-11-13T12:01:00Z";
+  const first = answered(EMPTY, 35, NOW);
+  const later = NOW + MINUTE;
+
+  assert.deepEqual(answered(first, 41, later, near).recent, [kept(35, NOW), kept(41, later, near)]);
+  assert.deepEqual(answered(first, 41, later, apart).recent, [kept(41, later, apart)]);
+});
+
+test("after the clock was set back, a new reading replaces the ones that are not earlier", () => {
+  let view: View = EMPTY;
+  for (const minute of [0, 1, 2]) {
+    view = answered(view, 35 + minute, NOW + minute * MINUTE);
+  }
+
+  assert.deepEqual(answered(view, 35.5, NOW + MINUTE).recent, [kept(35, NOW), kept(35.5, NOW + MINUTE)]);
+});
+
+test("a new conversation and a compaction keep the 5-hour readings", () => {
+  const first = answered(answered(EMPTY, 35, NOW), 41, NOW + MINUTE);
+
+  assert.equal(first.recent.length, 2);
+  assert.deepEqual(withClear(first).recent, first.recent);
+  assert.deepEqual(withCompact(first).recent, first.recent);
+});
+
+test("a late reading of a window that is over leaves the kept ones of the new window", () => {
+  const over = Date.parse(RESET);
+  const next = "2026-11-13T17:00:00Z";
+  const first = answered(answered(EMPTY, 2, over + MINUTE, next), 4, over + 2 * MINUTE, next);
+  const late = answered(first, 90, over + 3 * MINUTE);
+
+  assert.equal(share(late), 90);
+  assert.deepEqual(late.recent, first.recent);
+  assert.deepEqual(answered(late, 6, over + 4 * MINUTE, next).recent, [...first.recent, kept(6, over + 4 * MINUTE, next)]);
+  assert.deepEqual(answered(EMPTY, 90, over).recent, []);
+  assert.deepEqual(answered(EMPTY, 90, over - 1).recent, [kept(90, over - 1)]);
+});
+
+test("a reading of another window that is still open starts the kept ones again, also when it resets earlier", () => {
+  const first = answered(answered(EMPTY, 2, NOW, "2026-11-13T14:00:00Z"), 4, NOW + MINUTE, "2026-11-13T14:00:00Z");
+
+  assert.deepEqual(answered(first, 35, NOW + 2 * MINUTE).recent, [kept(35, NOW + 2 * MINUTE)]);
 });
