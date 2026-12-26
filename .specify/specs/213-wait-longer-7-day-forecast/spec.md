@@ -57,6 +57,9 @@ moment one tenth of the window (16 hours 48 minutes) has passed. Before that the
 
 - Less than one tenth of the window has passed, or less than 5% is used: no forecast at all, as today.
 - The pace ends the limit at the reset or after it, for example 15% used after 48 hours: no forecast, as today.
+- A red part on the first day can turn calm, and then yellow after one full day, when the person stops working. With 45%
+  used after 17 hours the end is in 20 hours 46 minutes. After 20 hours it is in more than 24 hours, so FR-002 does not
+  count it. This follows from the rule of the issue, and it is accepted.
 - 90% used or more: at least yellow, as today, whatever the forecast says.
 - 100% used: red with `reached`, as today.
 - A limit with no reset time: no forecast, as today.

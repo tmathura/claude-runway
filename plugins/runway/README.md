@@ -65,7 +65,7 @@ glows after a cheap prompt. From 3 points, the whole number burns, for less than
 | Part | Yellow | Red |
 | --- | --- | --- |
 | `5h` | The average pace or the recent pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 30 minutes or less |
-| `7d` | The average pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 24 hours or less |
+| `7d` | The average pace reaches the limit before the reset, once the forecast has started, or 90% is used | The limit is reached, or it ends in 24 hours or less |
 | `ctx` | 75% of the window, or 10 prompts left or less | 90% of the window, or 3 prompts left or less |
 | `cache` | One sixth of its life is left, or the model changed | Cold |
 
