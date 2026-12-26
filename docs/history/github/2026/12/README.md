@@ -43,7 +43,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #85: Allow a refactor that a change needs, and reuse code first](issue-085.md), closed
 - [Issue #86: Let workflow-auto take an issue number with instructions from the owner](issue-086.md), closed
 - [Issue #87: Let workflow-auto start from a new task text](issue-087.md), closed
-- [Issue #88: Keep the owner's answer to a hold when a later run meets the same question](issue-088.md), open
+- [Issue #88: Keep the owner's answer to a hold when a later run meets the same question](issue-088.md), closed
 - [Issue #89: Deny force-pushes and edits of managed Spec Kit files in the shared settings](issue-089.md), open
 - [Issue #90: Build the spec review page as Markdown that GitHub shows](issue-090.md), open
 - [Issue #91: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-091.md), open
@@ -106,3 +106,4 @@ Built by `npm run history`. Do not edit.
 - [PR #175: [#85] Allow a refactor that a change needs](pull-175.md), merged
 - [PR #177: [#86] Let workflow-auto take instructions of the owner](pull-177.md), merged
 - [PR #179: [#87] Let workflow-auto start from a new task text](pull-179.md), merged
+- [PR #181: [#88] Keep an owner's answer for a later hold](pull-181.md), merged
