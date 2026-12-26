@@ -192,7 +192,9 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
 - When the session makes a decision that no ticket records, or drops an idea with no ticket,
   write a decision record in `docs/decisions/` and commit it with this ticket ("History" in
   `docs/development.md`).
-- Make one change per ticket. Do not change things nobody asked for.
+- Make one change per ticket. Do not change things nobody asked for. Look for existing code first. A refactor that
+  the change needs is part of it, when the planning text names it, with its callers and the reason
+  (constitution, Principle III).
 - If more than 3 hand-written files must change, stop and suggest separate tickets. Generated files,
   lockfiles, spec files that the sweep changed and decision records do not count.
 - When behaviour changes, update the docs in the same change.

@@ -44,6 +44,11 @@ including sessions with private code.
   repos.
 - Code from other mods MUST NOT be copied. Those repos are read for ideas only. An idea taken from
   another mod MUST be credited in `NOTICE`.
+- Code that is in the repo already MUST be used before new code is written. It MUST NOT be copied. A copy that is
+  on `main` already and that the change does not need is out of its scope.
+- A change holds one concern. It MAY hold the refactor that it needs: code that is moved or reshaped for a new
+  caller, where each present caller keeps its behaviour. The plan, the spec or the bug notes MUST name it, with
+  the callers and the reason. Any other refactor is its own ticket.
 - A new part of the band, a new option or a new layer MUST be justified in its spec. The default
   answer is no.
 
@@ -150,4 +155,4 @@ including sessions with private code.
 Why: the agent trusts the spec folder at the start of each session. Each copy of a fact can go stale, and
 reviews then find the copies one at a time.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-26
+**Version**: 1.5.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-26
