@@ -2,11 +2,22 @@ import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
 import { SEPARATOR, arrange, describe } from "./lib/layout";
-import { EMPTY, withAgents, withClear, withCompact, withMeasure, withSaved, withStart, withTurn } from "./lib/view";
+import {
+  EMPTY,
+  savedAt,
+  withAgents,
+  withClear,
+  withCompact,
+  withMeasure,
+  withNewer,
+  withSaved,
+  withStart,
+  withTurn
+} from "./lib/view";
 import type { Style, View } from "./lib/view";
 
 // Change the tag when the view's fields change: it declines what an earlier version stored.
-const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-2" });
+const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-3" });
 
 const SAVED_LIMITS = "limits";
 const TICK_MS = 30_000;
@@ -21,6 +32,9 @@ const LOOKS: Record<Style, { color?: string; dimColor?: boolean }> = {
 
 export const register: Register = (on) => {
   let timer: { cancel: () => void } | null = null;
+  let hasSavedSinceTick = false;
+  // The time of the last event that brought limits. An object, so that `follow` can set it.
+  const lastOwn = { at: 0 };
 
   on("session.start", async ($, e, next) => {
     const usage = await $.session.usage();
@@ -37,6 +51,10 @@ export const register: Register = (on) => {
       timer = $.clock.every(TICK_MS, () => {
         $.ui.invalidate("ui.render");
         void countAgents($).catch(() => {});
+        if (!hasSavedSinceTick) {
+          void takeNewer($).catch(() => {});
+        }
+        hasSavedSinceTick = false;
       });
     }
 
@@ -64,7 +82,10 @@ export const register: Register = (on) => {
   });
 
   on("session.measure", async ($, e, next) => {
-    await follow($, (before) => withMeasure(before, e));
+    const now = await $.clock.now();
+    if (await follow($, lastOwn, now, (before) => withMeasure(before, e, now))) {
+      hasSavedSinceTick = true;
+    }
 
     return next(e);
   });
@@ -72,10 +93,14 @@ export const register: Register = (on) => {
   on("turn.complete", async ($, e, next) => {
     // A subagent's turn is not a prompt of the main thread: it changes the agents count only.
     if (e.agentId === undefined) {
+      // Another session can save while the calls below run: its reading must be the later one.
+      const now = await $.clock.now();
       const usage = await $.session.usage();
       const model = await $.session.model();
-      const now = await $.clock.now();
-      await follow($, (before) => withTurn(before, { reading: usage, tokens: e.usage ?? null, now, model }));
+      const turn = { reading: usage, tokens: e.usage ?? null, now, model };
+      if (await follow($, lastOwn, now, (before) => withTurn(before, turn))) {
+        hasSavedSinceTick = true;
+      }
     }
     await countAgents($);
 
@@ -128,17 +153,59 @@ async function countAgents($: EngineInterface) {
   }
 }
 
-// Updates the view, and keeps the saved limits in step: a new session reads them before its own
-// first answer brings a reading. Only a limit whose reset time is a date is saved: a new session
-// shows no other. The saved limits are deleted only when this update took the view's limits away.
-async function follow($: EngineInterface, change: (before: View) => View) {
-  const had = (await read($, view)).limits.length > 0;
-  await update($, view, change);
-  const { limits } = await read($, view);
-  const lasting = limits.filter((limit) => !Number.isNaN(Date.parse(limit.resetsAt ?? "")));
-  if (lasting.length > 0) {
-    await $.store.set(SAVED_LIMITS, { limits: lasting });
-  } else if (limits.length === 0 && had) {
-    await $.store.delete(SAVED_LIMITS);
+async function takeNewer($: EngineInterface) {
+  const saved = await $.store.get(SAVED_LIMITS);
+  const now = await $.clock.now();
+  const before = await read($, view);
+  if (withNewer(before, saved, now) !== before) {
+    await update($, view, (current) => withNewer(current, saved, now));
+    // The draw of the tick came before the read.
+    $.ui.invalidate("ui.render");
   }
+}
+
+// Updates the view, and keeps the saved limits in step: the other sessions read them, and a new one
+// does so before its own first answer brings a reading. Only a limit whose reset time is a date is
+// saved: another session shows no other. The saved limits are deleted only when this update took
+// the view's limits away. True means that this session saved a reading.
+async function follow(
+  $: EngineInterface,
+  lastOwn: { at: number },
+  at: number,
+  change: (before: View) => View
+): Promise<boolean> {
+  let before = EMPTY;
+  let after = EMPTY;
+  // Only the change of this event counts here: a later event saves and deletes for itself.
+  await update($, view, (current) => {
+    before = current;
+    after = change(current);
+    if (after.ownAt === at) {
+      lastOwn.at = at;
+    }
+    return after;
+  });
+  const lasting = after.limits.filter((limit) => !Number.isNaN(Date.parse(limit.resetsAt ?? "")));
+  const isGone = before.limits.length > 0 && after.limits.length === 0;
+  if (after.ownAt !== at || (lasting.length === 0 && !isGone)) {
+    return false;
+  }
+
+  const saved = await $.store.get(SAVED_LIMITS);
+  // The clock is read after the store: a reading that was saved since the event is not in the future.
+  const other = savedAt(saved, await $.clock.now());
+  if (other !== null && other > at) {
+    return false;
+  }
+  if (isGone) {
+    await $.store.delete(SAVED_LIMITS);
+    return false;
+  }
+  // A later event of this session can have taken the limits away since, and deleted the saved ones.
+  // A read of the view would not tell: inside one event it shows one moment only.
+  if (lastOwn.at > at) {
+    return false;
+  }
+  await $.store.set(SAVED_LIMITS, { at, limits: lasting });
+  return true;
 }

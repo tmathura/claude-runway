@@ -23,7 +23,7 @@ flowchart LR
   EV --> HOOKS["hooks/runway.ts"]
   TICK --> HOOKS
   HOOKS --> VIEW[("view<br>in $.state")]
-  HOOKS --> STORE[("latest limits<br>in $.store")]
+  HOOKS <--> STORE[("latest limits<br>and their time<br>in $.store")]
   DRAW --> HOOKS
   VIEW --> PARTS["lib: one function per part"]
   PARTS --> LAYOUT["lib/layout.ts<br>order and fit"]
@@ -64,10 +64,13 @@ sequenceDiagram
   H->>S: when a reading is saved and none of its limits has its reset ahead: read again, then delete if that is still so
   CC->>H: session.measure (a figure moved)
   H->>V: limits, context, cost
-  H->>S: save the limits that can be saved, or delete the saved ones when the limits left the account (configuration.md)
+  H->>S: when the measure names the limits: save them with the time, unless the saved ones are later, or delete the saved ones when the limits left the account (configuration.md)
   CC->>H: turn.complete (main thread)
   H->>V: limits, context after this prompt, cost, cache counts, model, time
-  H->>S: save or delete the limits, as after a measure
+  H->>S: after an answer, save or delete the limits, as after a measure
+  CC->>H: tick, every 30 seconds
+  H->>S: read the saved limits, unless this session saved its own since the last tick
+  H->>V: the saved limits, when their time is later than that of the shown ones
   CC->>H: session.compact (after it happened, main thread)
   H->>V: cache marked as compacted
   CC->>H: session.end
@@ -79,6 +82,10 @@ sequenceDiagram
   when the band has a part. The mod changes no event and no other result.
 - An absent or wrong context or cost figure keeps the last good one. The band can then show an
   older figure and not an empty part.
+- The view keeps two times: the time of the limits that it shows, and the time of the last limits that this session
+  got itself. When they differ, the limits came from another session. Then only an answer, or a measure that says that
+  the limits moved, replaces them with the session's own. A session whose last answer said that the account has no
+  limits takes none from another session.
 - A subagent's turn does not count as a prompt. It changes only the agents count.
 - A function in `lib/` that gets an absent or wrong figure returns "no reading". A hook has no
   `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest.
@@ -108,5 +115,5 @@ sequenceDiagram
 
 ## State
 
-The view has a shape tag (`view-2`). When a later version changes the view's fields, it changes the
+The view has a shape tag (`view-3`). When a later version changes the view's fields, it changes the
 tag, and Claude Code then gives that version an empty view and not the old one.

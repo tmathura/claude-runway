@@ -36,6 +36,8 @@ export const HISTORY = 8;
 
 export const EMPTY: View = {
   limits: [],
+  limitsAt: null,
+  ownAt: null,
   context: null,
   history: [],
   pace: [],
@@ -126,7 +128,27 @@ export function limitsChanged(reading: Reading): boolean {
   return Array.isArray(reading.changed) && reading.changed.includes("rateLimits");
 }
 
-export function withMeasure(view: View, reading: Reading): View {
+// Limits that an event of this session brought: the shown ones are then its own.
+function withOwnLimits(view: View, limits: Limit[], now: number): View {
+  return { ...view, limits, limitsAt: now, ownAt: now };
+}
+
+export function withMeasure(view: View, reading: Reading, now: number): View {
+  const next = withFigures(view, reading);
+  // An empty list also comes before the first answer of a session. It clears a reading only when
+  // Claude Code says the limits left, as after a change to an account that has none.
+  const limits = limitsChanged(reading) ? usableLimits(reading.rateLimits) : null;
+  return limits ? withOwnLimits(next, limits, now) : next;
+}
+
+// An empty list says that the account has no limits. A list that is absent or wrong says nothing.
+function usableLimits(list: unknown): Limit[] | null {
+  const limits = cleanLimits(list);
+  return limits.length > 0 || (Array.isArray(list) && list.length === 0) ? limits : null;
+}
+
+// The figures of a reading that does not say the limits are new.
+function withFigures(view: View, reading: Reading): View {
   const limits = cleanLimits(reading.rateLimits);
   const context = cleanContext(reading.context);
   // A reading with no token count would hide the part: the last count for the same window stands.
@@ -138,52 +160,81 @@ export function withMeasure(view: View, reading: Reading): View {
     ...view,
     // A count below the last turn's is a compaction: the pace before it says nothing about after.
     pace: isNumber(count) && count < (view.pace.at(-1) ?? 0) ? [] : view.pace,
-    // An empty list also comes before the first answer of a session. It clears a reading only when
-    // Claude Code says the limits left, as after a change to an account that has none.
-    limits: limits.length > 0 || limitsChanged(reading) ? limits : view.limits,
+    // These limits can be old: they do not replace a newer reading of another session, and do not
+    // come back after the account lost them.
+    limits: limits.length > 0 && view.limitsAt === view.ownAt && !hasNoLimits(view) ? limits : view.limits,
     context: (hasNoCount ? null : context) ?? view.context,
     usd: cleanUsd(reading.cost) ?? view.usd
   };
 }
 
-export function withSaved(view: View, saved: unknown, now: number): View {
-  if (view.limits.length > 0 || !isRecord(saved)) {
-    return view;
-  }
-
-  // A saved reading is another session's. It is shown only while its own reset time says it holds.
-  const limits = cleanLimits(saved.limits).filter(
+// A saved reading is another session's. It is shown only while its own reset time says it holds.
+function savedLimits(saved: unknown, now: number): Limit[] {
+  return cleanLimits(isRecord(saved) ? saved.limits : null).filter(
     (limit) => typeof limit.resetsAt === "string" && Date.parse(limit.resetsAt) > now
   );
-  return { ...view, limits };
+}
+
+export function savedAt(saved: unknown, now: number): number | null {
+  // A time saved while the clock was wrong would stop every later save until that time.
+  return isRecord(saved) && isNumber(saved.at) && saved.at <= now ? saved.at : null;
+}
+
+// The last limits of this session were an empty list: a saved reading is then another account's.
+function hasNoLimits(view: View): boolean {
+  return view.limits.length === 0 && view.ownAt !== null && view.limitsAt === view.ownAt;
+}
+
+export function withSaved(view: View, saved: unknown, now: number): View {
+  const limits = savedLimits(saved, now);
+  if (view.limits.length > 0 || limits.length === 0 || hasNoLimits(view)) {
+    return view;
+  }
+  return { ...view, limits, limitsAt: savedAt(saved, now) };
+}
+
+export function withNewer(view: View, saved: unknown, now: number): View {
+  const at = savedAt(saved, now);
+  const limits = savedLimits(saved, now);
+  // After the clock was set back, a time in the future would keep every later reading out.
+  const shownAt = view.limitsAt !== null && view.limitsAt <= now ? view.limitsAt : null;
+
+  // The same object back means "nothing to write" to the caller.
+  if (at === null || (shownAt !== null && at <= shownAt) || limits.length === 0 || hasNoLimits(view)) {
+    return view;
+  }
+  return { ...view, limits, limitsAt: at };
 }
 
 export function withStart(view: View, reading: Reading): View {
-  const next = withMeasure(view, reading);
+  const limits = cleanLimits(reading.rateLimits);
+  // No answer of this session brought these limits, so nothing says how old they are.
+  const own = limits.length > 0 ? { ...view, limits, limitsAt: null, ownAt: null } : view;
+  const next = withFigures(own, reading);
   // The mark is this session's own figure. A saved reading is older, and the difference to it
   // would count other sessions' use as the first prompt's.
-  return { ...next, mark: next.mark ?? markOf(next.usd, cleanLimits(reading.rateLimits)) };
+  return { ...next, mark: next.mark ?? markOf(next.usd, limits) };
 }
 
 // A new conversation in the same process: the limits and the agents go on, the rest starts again.
 // No session.start comes for it, so the 5-hour mark stays as the start of its first prompt. The
 // dollar total is the old conversation's and goes.
 export function withClear(view: View): View {
-  return { ...EMPTY, limits: view.limits, agents: view.agents, mark: view.mark && { ...view.mark, usd: null } };
+  const { limits, limitsAt, ownAt, agents, mark } = view;
+  return { ...EMPTY, limits, limitsAt, ownAt, agents, mark: mark && { ...mark, usd: null } };
 }
 
 export function withTurn(view: View, turn: Turn): View {
-  const measured = withMeasure(view, turn.reading);
+  const measured = withFigures(view, turn.reading);
   const cache = cleanCache(turn.tokens, turn.now, turn.model);
   // Only a count that this answer brought is a new point. The count that stands from before is not.
   const own = cleanContext(turn.reading.context)?.tokens;
   const tokens = cache && isNumber(own) ? own : null;
   // After an answer, the list is what the account has. An empty one then means "no limits", also
-  // when the limits shown came from another session's saved reading. A list that is absent or
-  // wrong says nothing.
-  const list = turn.reading.rateLimits;
-  const next = cache && Array.isArray(list) && list.length === 0 ? { ...measured, limits: [] } : measured;
-  const mark = markOf(next.usd, cleanLimits(turn.reading.rateLimits));
+  // when the limits shown came from another session's saved reading.
+  const limits = usableLimits(turn.reading.rateLimits);
+  const next = cache && limits ? withOwnLimits(measured, limits, turn.now) : measured;
+  const mark = markOf(next.usd, limits ?? []);
   // The mark is this session's own figure. A turn that brings no 5-hour reading keeps the mark from
   // before, and never takes the figure that another session saved.
   if (mark.fiveHour === null && view.mark && next.limits.some((limit) => limit.kind === "five_hour")) {

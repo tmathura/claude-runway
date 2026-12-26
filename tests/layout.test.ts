@@ -19,6 +19,8 @@ const FULL: View = {
     { kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) },
     { kind: "seven_day", percentUsed: 20, resetsAt: at(5 * DAY) }
   ],
+  limitsAt: NOW,
+  ownAt: NOW,
   context: { tokens: 60_000, window: 200_000 },
   history: [60_000],
   pace: [60_000],

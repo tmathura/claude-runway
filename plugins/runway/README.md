@@ -77,7 +77,10 @@ It needs Claude Code 2.1.323 or later. The mod API is early access, so a later b
 - The forecasts are estimates from the present pace. `~6 left` is the mean growth of the last
   prompts divided into the room that is left in the window. Claude Code compacts the session before
   the window is full, so the compaction comes some prompts earlier.
-- A new session shows the limits that your last session saved, until its own first answer.
+- Every open session shows the newest limits that any session on this computer got. An idle session catches up within
+  a minute. A new session shows them at its start. A session whose account has no limits, for example with an API key,
+  shows none after its first answer.
+- When two sessions get an answer within milliseconds, the older one of the two can stay until the next answer.
 - `+1.5% 5h` is how far the 5-hour figure of your account moved since the end of the prompt before.
   What another session used in that time is in it, because Claude Code learns the limits only from
   an answer.
