@@ -1,7 +1,7 @@
 ---
 name: workflow-auto
-description: Fix every open claude-runway ticket, or one, from plan to merge without asking, by running workflow-manual for each and answering its questions. A text after the issue number is the owner's instructions for that ticket. --ask-merge asks before each merge and release, --ask-band only for the band reading. Ends with a report of what is not done.
-argument-hint: "[issue number] [--ask-band] [--ask-merge] [instructions]"
+description: Fix every open claude-runway ticket, one of them, or a new task, from plan to merge without asking, by running workflow-manual for each and answering its questions. A text after the issue number is the owner's instructions for that ticket. --ask-merge asks before each merge and release, --ask-band only for the band reading. Ends with a report of what is not done.
+argument-hint: "[issue number] [--ask-band] [--ask-merge] [instructions] | new [--ask-band] [--ask-merge] <task text>"
 disable-model-invocation: true
 ---
 
@@ -23,13 +23,15 @@ ticket ("Instructions of the owner", below).
 
 - No number: fix every open issue that this skill takes (a backlog run).
 - A number: fix that issue only (a one-ticket run).
+- `new` in place of the number, and a text after the flags: the text is a new task. Plan it, create its issue, and run
+  it as a one-ticket run ("A new task", below). `new` with no text, or only spaces: stop before you do anything.
 - `--ask-merge`: ask before each merge, for the band reading (step 3 of each release run) and before each
   release is published, as `workflow-manual` does.
 - `--ask-band`: ask the owner only for the band reading. Merge each PR that is ready, and publish each
   release whose release run allows it, without asking. With `--ask-merge` it changes nothing.
-- Any other argument: stop and say so before you do anything. That is also a text with no issue number, a text with no
-  letter in it (a second number), a flag in or after the text, and any other word that starts with a dash, because a
-  flag that was read as text could merge without the question that the owner wanted.
+- Any other argument: stop and say so before you do anything. That is also a text with no issue number and no `new`, a
+  text with no letter in it (a second number), a flag in or after the text, and any other word that starts with a
+  dash, because a flag that was read as text could merge without the question that the owner wanted.
 
 First check that `gh` is logged in as the repo owner: `gh api user --jq .login` must equal
 `gh repo view --json owner --jq .owner.login` (the repo is owned by a user, not an organization).
@@ -56,6 +58,21 @@ for the hold, and stop the run before any branch is made.
 Before the queue, also do the readiness check of each local reviewer ("Reviewers" in REFERENCE.md). If one of
 them is not installed or not ready, stop before any branch is made, and list every ticket under "Not done",
 waiting for it.
+
+## A new task
+
+The checks of "Input" run first: the login, the hold file and the local reviewers. Then `workflow-manual` starts at
+its Step 1 with the task text. The table in "Each ticket" answers its questions. The run approves the plan and the
+draft of the issue itself, and lists both under "To verify", with the link of the issue. From Step 2 on it is a
+one-ticket run.
+
+When `workflow-ticket` fails, GitHub can have made the issue all the same. Before a retry, look for an open issue of
+the owner with this title (`gh issue list --author @me --state open --limit 1000`). When there is one, go on with it,
+and do the steps of `workflow-ticket` that are left.
+
+An open requirement ("When to ask the user" in `workflow-manual`) is never filled in. When the run stops before the
+issue exists, there is nothing to comment on or to label. Then write under "Not done": the task text, the question,
+how far the plan is, and the path of an untracked planning folder in the main checkout.
 
 ## Instructions of the owner
 

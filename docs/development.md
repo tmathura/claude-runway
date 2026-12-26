@@ -100,10 +100,11 @@ How work moves from an idea to `main`. The rules behind these steps are in the
 The `workflow-*` Claude Code skills in `.claude/skills/` run these steps. Start with `/workflow-manual`.
 `/workflow-auto` runs the open tickets, or one, from plan to merge without asking, and reports what is not done; which
 tickets it takes and its options (`--ask-band`, `--ask-merge`) are in its skill. A text after the issue number is the
-owner's instructions for that ticket. The skills' shared rules are in `.claude/skills/workflow-common/REFERENCE.md`
-and in the files that its "Reading these files" lists. That list also names the steps of `workflow-manual` that are in
-a file of their own. Its section "Subagents" says which work runs in a subagent, and on which model. The skills load
-only when this repo is open as the project in Claude Code. You can also follow the steps by hand.
+owner's instructions for that ticket. `/workflow-auto new <task text>` plans a new task, creates its issue and runs
+it. The skills' shared rules are in `.claude/skills/workflow-common/REFERENCE.md` and in the files that its "Reading
+these files" lists. That list also names the steps of `workflow-manual` that are in a file of their own. Its section
+"Subagents" says which work runs in a subagent, and on which model. The skills load only when this repo is open as the
+project in Claude Code. You can also follow the steps by hand.
 
 ### The paused macOS job
 
