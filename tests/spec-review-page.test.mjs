@@ -60,9 +60,18 @@ def run(argv, **kw):
         raise PermissionError(13, "Permission denied")
     if mode == "no login":
         return subprocess.CompletedProcess(argv, 4, b"", b"To get started, run gh auth login\nsecond line\n")
-    text = re.sub(r"(?ms)^\x60{3}.*?^\x60{3}$|\x60[^\x60\n]+\x60", "", body["text"])
-    if mode != "no links":
-        text = re.sub(r"\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)", lambda m: f'<a href="{html.escape(m[2])}">x</a>', text)
+    # As the real renderer: Markdown in a fence, a code span or a <summary> stays as escaped text.
+    fence = r"^(\x60{3,}|~{3,})[^\n]*\n.*?^\1$"
+    span = r"(?<!\x60)(\x60+)(?!\x60)(?:(?!\n\n).)+?(?<!\x60)\2(?!\x60)"
+    summary = r"(?<=<summary>).*?(?=</summary>)"
+    link = r"\[(?:\\.|[^\]\\])*\]\((?P<url>[^)\s]+)\)"
+
+    def answer(m):
+        return f'<a href="{html.escape(m["url"])}">x</a>' if m["url"] and mode != "no links" else html.escape(m[0])
+
+    # The real renderer drops the cells after the last column; the tables here have three columns.
+    text = re.sub(r"(?m)^(\|(?:[^|\n]*\|){3}).+$", r"\1", body["text"])
+    text = re.sub(f"(?ms){fence}|{span}|{summary}|{link}", answer, text)
     return subprocess.CompletedProcess(argv, 0, text.encode(), b"")
 
 subprocess.run = run
@@ -286,7 +295,11 @@ for (const [gh, message] of [
 
 for (const [name, code] of [
   ["a fenced code block", "```\n[[cite spec.md:3]]\n```\n"],
-  ["a code span", "`[[cite spec.md:3]]`\n"]
+  ["a ~~~ fence", "~~~\n[[cite spec.md:3]]\n~~~\n"],
+  ["a code span", "`[[cite spec.md:3]]`\n"],
+  ["a code span with two backticks", "`` ` [[cite spec.md:3]] ``\n"],
+  ["a <summary>", "<details><summary>[[cite spec.md:3]]</summary>\n\nx\n\n</details>\n"],
+  ["a table cell too many", "| a | b | c |\n| --- | --- | --- |\n| 1 | 2 | 3 | [[cite spec.md:3]] |\n"]
 ]) {
   test(`a citation in ${name} fails, also when the same citation is a link elsewhere`, { skip }, () => {
     const ctx = makeSpec({ "spec.md": SPEC_MD });
@@ -295,16 +308,12 @@ for (const [name, code] of [
   });
 }
 
-for (const [name, link] of [
-  ["a reference link", "[x][1]\n\n[1]: spec.md?plain=1#L3\n"],
-  ["an HTML link", '<a href="spec.md?plain=1#L3">x</a>\n']
-]) {
-  test(`${name} to a line, written by hand, fails, and nothing is written`, { skip }, () => {
-    const ctx = makeSpec({ "spec.md": SPEC_MD });
-    assertFails(build(ctx, `${GOOD}\n${link}`), /write it as \[\[cite <file>:<line>\]\]/);
-    assert.ok(!fs.existsSync(ctx.page));
-  });
-}
+test("a link written by hand does not hide a citation in a code span to the same line", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  const content = '`[[cite spec.md:3]]` <a href="spec.md?plain=1&#35;L3">x</a>\n';
+  assertFails(build(ctx, content), /as a link: spec\.md:3\./);
+  assert.ok(!fs.existsSync(ctx.page));
+});
 
 for (const [name, searchPath] of [
   ["no gh on the PATH", () => TOOLS],

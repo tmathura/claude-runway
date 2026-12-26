@@ -65,15 +65,19 @@ def escape_markdown(text: str) -> str:
 
 
 class LinkScan(HTMLParser):
-    """Count the <a> elements of the renderer's answer by their address."""
+    """Count the <a> elements of the renderer's answer by their address, and collect its text."""
 
     def __init__(self) -> None:
         super().__init__()
         self.links: Counter[str] = Counter()
+        self.text = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "a":
             self.links[dict(attrs).get("href") or ""] += 1
+
+    def handle_data(self, data: str) -> None:
+        self.text += data
 
 
 class ContentScan(HTMLParser):
@@ -134,8 +138,8 @@ def commit_exists(spec: pathlib.Path, snapshot: str) -> bool:
     return subprocess.run(git, cwd=spec, stdin=subprocess.DEVNULL, capture_output=True).returncode == 0
 
 
-def rendered_links(page: str) -> Counter[str]:
-    """Send the page to GitHub's renderer and return the links of the answer."""
+def rendered(page: str) -> LinkScan:
+    """Send the page to GitHub's renderer and return the links and the text of the answer."""
     gh = on_path("gh")
     # With one of these set, gh can print the request, and so the page, as its error text.
     env = {k: v for k, v in os.environ.items() if k.upper() not in ("GH_DEBUG", "DEBUG")}
@@ -152,7 +156,7 @@ def rendered_links(page: str) -> Counter[str]:
     scan = LinkScan()
     scan.feed(r.stdout.decode("utf-8", errors="replace"))
     scan.close()
-    return scan.links
+    return scan
 
 
 def previous_snapshot(path: pathlib.Path) -> str | None:
@@ -322,10 +326,6 @@ def main() -> int:
         why = "there is no previous page" if prev is None else "the commit of the previous page does not exist"
         print(f'not written: the content has the section "What moved", but {why}; drop the section', file=sys.stderr)
         return 1
-    # Such a link would hide a citation that did not become a link, because the check compares counts.
-    if "?plain=1#L" in content:
-        print("not written: the content has its own link with ?plain=1#L; write it as [[cite <file>:<line>]]", file=sys.stderr)
-        return 1
 
     cites: dict[tuple[str, int], str] = {}
     wrong = []
@@ -371,8 +371,14 @@ def main() -> int:
         print("\nnot written: fix the wrong citations first", file=sys.stderr)
         return 1
 
-    links = rendered_links(page)
-    lost = [f"{rel}:{n}" for (rel, n), address in sorted(cites.items()) if links[address] != page.count(f"]({address})")]
+    answer = rendered(page)
+    # A citation that did not become a link stays in the answer as raw text, or is missing there (a
+    # dropped table cell). The count finds a missing one, unless a link by hand makes up for it.
+    lost = [
+        f"{rel}:{n}"
+        for (rel, n), address in sorted(cites.items())
+        if answer.links[address] < page.count(f"]({address})") or f"]({address})" in answer.text
+    ]
     if lost:
         print(
             f"not written: GitHub does not show each of these citations as a link: {', '.join(lost)}. "

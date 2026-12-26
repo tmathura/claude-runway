@@ -73,8 +73,9 @@ Then verify with Grep, against the code, the claims a reviewer would most want c
 or does not do something today, a count of files or call sites, a version, a line the spec says exists.
 State a verified claim on the page as verified. Do not state an unverifiable one as fact.
 
-When the delta rule of step 1 holds, run `git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.*'` with the
-`-wip` suffix dropped, and read the commit messages since. For a `-wip` build, also list new Markdown files with
+When the delta rule of step 1 holds, run `git diff <hash> -- "<spec dir>" ':(exclude)<spec dir>/review.md'
+':(exclude)<spec dir>/review.html'` with the `-wip` suffix dropped, and read the commit messages since. For a `-wip`
+build, also list new Markdown files with
 `git status --porcelain -- ':(icase)<spec dir>/*.md' ':(exclude)<spec dir>/review.md'`, because `git diff` does not
 show untracked files.
 
@@ -115,7 +116,8 @@ text. Put no citation in a code block or in a `<summary>`.
 ### Citations
 
 Write `[[cite <file>:<line>]]`, with the path from the spec folder: `[[cite spec.md:142]]`,
-`[[cite contracts/companion-cli.md:9]]`. The build makes a link of it that opens the line on GitHub.
+`[[cite contracts/companion-cli.md:9]]`. The build makes a link of it that opens the line on GitHub. Never write such
+a link by hand, because the build does not check its line.
 
 Cite the line where the claim starts, not the heading above it. Fix any citation that did not land on
 its line before you hand the page over.
@@ -134,8 +136,7 @@ Write each `'` in the title as `'\''`. Do not use double quotes.
 
 The build writes `<spec dir>/review.md`, and overwrites only a file that carries its own marker. It refuses a spec
 folder that is or holds a link, and a content file inside the spec folder. It fails when a citation names a file or a
-line that does not exist, and when the content has a link of its own with `?plain=1#L`: write each such link as a
-citation.
+line that does not exist.
 
 Before it writes, it sends the page to GitHub's renderer (`gh api markdown`), and fails when a citation is no link in
 the answer. So it needs `gh` with a login. Without it nothing is written.
