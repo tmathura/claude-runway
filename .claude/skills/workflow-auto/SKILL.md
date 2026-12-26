@@ -17,11 +17,11 @@ has a (Recommended) option.
 
 ## Input
 
-`$ARGUMENTS` is empty, or one or more of these, in any order: an issue number (`12` or `#12`),
-`--ask-band` and `--ask-merge`. When there is a number, all text after these is the owner's instructions for that
-ticket ("Instructions of the owner", below).
+`$ARGUMENTS` is empty, or one or more of these, in any order: an issue number (`12` or `#12`), `--ask-band` and
+`--ask-merge`. The word `new` with a task text can take the place of the number. When there is a number, all text
+after these is the owner's instructions for that ticket ("Instructions of the owner", below).
 
-- No number: fix every open issue that this skill takes (a backlog run).
+- No number and no `new`: fix every open issue that this skill takes (a backlog run).
 - A number: fix that issue only (a one-ticket run).
 - `new` in place of the number, and a text after the flags: the text is a new task. Plan it, create its issue, and run
   it as a one-ticket run ("A new task", below). `new` with no text, or only spaces: stop before you do anything.
@@ -61,18 +61,22 @@ waiting for it.
 
 ## A new task
 
-The checks of "Input" run first: the login, the hold file and the local reviewers. Then `workflow-manual` starts at
-its Step 1 with the task text. The table in "Each ticket" answers its questions. The run approves the plan and the
-draft of the issue itself, and lists both under "To verify", with the link of the issue. From Step 2 on it is a
-one-ticket run.
+All start checks of "Input" and "The report" end first, also the open exports, the release records and the mod
+version. Then check the task text ("Each outgoing text" in `SENSITIVE-TEXT.md`), before it goes in the report or in a
+prompt. On a find, stop and say only the kind. Then `workflow-manual` starts at its Step 1 with the task text. The
+table in "Each ticket" answers its questions. The run approves the plan and the draft of the issue itself, and lists
+both under "To verify", with the link of the issue. From Step 2 on it is a one-ticket run.
 
 When `workflow-ticket` fails, GitHub can have made the issue all the same. Before a retry, look for an open issue of
-the owner with this title (`gh issue list --author @me --state open --limit 1000`). When there is one, go on with it,
-and do the steps of `workflow-ticket` that are left.
+the owner that has this title and this body and was made after this run started
+(`gh issue list --author @me --state open --limit 1000 --json number,title,body,createdAt`). When there is exactly
+one, go on with it, and do the steps of `workflow-ticket` that are left. With none, retry once. When the search fails
+twice or finds more than one, stop: the task is Not done, and the issue can exist.
 
 An open requirement ("When to ask the user" in `workflow-manual`) is never filled in. When the run stops before the
 issue exists, there is nothing to comment on or to label. Then write under "Not done": the task text, the question,
-how far the plan is, and the path of an untracked planning folder in the main checkout.
+and how far the plan is. Move an untracked planning folder of this task from the main checkout to
+`$WT_ROOT/unfinished-<name>/`, because it blocks the next ticket there, and name that path.
 
 ## Instructions of the owner
 
