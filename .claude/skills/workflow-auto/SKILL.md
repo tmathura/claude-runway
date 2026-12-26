@@ -36,6 +36,8 @@ after these is the owner's instructions for that ticket ("Instructions of the ow
   text with no letter in it (a second number), a flag in or after the text, and any other word that starts with a
   dash, because a flag that was read as text could merge without the question that the owner wanted.
 
+Never edit `.claude/settings.json`, except in a ticket whose issue asks for it: its lists guard the run itself.
+
 First check that `gh` is logged in as the repo owner: `gh api user --jq .login` must equal
 `gh repo view --json owner --jq .owner.login` (the repo is owned by a user, not an organization).
 If not, stop and name both logins. `@me` and "the owner's login" below mean the logged-in account.

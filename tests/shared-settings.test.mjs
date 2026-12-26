@@ -115,6 +115,58 @@ test("a new run of the bug test never meets an old test.md", () => {
   assert.ok(!read(".claude/skills/workflow-auto/SKILL.md").includes("asks to overwrite"));
 });
 
+// How Claude Code reads a command rule: `*` is any text, a ` *` at the end also matches nothing when it is the only `*`,
+// and each part of a command with `&&` is checked alone.
+const refused = (command, tool = "Bash") =>
+  command.split(" && ").some((part) =>
+    settings.permissions.deny
+      .filter((rule) => rule.startsWith(`${tool}(`))
+      .some((rule) => {
+        const text = rule.slice(tool.length + 1, -1).replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`^${text.replace(/^([^*]*) \*$/, "$1( .*)?").replace(/(?<!\.)\*/g, ".*")}$`).test(part);
+      })
+  );
+
+test("the shared settings refuse a force-push, a push to main, a hard reset and a recursive delete", () => {
+  for (const command of [
+    "git push --force", "git push -f origin x", "git push origin x --force", "git push --force-with-lease origin x", "git push origin +x",
+    "git push --mirror", "git push --mirror origin", "git push origin --mirror", "git -C . push --mirror origin", "git -C . push origin --mirror",
+    "git -C . push --force origin x", "git push origin main", "git push origin HEAD:main", "git push origin HEAD:refs/heads/main",
+    "git -C . push origin main", "git push -u origin main --no-follow-tags", "echo x && git push origin main",
+    "git reset --hard", "git reset --hard HEAD", "git reset -q --hard", "git -C . reset --hard", "git -C . reset --hard HEAD", "git -C . push --force",
+    "rm -r x", "rm -R x", "rm -rf x", "rm -fr x", "rm --recursive x", "rm x -rf", "echo x && rm -rf x"
+  ]) {
+    assert.ok(refused(command), `not refused: ${command}`);
+    if (!command.includes("rm ")) assert.ok(refused(command, "PowerShell"), `not refused in PowerShell: ${command}`);
+  }
+  for (const command of ["Remove-Item -Recurse x", "Remove-Item x -Recurse", "Remove-Item x -Recurse -Force"]) {
+    assert.ok(refused(command, "PowerShell"), `not refused in PowerShell: ${command}`);
+  }
+});
+
+test("the shared settings leave each command that the workflow needs", () => {
+  for (const command of [
+    "git push -u origin HEAD", "git push --force-with-lease=refs/heads/export/1-history: -u origin HEAD", "git push origin feature/2-fix-main",
+    "git push origin --delete export/1-history", "git worktree remove --force x", "git -C . worktree remove --force x && git -C . branch -D x",
+    "git checkout --theirs -- x", "git rm -qf --cached --ignore-unmatch -- x", "git restore --staged --worktree -- x", "rm -f -- x",
+    "git push --no-follow-tags origin abc:refs/tags/v1.0.0", "git pull --ff-only origin main", "git merge --no-commit --no-ff origin/main",
+    "git log --grep \"push to main again\"", "git commit -m \"Refuse a push to main in the settings\"", "git clean -fdx -- x", "git rm -rf -- x"
+  ]) {
+    assert.ok(!refused(command), `refused: ${command}`);
+  }
+});
+
+test("the shared settings refuse an edit of a managed file only, and allow only read-only calls", () => {
+  // An Edit rule also holds for the Write tool. The `**/` covers a worktree below the main checkout.
+  assert.deepEqual(settings.permissions.deny.filter((rule) => !/^(Bash|PowerShell)\(/.test(rule)), [
+    "Edit(**/.specify/templates/**)", "Edit(**/.specify/scripts/**)", "Edit(**/.specify/extensions/**)", "Edit(**/.claude/skills/speckit-*/**)"
+  ]);
+  assert.deepEqual(settings.permissions.allow, [
+    "pr view", "pr list", "pr checks", "pr diff", "issue view", "issue list", "run view", "run list", "release view", "release list"
+  ].map((call) => `Bash(gh ${call} *)`));
+  assert.ok(flat(read(".claude/skills/workflow-auto/SKILL.md")).includes("Never edit `.claude/settings.json`, except in a ticket whose issue asks for it"));
+});
+
 test("CLAUDE.md says when a check of a subagent counts", () => {
   assert.ok(flat(read("CLAUDE.md")).includes("A check that a subagent ran counts only by the exit code and the output in its report."));
 });
