@@ -10,7 +10,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #13: Show the save of the limits after a turn in the architecture diagram](issue-013.md), closed
 - [Issue #14: Keep a feature.json file that is inside a bug folder](issue-014.md), closed
 - [Issue #15: Save a limits reading only when the event brought a new one](issue-015.md), closed
-- [Issue #16: Show the newest saved limits reading in every open session](issue-016.md), open
+- [Issue #16: Show the newest saved limits reading in every open session](issue-016.md), closed
 - [Issue #17: Show the recent pace of the 5-hour limit in the band](issue-017.md), open
 - [Issue #18: Burn the 5-hour share into its new value after a prompt](issue-018.md), open
 - [Issue #19: Pulse the recent pace figure while the pace is high](issue-019.md), open

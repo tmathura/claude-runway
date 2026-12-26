@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T05:26:59Z
+- Newest event in the raw copies: 2026-12-26T06:57:40Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,15 +10,14 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-26: [#16 Show the newest saved limits reading in every open session](2026/12/ticket-016.md), merged with version 0.2.0, not released (release run)
 - 2026-12-26: [#13 Show the save of the limits after a turn in the architecture diagram](2026/12/ticket-013.md), merged, not a release
 - 2026-12-26: [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](2026/12/ticket-141.md), merged, not a release
 - 2026-12-26: [#92 Post each plan review round as a comment on the issue](2026/12/ticket-092.md), merged, not a release
 - 2026-12-26: [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](2026/12/ticket-091.md), merged, not a release
-- 2026-12-26: [#90 Build the spec review page as Markdown that GitHub shows](2026/12/ticket-090.md), merged, not a release
 
-## Open issues (6)
+## Open issues (5)
 
-- [#16 Show the newest saved limits reading in every open session](github/2026/11/issue-016.md) (`enhancement`, `question`): waits for the owner
 - [#17 Show the recent pace of the 5-hour limit in the band](github/2026/11/issue-017.md) (`enhancement`)
 - [#18 Burn the 5-hour share into its new value after a prompt](github/2026/11/issue-018.md) (`enhancement`)
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)

@@ -113,3 +113,4 @@ Built by `npm run history`. Do not edit.
 - [PR #189: [#92] Post each plan review round on the issue](pull-189.md), merged
 - [PR #191: [#141] Bring the bug skills up to Spec Kit 1.2.2](pull-191.md), merged
 - [PR #193: [#13] Show the save after a turn in the diagram](pull-193.md), merged
+- [PR #195: [#16] Show the newest saved limits in every open session](pull-195.md), merged
