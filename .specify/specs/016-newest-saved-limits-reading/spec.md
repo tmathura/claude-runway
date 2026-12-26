@@ -47,6 +47,13 @@
   round 2, a delete also looked at what a later event had put in the view. Each such look opened a new gap of a few
   milliseconds.
 
+### Session 2026-12-26 (code review round 4)
+
+- After an answer that said that the account has no limits, a measure that does not name `rateLimits` brings none back
+  (FR-009). Before, it did, as version 0.1.2 does, and FR-011 then ended too early.
+- An event does not save when a later event of the session brought limits since. Before, limits that had just left the
+  account could be saved again ([research.md](research.md) §4).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See the newest limits in every open session (Priority: P1)
@@ -156,7 +163,8 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
   than the time of that event.
 - **FR-008**: A record of another session MUST NOT change the cost mark, the context, the chart or the cache.
 - **FR-009**: A measure that does not name `rateLimits`, and a turn that sent nothing to the model, MUST NOT replace
-  limits that came from a newer record of another session.
+  limits that came from a newer record of another session, and MUST NOT bring limits back when the last own limits
+  were an empty list.
 - **FR-010**: The mod MUST use only `$.store`, `$.state` and the clock for this. No network, no file.
 - **FR-011**: A session whose last own limits were an empty list MUST NOT take a record, on a tick or when the session
   starts again in the same process.

@@ -22,7 +22,7 @@ description: "Tasks for #16: Show the newest saved limits reading in every open 
 - [x] T003 [US2] Write tests in `tests/view.test.ts` for the times after a measure, a start, a turn and `/clear`, with
   a newer record shown; a start with its own limits after a saved record with a time; a turn and a measure whose list
   is absent or has no limit that can be read; an older record after limits that left the account, and after limits
-  with no reset time (FR-002, FR-009)
+  with no reset time; a measure with old limits after limits that left the account (FR-002, FR-009)
 - [x] T004 Change `plugins/runway/hooks/lib/view.ts`
 
 ## Phase 2: The hooks
@@ -35,8 +35,9 @@ description: "Tasks for #16: Show the newest saved limits reading in every open 
   sent nothing and another measure do not (at a later time than the last answer); a later saved record stays (the
   clock of the test moves between the event and the read of the record); a second event at the same time is saved; the
   limits left while a later record is there; when the limits left, a turn that ends during the measure (with no
-  limits, and with limits again), and a measure with old limits during the end of the turn; another session saves
-  while the turn reads its figures (FR-001, FR-002, FR-003)
+  limits, and with limits again), and a measure with old limits during the end of the turn; limits that leave the
+  account while an answer saves its limits; another session saves while the turn reads its figures (FR-001, FR-002,
+  FR-003)
 - [x] T007 [US3] Write hooks tests for a record with no time (FR-003, FR-006)
 - [x] T008 Change `plugins/runway/hooks/runway.ts`, with the shape tag `view-3`
 

@@ -805,6 +805,22 @@ test("a measure with the old limits does not save them again after a turn took t
   await $.turn.complete(TURN as never);
 
   expect(it.afterWrite).toBe(null);
+  expect(await shown($, "terminal")).not.toContain("5h");
+  expect(it.store.has("limits")).toBe(false);
+  expect(it.writes).toBe(0);
+});
+
+test("a turn does not save its limits after a later measure took them away", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  it.afterWrite = async () => {
+    await it.clock.set(NOW + 1000);
+    await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+  };
+  await $.turn.complete(TURN as never);
+
+  expect(it.afterWrite).toBe(null);
+  expect(await shown($, "terminal")).not.toContain("5h");
   expect(it.store.has("limits")).toBe(false);
   expect(it.writes).toBe(0);
 });

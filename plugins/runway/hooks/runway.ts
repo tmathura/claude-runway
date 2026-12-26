@@ -191,6 +191,10 @@ async function follow($: EngineInterface, at: number, change: (before: View) => 
     await $.store.delete(SAVED_LIMITS);
     return false;
   }
+  // A later event of this session can have taken the limits away since, and deleted the saved ones.
+  if ((await read($, view)).ownAt !== at) {
+    return false;
+  }
   await $.store.set(SAVED_LIMITS, { at, limits: lasting });
   return true;
 }

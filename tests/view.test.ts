@@ -487,6 +487,16 @@ test("a session whose last own list of limits was empty takes no saved reading w
   assert.equal(withNewer(started, record(42, NOW + 3000), NOW + 4000), view);
 });
 
+test("a measure that does not name the limits brings none back after an empty own list", () => {
+  const first = withTurn(EMPTY, answer(39, NOW));
+  const emptied = withTurn(first, { ...answer(39, NOW + 1000), reading: { rateLimits: [] } });
+  const view = withMeasure(emptied, { ...reading(39, 60_000, 1.5), changed: ["cost"] }, NOW + 2000);
+
+  assert.deepEqual(view.limits, []);
+  assert.deepEqual(times(view), [NOW + 1000, NOW + 1000]);
+  assert.equal(withNewer(view, record(41, NOW + 3000), NOW + 4000), view);
+});
+
 test("a measure that names the limits with an absent or wrong list keeps the limits and both times", () => {
   const before = withTurn(EMPTY, answer(39, NOW));
 

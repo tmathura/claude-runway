@@ -160,8 +160,9 @@ function withFigures(view: View, reading: Reading): View {
     ...view,
     // A count below the last turn's is a compaction: the pace before it says nothing about after.
     pace: isNumber(count) && count < (view.pace.at(-1) ?? 0) ? [] : view.pace,
-    // These limits can be old: they do not replace a newer reading of another session.
-    limits: limits.length > 0 && view.limitsAt === view.ownAt ? limits : view.limits,
+    // These limits can be old: they do not replace a newer reading of another session, and do not
+    // come back after the account lost them.
+    limits: limits.length > 0 && view.limitsAt === view.ownAt && !hasNoLimits(view) ? limits : view.limits,
     context: (hasNoCount ? null : context) ?? view.context,
     usd: cleanUsd(reading.cost) ?? view.usd
   };

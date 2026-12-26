@@ -24,7 +24,8 @@ restart. No account with that was seen.
 ## §3 A measure that does not name `rateLimits` (2026-12-25)
 
 **Decision**: it changes the shown limits only while they are the session's own, and it gives no new time and no save.
-So nothing changes from today for a session on its own, and a newer record is not replaced by an older figure.
+Changed 2026-12-26: after an empty own list it brings no limits back (FR-009). So nothing changes from today for a
+session on its own whose account has limits, and a newer record is not replaced by an older figure.
 
 **Rejected**: such a measure never changes the limits. A share that moved less than a whole point would then not show
 until the next answer.
@@ -33,8 +34,9 @@ until the next answer.
 
 **Decision**: read the record, compare the times, then write. Between the read and the write another session can save.
 The record then holds the older one of two answers that came within milliseconds, until the next answer. In the same
-way, an event that takes the limits away can delete a record that was saved in these milliseconds. Each event decides
-only from its own change of the view.
+way, an event that takes the limits away can delete a record that was saved in these milliseconds. What an event saves
+or deletes comes only from its own change of the view. It skips a save when a later event of the session brought
+limits since, because that one saves or deletes for itself.
 
 **Rejected**: a write that checks and sets in one step (`ifVersion` of the store). It needs a read with a version, a
 loop that tries again and a new stand-in for the store in the tests, for a case that corrects itself.
