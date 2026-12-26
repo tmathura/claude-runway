@@ -2,14 +2,14 @@
 kind: "issue"
 number: 84
 title: "State each spec fact in one file, and keep operating steps out of a spec"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:43Z"
-closed_at: null
+closed_at: "2026-12-26T00:23:56Z"
 url: "https://github.com/tmathura/claude-runway/issues/84"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #84: State each spec fact in one file, and keep operating steps out of a spec
@@ -46,3 +46,23 @@ Each number, rule, contract shape or decision is stated in one spec file. Other 
 - [ ] The sweep says to replace a copy with a link and to keep the dated record.
 - [ ] The docs check names both cases.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** the constitution, `docs/development.md`, `docs/conventions.md` and the docs check of Step 7 change; the dated record and the copies that a `speckit-*` skill needs are allowed; the version becomes 1.4.0; merged spec folders do not change; no tool that looks for repeated facts.
+- **Different:** nothing in the approach.
+- **Taken from Codex:** the docs check also finds a repeated fact whose source is outside the diff.
+
+Changed by the plan review:
+
+- The docs check names the two allowed cases, and an allowed copy with an old value is a finding (Codex).
+
+Rejected:
+
+- Codex: the plan changes more than three files: the stop at three files asks the owner, and `workflow-auto` goes on.
+- Codex: the version is raised once when #85 lands together with this ticket: each ticket has its own PR here, so they do not land together.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
