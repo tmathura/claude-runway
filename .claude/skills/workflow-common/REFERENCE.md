@@ -386,11 +386,11 @@ takes the line out and says what happened.
 other commit: at the start of `workflow-manual` Step 8, and in step 7 of the PR review loop. A commit or a
 review round alone does not build the page.
 
-`<folder>` is the ticket's own planning folder, the one in the issue's `Spec:` or `Bug notes:` line,
-without the `/` at its end. Do nothing when the issue has no such line, on an export branch, and for the
-folder of a merged ticket. Otherwise, every change of the folder's Markdown must be in a commit already,
-so that the page's snapshot is that commit, not `-wip`. When one is not, do not commit it here: Step 8, or
-step 7 of the PR review loop, says where it goes. Then take the first case that fits:
+`<folder>` is the ticket's own planning folder, the one in the issue's `Spec:` or `Bug notes:` line, without the `/`
+at its end. Do nothing when the issue has no such line, on an export branch, and for the folder of a merged ticket.
+Otherwise, every change of the folder's Markdown must be in a commit already, other than one of `review.md`, so that
+the page's snapshot is that commit, not `-wip`. When one is not, do not commit it here: Step 8, or step 7 of the PR
+review loop, says where it goes. Then take the first case that fits:
 
 - **A page that was written by hand:** leave it alone. It is one when the file, its staged copy
   (`git show ':<folder>/review.md'`) or its copy in `HEAD` has no marker of the skill (Step 1 of
@@ -426,9 +426,7 @@ To build the page:
    `git diff --staged --quiet` ends with exit 0. Any other result is a failed build: "A failed page build" in
    `RECOVERY.md`.
 3. The main session commits the page on its own: `workflow-commit` with the description `Refresh the spec review page`
-   and the file list `<folder>/review.md`. An old `<folder>/review.html` with the skill's marker was the first
-   baseline: delete it (`rm -f -- '<folder>/review.html'`) and add it to the file list, so that the same commit
-   removes it.
+   and the file list `<folder>/review.md`. An old `review.html` in the folder stays as it is.
 
 The page commit gets no review round, and it does not open an ended loop again.
 

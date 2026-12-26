@@ -35,9 +35,8 @@ planning folder.
    state of the ticket" there again, which asks when the issue is open. A closed PR counts as no PR: name it in the
    report. Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
    change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When `git status` lists
-   the planning folder's `review.md`, or its old `review.html`, and it was not written by hand ("Spec review page" in
-   REFERENCE.md), a page step was cut off. Put each of these files back first:
-   `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
+   the planning folder's `review.md`, and it was not written by hand ("Spec review page" in REFERENCE.md), a page step
+   was cut off. Put the page back first: `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
    `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
    before the workflow skills were in the repo under these names), or has no `REVIEW-LOOP.md` next

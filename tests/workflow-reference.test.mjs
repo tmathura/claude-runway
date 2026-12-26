@@ -380,7 +380,7 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ]],
     ["workflow-pr/SKILL.md", "\n6. ", ["Not on an export branch: the page step"]],
     ["workflow-commit/SKILL.md", "- When `workflow-manual` passed a file list", [
-      "For the page commit (the list is only the generated `review.md` of the page step, and an old `review.html` that it replaces), do not ask about untracked files"
+      "For the page commit (the list is only the generated `review.md` of the page step), do not ask about untracked files"
     ]],
     ["workflow-manual/pr-and-merge.md", "## Step 8. Push and PR", [
       "Then it is a new Step 4 change: go on at Step 5",
