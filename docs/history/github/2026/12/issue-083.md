@@ -2,14 +2,14 @@
 kind: "issue"
 number: 83
 title: "Add the failing test first, a way to the spec flow and the test.md order to bug triage"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:40Z"
-closed_at: null
+closed_at: "2026-12-25T23:57:26Z"
 url: "https://github.com/tmathura/claude-runway/issues/83"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #83: Add the failing test first, a way to the spec flow and the test.md order to bug triage
@@ -50,3 +50,27 @@ A logic bug starts with a failing test. A bug that needs a design goes to the sp
 - [ ] The Constitution Check ends with a `Mode:` line, and `Mode: spec flow` has a next step.
 - [ ] A later fix deletes `test.md` before the code changes.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** the test fails before the code changes, and `fix.md` records it; the `Mode:` line and the way to the spec flow, with the `bug` label kept; `workflow-auto` holds such a ticket, unless the owner decided it already; `test.md` is deleted before a later fix; the managed skills do not change.
+- **Different:** Codex keeps the row about the overwrite of `test.md` for a run after a summary. The plan deletes `test.md` before every new run of the test, so nothing is ever overwritten and the row goes away, as Copilot CLI proposes.
+- **Taken from Codex:** the PR review loop needs no text of its own, because its fixes follow "A later fix" too.
+- **Taken from Copilot CLI:** `tests/shared-settings.test.mjs` reads the old row, so it changes with it.
+
+Changed by the plan review:
+
+- The test that must fail first does not stop the subagent. A test that passes, or fails for another cause, does (Codex, Copilot CLI).
+- A ticket that goes to the spec flow loses its old `Plan review:` line, and a resume finds `Mode: spec flow` (Codex).
+- "A later fix" names the PR review loop (Codex).
+
+Rejected:
+
+- Codex: a `fix.md` with no `test.md` needs more checks at a resume: such a state has changes that are not committed, so the resume compares them with the plan and runs the tests.
+- Codex: the plan changes more than three files: the stop at three files asks the owner, and `workflow-auto` goes on.
+- Codex, Copilot CLI: the resume table does not exist yet: #82 merges before this ticket.
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
