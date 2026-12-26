@@ -55,5 +55,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](ticket-091.md). Commit `009e816`, PR #187, merged, not a release.
 - 2026-12-26: [#92 Post each plan review round as a comment on the issue](ticket-092.md). Commit `82519ce`, PR #189, merged, not a release.
 - 2026-12-26: [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](ticket-141.md). Commit `9ae0722`, PR #191, merged, not a release.
+- 2026-12-26: [#13 Show the save of the limits after a turn in the architecture diagram](ticket-013.md). Commit `62977bb`, PR #193, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
