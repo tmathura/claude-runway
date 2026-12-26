@@ -39,7 +39,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #81: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-081.md), closed
 - [Issue #82: Give resume a table of where each ticket state goes on](issue-082.md), closed
 - [Issue #83: Add the failing test first, a way to the spec flow and the test.md order to bug triage](issue-083.md), closed
-- [Issue #84: State each spec fact in one file, and keep operating steps out of a spec](issue-084.md), open
+- [Issue #84: State each spec fact in one file, and keep operating steps out of a spec](issue-084.md), closed
 - [Issue #85: Allow a refactor that a change needs, and reuse code first](issue-085.md), open
 - [Issue #86: Let workflow-auto take an issue number with instructions from the owner](issue-086.md), open
 - [Issue #87: Let workflow-auto start from a new task text](issue-087.md), open
@@ -102,3 +102,4 @@ Built by `npm run history`. Do not edit.
 - [PR #167: [#81] Run speckit-analyze until it is clean](pull-167.md), merged
 - [PR #169: [#82] Give resume one table for where it goes on](pull-169.md), merged
 - [PR #171: [#83] Add the failing test and the spec flow to bug triage](pull-171.md), merged
+- [PR #173: [#84] State each spec fact in one file](pull-173.md), merged
