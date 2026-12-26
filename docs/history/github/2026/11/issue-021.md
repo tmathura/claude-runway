@@ -2,14 +2,14 @@
 kind: "issue"
 number: 21
 title: "Give the calm band more colour"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-14T23:37:44Z"
-closed_at: null
+closed_at: "2026-12-26T10:02:42Z"
 url: "https://github.com/tmathura/claude-runway/issues/21"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Notes for the run"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Notes for the run","Plan comparison"]
 ---
 
 # Issue #21: Give the calm band more colour
@@ -69,3 +69,31 @@ A calm band has colour that helps the eye: each part is easy to find, and a heal
 - For the chart, one run per bar is needed in place of one run for the whole chart. Check the width rules with that change.
 
 Depends on #17
+
+## Plan comparison
+
+Copilot CLI wrote a plan from this issue alone, before it saw Claude's plan. The plan of Codex is missing: it is at its usage limit until 2026-12-30.
+
+- **Agreed:** new styles in `Style` and `LOOKS` only; one run for the label and one for the figure; a bar of the chart gets its colour from its own share of the window, with 75% and 90% as the limits; `chart()` stays; `layout.ts` does not change; the same tests; release 0.4.0.
+- **Different, filled cells ahead of the clock:** Copilot CLI keeps them yellow in a calm part. Claude's plan makes them green, because this issue asks for the success colour while the part is calm, and for yellow only where the band warns.
+- **Different, the empty green cells:** Copilot CLI proposes a new dim green for them, next to the green filled cells. Claude's plan leaves them as they are: a dim run is drawn in the dim colour of the theme, not in a darker green, and the character already differs (`▱` and `▰`).
+- **Different, the chart runs:** Copilot CLI joins bars with the same style in one run. Claude's plan has one run for each bar, as the notes of this issue say.
+- **Different, `cache compacted`:** Copilot CLI keeps all of it dim. Claude's plan gives its label the accent colour, as in each calm state.
+- **Taken from Copilot CLI:** the tests at 74%, 75%, 89% and 90%.
+- **Changed from this issue:** the colour names come from the type `ThemeKey`, because a drawn text does not take the names of `ThemeColorName`. The labels get `suggestion` and the cost gets `merged`.
+
+Analyze: clean after 2 passes; left: no task for the sentence in the PR: it is a step of the workflow, and the main session writes it
+
+Plan review: 1 round, Copilot CLI needs-attention, Codex not available (usage limit); exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/021-colour-calm-band/
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T09:51:14Z, https://github.com/tmathura/claude-runway/issues/21#issuecomment-8090131113
+
+Plan review round 1 (2026-12-26): Copilot CLI needs-attention, 2 findings. Codex: not available (usage limit).
+
+rejected: Copilot CLI: the shape tag must change, because the stored view holds the styles of the runs: wrong: the view holds figures only (`plugins/runway/types/index.d.ts`). The runs and their styles are made again at each draw and are never stored.
+
+rejected: Copilot CLI: no complete test that a warning looks as in 0.3.0, and the colour names are not checked: wrong: T002 to T004 compare the style of each run in a warning and an alert case of each part that can warn; the cost and the agents have no such state. Both names are in the type `ThemeKey` of Claude Code, and T006 reads them on each surface.
