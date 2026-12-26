@@ -2,14 +2,14 @@
 kind: "pull"
 number: 133
 title: "build(deps-dev): Bump typescript from 7.0.2 to 7.1.2"
-state: "open"
+state: "merged"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-12-25T09:54:02Z"
-closed_at: null
-merged_at: null
-merge_commit: null
+closed_at: "2026-12-26T17:08:28Z"
+merged_at: "2026-12-26T17:08:28Z"
+merge_commit: "8b89defc647fa8258ab323b8608db7eb5db8762e"
 head: "dependabot/npm_and_yarn/typescript-7.1.2"
 base: "main"
 url: "https://github.com/tmathura/claude-runway/pull/133"
@@ -89,7 +89,7 @@ Bumps [typescript](https://github.com/microsoft/TypeScript) from 7.0.2 to 7.1.2.
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `fa55edad-03f8-4d7d-88e0-58d56305ac09`
+> - **Run ID**: `50d57869-e496-46d5-90ae-f8ea6ce11221`
 > 
 > </dd>
 > </dl>
@@ -125,19 +125,8 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 
 <!-- tips_end -->
 
-<!-- verify_invitation_start -->
-<details>
-<summary><strong>CodeRabbit Verify</strong></summary>
-<dl>
-<dd>
-<br>
+***
 
-<!-- verify-organization-approval -->
-<!-- verify-funding-notice:start -->
-Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
-<!-- verify-funding-notice:end -->
+**Comment** by `tmathura`, 2026-12-26T17:04:43Z, https://github.com/tmathura/claude-runway/pull/133#issuecomment-8098518030
 
-</dd>
-</dl>
-</details>
-<!-- verify_invitation_end -->
+@dependabot rebase

@@ -2,14 +2,14 @@
 kind: "pull"
 number: 55
 title: "build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12"
-state: "open"
+state: "merged"
 draft: false
 labels: ["dependencies","javascript"]
 author: "dependabot[bot]"
 created_at: "2026-12-18T09:54:18Z"
-closed_at: null
-merged_at: null
-merge_commit: null
+closed_at: "2026-12-26T17:02:55Z"
+merged_at: "2026-12-26T17:02:54Z"
+merge_commit: "eed58e749c4187ebd4be8546ca50d07d2e445698"
 head: "dependabot/npm_and_yarn/types/node-26.6.12"
 base: "main"
 url: "https://github.com/tmathura/claude-runway/pull/55"
@@ -65,7 +65,7 @@ Bumps [@types/node](https://github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `6616f4ef-63d6-4912-9cf5-f0c3a89af87f`
+> - **Run ID**: `5708a680-e2da-4f1d-82b7-316b2ff1e6a6`
 > 
 > </dd>
 > </dl>
@@ -100,20 +100,3 @@ Thanks for using [CodeRabbit](https://coderabbit.ai?utm_source=oss&utm_medium=gi
 </details>
 
 <!-- tips_end -->
-
-<!-- verify_invitation_start -->
-<details>
-<summary><strong>CodeRabbit Verify</strong></summary>
-<dl>
-<dd>
-<br>
-
-<!-- verify-organization-approval -->
-<!-- verify-funding-notice:start -->
-Verify needs a billing update. Ask a billing admin to review Agent access. [Open billing](<https://app.coderabbit.ai/settings/billing?orgId=0b20bd7d-0a87-4a0b-9360-a3dc3b53d982&orgProvider=github>)
-<!-- verify-funding-notice:end -->
-
-</dd>
-</dl>
-</details>
-<!-- verify_invitation_end -->
