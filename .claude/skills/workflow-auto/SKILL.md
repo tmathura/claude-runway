@@ -235,15 +235,20 @@ it ("Answers that stay", below). Follow it. A `decision:` comment from anyone el
 you". The run posts with the owner's account too, so it never starts a comment with `decision:`. With no decision, the
 ticket runs as before, and the same stop holds it again.
 
-**Answers that stay.** Read every hold comment of the ticket that the owner's login wrote, with the decisions that
-came after it and before the next hold, in all three places. When a hold has more than one question and it is not
-clear which one a decision answers, that question has no answer. When a stop asks a question that has an answer there,
-with the same meaning and the same facts, use the newest answer to it, list it under "To verify" with its link, and go
-on. These are asked again each time, because their facts are new: a merge conflict, a test on `main` that would
-change, a head that moved or a branch that has diverged, a reviewer or a tool that is not ready, a CI wait or a failed
-CI job, a release or its band reading, and a secret or a private detail. A decision that comes after the last hold
-still answers that hold. A decision to stop keeps the ticket held until a newer one, also when the `question` label is
-gone.
+**Answers that stay.** Before the ticket starts, and at each stop, read each hold comment that the owner's login wrote
+and each decision of the owner: on the issue, on each PR of the ticket, closed ones too, and in the review threads,
+from all pages (`gh api --paginate`). A read that fails twice: Not done. A decision answers the hold just before it,
+or the older question that it names. When it is not clear which question it answers, it answers none.
+
+- **The same question with the same facts:** use the newest answer, list it under "To verify" with its link, and go
+  on. A newer instruction of the owner wins over it.
+- **Asked again each time,** because the facts are new: the merge, a merge conflict, a test on `main` that would
+  change, a head that moved or a branch that has diverged, a reviewer or a tool that is not ready, a CI wait or a
+  failed CI job, a release or its band reading, and a secret or a private detail. An answer to one of these counts
+  only when no newer hold was made and the facts in the hold comment (the head, the conflict, the test, the job) are
+  still the same.
+- **A decision to stop** keeps the ticket Not done, before any work starts, also when the `question` label is gone.
+  Only a newer decision of the owner that says to go on with the ticket ends it.
 
 | Question | Answer |
 | --- | --- |
@@ -292,10 +297,11 @@ For the ticket this run was working on:
    `workflow-manual` Step 8 reads it to know who made the draft.
 3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR if there is one, or
    else on the issue. Each question is a line of its own, `question: <the question in one sentence>`, with its options
-   below it, so that a later run finds it again. More than one get a number each, and the comment asks the owner to
-   name it. The comment asks the owner to answer with a comment that starts `decision:` and then remove the label, and
-   says that only the owner's comment counts. Check the text before you post it ("Each outgoing text" in
-   `SENSITIVE-TEXT.md`). Add the `question` label to the issue: later runs skip it until the owner removes the label.
+   and its facts below it (such as the head, the test or the job), so that a later run finds it again. More than one
+   get a number each, and the comment asks the owner to name it. The comment asks the owner to answer with a comment
+   that starts `decision:` and then remove the label, and says that only the owner's comment counts. Check the text
+   before you post it ("Each outgoing text" in `SENSITIVE-TEXT.md`). Add the `question` label to the issue: later runs
+   skip it until the owner removes the label.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
    ticket's commands run from the main checkout.
 5. Add it to the report, then go on with the next ticket that does not depend on it.
