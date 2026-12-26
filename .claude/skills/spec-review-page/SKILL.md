@@ -19,7 +19,7 @@ A case not covered here: stop and ask.
 
 Do not relax these rules:
 
-- **No review controls.** No dropdowns, checkboxes, note boxes, verdicts, progress counters or
+- **No review controls.** No dropdowns, checkboxes, note fields for the reviewer, verdicts, progress counters or
   exports.
 - **Budget.** Sections 1 to 6 together stay under about 1800 words. At most three diagrams open on
   the page. At most five worked examples. At most ten things to check. If there is more, cut, or
@@ -28,6 +28,21 @@ Do not relax these rules:
 - **Diagrams show a mechanism**, not a list of boxes: what flows where, which edge is added or removed,
   what a request passes through. Prefer a before-and-after. Use a fenced `mermaid` block. Do not
   put `;` in diagram text: mermaid reads it as the end of a statement.
+- **Colours show what changed.** In a `flowchart` that compares before and after, give each changed box its class
+  (`A["old check"]:::removed`), and add the `classDef` lines of the classes in use. The parts have commas between
+  them. A box that stays the same has no class. Use no colours in a `sequenceDiagram`: it has no classes.
+
+  ```text
+  classDef removed fill:#ffebe9,stroke:#cf222e,color:#1f2328
+  classDef new fill:#dafbe1,stroke:#1a7f37,color:#1f2328
+  classDef changed fill:#fff8c5,stroke:#9a6700,color:#1f2328
+  ```
+
+  The label or the caption still says in words what is removed, new or changed.
+- **At most two alert boxes on a page.** `WARNING` or `CAUTION` above "What breaks for someone else", `IMPORTANT` for
+  the one decision that the reviewer must judge, `NOTE` when nothing changes for users, `TIP` for where to start
+  reading. Write `> [!WARNING]` alone on the first line, and start each next line with `>`. Put a box only at the top
+  level of a section, never in a list, a table or `<details>`.
 - **Plain writing.** Simplified Technical English. Short sentences, one thought each, everyday words.
   Keep exact identifiers, metric names and codes as written.
 
@@ -109,9 +124,9 @@ Section order and content:
 | What to check before approving | Each deviation ("Deviations from Assessment"), a check that failed, was skipped or is partial, an open question, a residual risk ("Residual Risks"), and the Constitution Check rows that need proof. |
 | Look-ups | Glossary, and one line per changed file with its line in "Changes". |
 
-Use only what GitHub shows: headings, tables, lists, fenced `mermaid` blocks, and `<details>` with a `<summary>`.
-Leave an empty line after `</summary>` and before `</details>`, or GitHub shows the Markdown between them as plain
-text. Put no citation in a code block or in a `<summary>`.
+Use only what GitHub shows: headings, tables, lists, alert boxes, fenced `mermaid` blocks, and `<details>` with a
+`<summary>`. Leave an empty line after `</summary>` and before `</details>`, or GitHub shows the Markdown between them
+as plain text. Put no citation in a code block or in a `<summary>`.
 
 ### Citations
 
@@ -144,6 +159,9 @@ the answer. So it needs `gh` with a login. Without it nothing is written.
 It prints every cited line, so read each one against the claim it supports, and the word count and the diagram count
 outside `<details>`, so check the budget. The build passed only when it ended with exit 0 and its last line starts
 with `wrote`.
+
+The build does not check the colours, the choice of an alert box, or how the page looks. The owner looks at the page
+on GitHub, in the light and the dark theme.
 
 "What moved since you last read it" with no previous page, or with one whose commit does not exist, fails the build.
 
