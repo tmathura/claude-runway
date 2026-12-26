@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.7.0
+
+- When a limit window starts again, its bar empties cell by cell, in 1.2 seconds at most. This holds for
+  the 5-hour and the 7-day limit.
+- The share and the time show their new values at once, and the width of the band does not change.
+
 ### 0.6.0
 
 - When the pace of the last 15 minutes ends the 5-hour limit within 30 minutes, `ends in` pulses: it

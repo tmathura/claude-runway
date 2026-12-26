@@ -9,6 +9,8 @@ const DAY = 24 * HOUR;
 
 type Window = { id: PartId; label: string; ms: number; alertWithin: number };
 type Usage = { window: Window; used: number; left: number | null; elapsed: number | null };
+// A window that started again: its new share, and the filled cells of its old one.
+export type Drain = { kind: string; to: number; cells: number };
 type LimitEnd = { endsIn: number; isRecent: boolean; isAlert: boolean };
 
 const WINDOWS: Record<string, Window> = {
@@ -60,8 +62,11 @@ function recentEnd(limit: Limit, { used, left }: Usage, recent: ShareReading[], 
   return endsIn < left ? endsIn : null;
 }
 
-function bar(used: number, elapsed: number | null, tone: Tone): Run[] {
-  const usedCells = used <= 0 ? 0 : clamp(Math.round((used / 100) * CELLS), 1, CELLS);
+export function cellsOf(used: number): number {
+  return used <= 0 ? 0 : clamp(Math.round((used / 100) * CELLS), 1, CELLS);
+}
+
+function bar(usedCells: number, elapsed: number | null, tone: Tone): Run[] {
   const timeCells = elapsed === null ? usedCells : Math.round(elapsed * CELLS);
   const ahead: Style = tone === "calm" ? "good" : tone;
   const behind: Style = tone === "calm" ? "good" : "plain";
@@ -143,12 +148,34 @@ export function pulseSteps(limits: Limit[], recent: ShareReading[], now: number)
   return steps;
 }
 
+export function drainsOf(before: Limit[], after: Limit[]): Drain[] {
+  return after.flatMap((limit) => {
+    const old = before.find((entry) => entry.kind === limit.kind);
+    if (!old || !isLimitWindow(limit.kind) || limit.percentUsed >= old.percentUsed) {
+      return [];
+    }
+
+    // The reset times of one window can differ by some seconds.
+    const isLater = Date.parse(limit.resetsAt ?? "") - Date.parse(old.resetsAt ?? "") >= MINUTE;
+    const cells = cellsOf(old.percentUsed);
+    return isLater && cells > cellsOf(limit.percentUsed) ? [{ kind: limit.kind, to: limit.percentUsed, cells }] : [];
+  });
+}
+
+// False when the window of the drain has another share or another reset time now, or is gone.
+export function goesOn(drain: Drain, before: Limit[], after: Limit[]): boolean {
+  const resetOf = (limits: Limit[]) => limits.find((entry) => entry.kind === drain.kind)?.resetsAt ?? "";
+  const share = after.find((entry) => entry.kind === drain.kind)?.percentUsed;
+  return share === drain.to && isSameReset(resetOf(before), resetOf(after));
+}
+
 export function limitPart(
   limit: Limit,
   recent: ShareReading[],
   now: number,
   burn: Burn | null = null,
-  isDim = false
+  isDim = false,
+  cells = 0
 ): Part | null {
   const usage = usageOf(limit, now);
   if (!usage) {
@@ -167,7 +194,7 @@ export function limitPart(
   const share: Run = { text: ` ${shownShare(used)}%`, style: tone === "calm" ? "plain" : tone };
   const runs: Run[] = [
     { text: `${window.label} `, style: "label" },
-    ...bar(used, elapsed, tone),
+    ...bar(Math.max(cells, cellsOf(used)), elapsed, tone),
     ...(burn && limit.kind === "five_hour" && limit.percentUsed === burn.to ? burnRuns(burn, share) : [share])
   ];
 

@@ -37,7 +37,7 @@ flowchart LR
 | `hooks/runway.ts` | The hooks. It is the only file that calls Claude Code (`$`). It reads the figures, updates the view, starts the 30-second timer, runs the short animations and draws the row. |
 | `types/index.d.ts` | The state contract: the types of the view. Claude Code checks each state key of the mod against it. The types are written here once, and `lib/view.ts` reads them from here. |
 | `hooks/lib/view.ts` | The view and the functions that give a new view after each event: a measure, a turn's end, a compaction, `/clear`, an agents reading, a saved limits reading. |
-| `hooks/lib/limits.ts` | The `5h` and `7d` parts: the bar, the time to the reset, the forecast, and how long a high recent pace pulses. |
+| `hooks/lib/limits.ts` | The `5h` and `7d` parts: the bar, the time to the reset, the forecast, how long a high recent pace pulses, and the emptying bar after a reset. |
 | `hooks/lib/burn.ts` | The burn of the 5-hour share after a prompt: when it runs, and the text of each frame. |
 | `hooks/lib/context.ts` | The `ctx` part: the tokens, the share, the chart, the last change and the prompts left. |
 | `hooks/lib/cache.ts` | The `cache` part and its states. |
@@ -72,6 +72,9 @@ sequenceDiagram
   H->>CC: when the answer took 1 point of the 5-hour limit or more: start the timer of the burn
   CC->>H: frame, every 150 ms, 6 times at most
   H->>CC: draw again, and stop this timer after the last frame
+  H->>CC: when a new reading shows that a limit window started again: start the timer of the emptying bar
+  CC->>H: frame, every 150 ms, 8 times at most
+  H->>CC: draw again, and stop this timer after the last frame
   H->>CC: when a new reading shows a high recent pace: start the timer of the pulse
   CC->>H: step, every 1.5 seconds, for 2 minutes after the reading at most
   H->>CC: draw again, and stop this timer after the last step
@@ -83,7 +86,7 @@ sequenceDiagram
   CC->>H: session.end
   H->>V: reason clear or resume: reset the conversation's figures, keep the limits
   H->>CC: any other reason: stop the timer
-  H->>CC: each reason: stop the burn and the pulse
+  H->>CC: each reason: stop every animation
 ```
 
 - Each hook ends with the result of `next(e)`, with one exception: the draw hook returns its own row
@@ -103,6 +106,8 @@ sequenceDiagram
   is.
 - The number of steps of the pulse is set when a reading comes, because between two readings only the time changes. A new
   reading starts it again, or ends it when the pace is not high any more.
+- One timer empties the bars of both windows. A new reading with another share for such a window, or a reset time that is
+  one minute or more away, ends it. A reading with the same limits does not.
 - A subagent's turn does not count as a prompt. It changes only the agents count.
 - A function in `lib/` that gets an absent or wrong figure returns "no reading". A hook has no
   `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest. The start of an animation has

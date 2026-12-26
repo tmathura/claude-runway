@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { limitEnd, limitPart, pulseSteps } from "../plugins/runway/hooks/lib/limits";
+import { drainsOf, limitEnd, limitPart, pulseSteps } from "../plugins/runway/hooks/lib/limits";
 import type { Limit, Part, ShareReading } from "../plugins/runway/hooks/lib/view";
 
 const MINUTE = 60_000;
@@ -357,4 +357,69 @@ test("an end that is not from a high recent pace has no dim step", () => {
     assert.match(text(still) ?? "", / ends in /);
     assert.deepEqual(limitPart(limit, recent, NOW, null, true), still);
   }
+});
+
+test("a window that started again empties from its old cells", () => {
+  const week = (percentUsed: number, left: number): Limit => ({ kind: "seven_day", percentUsed, resetsAt: at(left) });
+  const before = [fiveHour(80, MINUTE), week(40, HOUR)];
+
+  assert.deepEqual(drainsOf(before, [fiveHour(4, 5 * HOUR), week(40, HOUR)]), [{ kind: "five_hour", to: 4, cells: 6 }]);
+  assert.deepEqual(drainsOf(before, [fiveHour(80, MINUTE), week(1, 7 * DAY)]), [{ kind: "seven_day", to: 1, cells: 3 }]);
+  assert.deepEqual(drainsOf(before, [fiveHour(4, 5 * HOUR), week(1, 7 * DAY)]), [
+    { kind: "five_hour", to: 4, cells: 6 },
+    { kind: "seven_day", to: 1, cells: 3 }
+  ]);
+  assert.deepEqual(drainsOf([fiveHour(140, MINUTE)], [fiveHour(0, 5 * HOUR)]), [{ kind: "five_hour", to: 0, cells: 8 }]);
+  // The old window can be over already.
+  assert.deepEqual(drainsOf([fiveHour(80, -HOUR)], [fiveHour(4, 4 * HOUR)]), [{ kind: "five_hour", to: 4, cells: 6 }]);
+});
+
+test("a reset time counts as later from one minute on", () => {
+  const drains = (later: number) => drainsOf([fiveHour(80, HOUR)], [fiveHour(4, HOUR + later)]);
+
+  assert.deepEqual(drains(0), []);
+  assert.deepEqual(drains(59_000), []);
+  assert.equal(drains(MINUTE).length, 1);
+  assert.deepEqual(drains(-MINUTE), []);
+});
+
+test("a reading that empties no bar", async (t) => {
+  const next = fiveHour(4, 5 * HOUR);
+  const cases: [string, Limit[], Limit[]][] = [
+    ["a higher share", [fiveHour(3, HOUR)], [fiveHour(40, 5 * HOUR)]],
+    ["as many cells", [fiveHour(10, HOUR)], [next]],
+    ["no reset time before", [{ kind: "five_hour", percentUsed: 80 }], [next]],
+    ["no reset time after", [fiveHour(80, HOUR)], [{ kind: "five_hour", percentUsed: 4 }]],
+    ["a reset time that is not a date", [fiveHour(80, HOUR)], [{ ...next, resetsAt: "soon" }]],
+    ["no reading before", [], [next]],
+    ["no reading after", [fiveHour(80, HOUR)], []],
+    ["a window that has no part", [{ ...fiveHour(80, HOUR), kind: "spend_limit" }], [{ ...next, kind: "spend_limit" }]]
+  ];
+
+  for (const [name, before, after] of cases) {
+    await t.test(name, () => assert.deepEqual(drainsOf(before, after), []));
+  }
+});
+
+test("a bar that empties changes only its cells, and never has fewer than the still bar", () => {
+  const limit = fiveHour(4, 5 * HOUR);
+  const still = limitPart(limit, [], NOW);
+  assert.equal(text(still), "5h ▰▱▱▱▱▱▱▱ 4% 5h");
+
+  for (const [cells, bar] of [[8, "▰▰▰▰▰▰▰▰"], [6, "▰▰▰▰▰▰▱▱"], [2, "▰▰▱▱▱▱▱▱"], [1, "▰▱▱▱▱▱▱▱"], [-2, "▰▱▱▱▱▱▱▱"]] as const) {
+    const part = limitPart(limit, [], NOW, null, false, cells);
+    assert.equal(text(part), `5h ${bar} 4% 5h`);
+    assert.deepEqual(part?.runs[1], { text: bar.replaceAll("▱", ""), style: "good" });
+    assert.deepEqual(part?.runs.slice(-2), still?.runs.slice(-2));
+    assert.equal(part?.tone, "calm");
+  }
+});
+
+test("a bar that empties to a share that warns has the colours of the new part", () => {
+  assert.deepEqual(limitPart(fiveHour(60, 4 * HOUR), [], NOW, null, false, 7)?.runs.slice(1, 5), [
+    { text: "▰▰", style: "plain" },
+    { text: "▰▰▰▰▰", style: "warn" },
+    { text: "▱", style: "dim" },
+    { text: " 60%", style: "warn" }
+  ]);
 });
