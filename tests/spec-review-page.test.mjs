@@ -130,7 +130,7 @@ test("the skill gives the colours of a changed box and the rules of an alert box
   for (const part of [
     "classDef removed fill:#ffebe9,stroke:#cf222e,color:#1f2328", "classDef new fill:#dafbe1,stroke:#1a7f37,color:#1f2328",
     "classDef changed fill:#fff8c5,stroke:#9a6700,color:#1f2328", "Use no colours in a `sequenceDiagram`", "still says in words",
-    "At most two alert boxes on a page", "`WARNING` or `CAUTION` above", "`IMPORTANT` for the one decision", "`NOTE` when nothing changes for users",
+    "At most two alert boxes on a page", "tables, lists, alert boxes,", "`WARNING` or `CAUTION` above", "`IMPORTANT` for the one decision", "`NOTE` when nothing changes for users",
     "`TIP` for where to start", "`> [!WARNING]` alone on the first line", "never in a list, a table or `<details>`", "The build does not check the colours"
   ]) {
     assert.ok(text.includes(part), `missing: ${part}`);

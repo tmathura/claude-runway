@@ -124,9 +124,9 @@ Section order and content:
 | What to check before approving | Each deviation ("Deviations from Assessment"), a check that failed, was skipped or is partial, an open question, a residual risk ("Residual Risks"), and the Constitution Check rows that need proof. |
 | Look-ups | Glossary, and one line per changed file with its line in "Changes". |
 
-Use only what GitHub shows: headings, tables, lists, fenced `mermaid` blocks, and `<details>` with a `<summary>`.
-Leave an empty line after `</summary>` and before `</details>`, or GitHub shows the Markdown between them as plain
-text. Put no citation in a code block or in a `<summary>`.
+Use only what GitHub shows: headings, tables, lists, alert boxes, fenced `mermaid` blocks, and `<details>` with a
+`<summary>`. Leave an empty line after `</summary>` and before `</details>`, or GitHub shows the Markdown between them
+as plain text. Put no citation in a code block or in a `<summary>`.
 
 ### Citations
 
