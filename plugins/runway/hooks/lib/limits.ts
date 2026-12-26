@@ -1,4 +1,6 @@
-import { clamp, isNumber, span } from "./format";
+import { burnRuns } from "./burn";
+import type { Burn } from "./burn";
+import { clamp, isNumber, shownShare, span } from "./format";
 import type { Limit, Part, PartId, Run, ShareReading, Style, Tone } from "./view";
 
 const MINUTE = 60_000;
@@ -119,7 +121,7 @@ export function limitEnd(limit: Limit, recent: ShareReading[], now: number): Lim
     : { endsIn, isRecent: latest < average, isAlert: endsIn <= usage.window.alertWithin };
 }
 
-export function limitPart(limit: Limit, recent: ShareReading[], now: number): Part | null {
+export function limitPart(limit: Limit, recent: ShareReading[], now: number, burn: Burn | null = null): Part | null {
   const usage = usageOf(limit, now);
   if (!usage) {
     return null;
@@ -134,11 +136,11 @@ export function limitPart(limit: Limit, recent: ShareReading[], now: number): Pa
     tone = "warn";
   }
 
-  const shown = used >= 100 ? 100 : Math.min(99, Math.round(used));
+  const share: Run = { text: ` ${shownShare(used)}%`, style: tone === "calm" ? "plain" : tone };
   const runs: Run[] = [
     { text: `${window.label} `, style: "label" },
     ...bar(used, elapsed, tone),
-    { text: ` ${shown}%`, style: tone === "calm" ? "plain" : tone }
+    ...(burn && limit.kind === "five_hour" && limit.percentUsed === burn.to ? burnRuns(burn, share) : [share])
   ];
 
   if (used >= 100) {

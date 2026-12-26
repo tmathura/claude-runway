@@ -268,3 +268,31 @@ test("a limit that warns or alerts colours only its label anew", () => {
     { text: " ends in 15m", style: "alert" }
   ]);
 });
+
+const burning = (from: number, to: number) => ({ from, to, frames: 6, frame: 2 });
+
+test("a burn changes only the text of the 5-hour share", () => {
+  const limit = fiveHour(41, HALF);
+  const still = limitPart(limit, [], NOW);
+  const part = limitPart(limit, [], NOW, burning(38, 41));
+
+  assert.equal(text(still), "5h ▰▰▰▱▱▱▱▱ 41% 2h30m");
+  assert.equal(text(part), "5h ▰▰▰▱▱▱▱▱ ▒▓▒ 2h30m");
+  assert.equal(part?.tone, still?.tone);
+  assert.deepEqual(part?.runs.slice(0, 3), still?.runs.slice(0, 3));
+  assert.deepEqual(part?.runs.at(-1), still?.runs.at(-1));
+});
+
+test("a burn to a used-up limit says from its first frame that it is reached", () => {
+  const part = limitPart(fiveHour(100, 40 * MINUTE), [], NOW, { ...burning(97, 100), frame: 0 });
+
+  assert.equal(text(part), "5h ▰▰▰▰▰▰▰▰  97% reached · resets in 40m");
+});
+
+test("a burn does not show for another share or for the 7-day limit", () => {
+  const week = { kind: "seven_day", percentUsed: 41, resetsAt: at(3 * DAY) };
+
+  for (const limit of [fiveHour(42, HALF), fiveHour(41.2, HALF), week]) {
+    assert.deepEqual(limitPart(limit, [], NOW, burning(38, 41)), limitPart(limit, [], NOW));
+  }
+});

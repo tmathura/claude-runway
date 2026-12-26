@@ -40,6 +40,17 @@ the start of the window stays low for some time, but the recent pace shows it at
 two ends. The recent pace needs two readings that are at least 2 minutes apart. When the share does not rise any more,
 the end moves away again.
 
+When a prompt takes 1 point of the 5-hour limit or more, the share burns into its new value for a moment. The last digit
+glows after a cheap prompt. From 3 points, the whole number burns, for less than a second:
+
+```
+38%   the old value
+3▓%
+▒▓▒
+░▒░
+41%   the new value
+```
+
 ### The states
 
 | Part | Yellow | Red |
@@ -93,7 +104,7 @@ It needs Claude Code 2.1.323 or later. The mod API is early access, so a later b
 - When two sessions get an answer within milliseconds, the older one of the two can stay until the next answer.
 - `+1.5% 5h` is how far the 5-hour figure of your account moved since the end of the prompt before.
   What another session used in that time is in it, because Claude Code learns the limits only from
-  an answer.
+  an answer. So a cheap prompt can also make the share burn, when another session used a lot.
 - After `/clear` the limits stay, and the context chart, the cache time and the last prompt's cost
   start again.
 

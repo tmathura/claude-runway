@@ -54,6 +54,7 @@ no network request.
 | Prompts in the context chart | The last 8 |
 | Start of the forecast from the average pace | One tenth of the window has passed and 5% is used |
 | Start of the forecast from the recent pace, for the 5-hour limit | The share rose between two readings that are at least 2 minutes and at most 15 minutes apart, and the newest one is not older than 15 minutes |
+| Burn of the 5-hour share after a prompt | From a rise of 1 point: 2 frames. From 3 points: 6 frames. The frames are 150 milliseconds apart |
 
 ## Colours
 
@@ -71,6 +72,10 @@ The mod uses the colour names of the Claude Code theme, so the band follows your
 | Yellow (`warning`), red (`error`) | A bar of the context chart | 75% of the window or more, and 90% or more |
 | Dim | The separators and the secondary figures | Less important |
 | The colour of normal text | The other figures | Nothing |
+| Red `#e5341d`, orange `#d75f00`, yellow `#a87b00` | The 5-hour share, only while it burns | The last prompt took 1 point of the limit or more |
+
+The theme has no orange, so the three colours of the burn are fixed. They can be read on a light and on a dark
+background.
 
 Each warning also has its own text or figure, so the band can be read with no colour.
 
