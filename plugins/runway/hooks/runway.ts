@@ -1,6 +1,8 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
+import { burnOf } from "./lib/burn";
+import type { Burn } from "./lib/burn";
 import { SEPARATOR, arrange, describe } from "./lib/layout";
 import {
   EMPTY,
@@ -21,15 +23,21 @@ const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "v
 
 const SAVED_LIMITS = "limits";
 const TICK_MS = 30_000;
+const FRAME_MS = 150;
 
-const LOOKS: Record<Style, { color?: string; dimColor?: boolean }> = {
+const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean }> = {
   plain: {},
   dim: { dimColor: true },
   label: { color: "suggestion" },
   quiet: { color: "merged" },
   good: { color: "success" },
   warn: { color: "warning" },
-  alert: { color: "error" }
+  alert: { color: "error" },
+  // The theme has no orange, and these can be read on a light and on a dark background.
+  red: { color: "#e5341d" },
+  orange: { color: "#d75f00" },
+  yellow: { color: "#a87b00" },
+  bold: { bold: true }
 };
 
 export const register: Register = (on) => {
@@ -37,8 +45,20 @@ export const register: Register = (on) => {
   let hasSavedSinceTick = false;
   // The time of the last event that brought limits. An object, so that `follow` can set it.
   const lastOwn = { at: 0 };
+  let burn: Burn | null = null;
+  let burning: { cancel: () => void } | null = null;
+  // Counts the starts and the ends, so that an answer from before one leaves the burn alone.
+  let era = 0;
+
+  const endBurn = () => {
+    burning?.cancel();
+    burning = null;
+    burn = null;
+  };
 
   on("session.start", async ($, e, next) => {
+    era += 1;
+    endBurn();
     const usage = await $.session.usage();
     const saved = await $.store.get(SAVED_LIMITS);
     const now = await $.clock.now();
@@ -71,6 +91,8 @@ export const register: Register = (on) => {
   });
 
   on("session.end", async ($, e, next) => {
+    era += 1;
+    endBurn();
     // After /clear or a resume the process goes on with a new conversation, and no session.start
     // comes for it: the timer must go on, and the old conversation's figures must go.
     if (e.reason === "clear" || e.reason === "resume") {
@@ -95,12 +117,34 @@ export const register: Register = (on) => {
   on("turn.complete", async ($, e, next) => {
     // A subagent's turn is not a prompt of the main thread: it changes the agents count only.
     if (e.agentId === undefined) {
+      const ownEra = era;
       // Another session can save while the calls below run: its reading must be the later one.
       const now = await $.clock.now();
       const usage = await $.session.usage();
       const model = await $.session.model();
       const turn = { reading: usage, tokens: e.usage ?? null, now, model };
-      if (await follow($, lastOwn, now, (before) => withTurn(before, turn))) {
+      const change = (before: View) => {
+        const after = withTurn(before, turn);
+        if (era !== ownEra) {
+          return after;
+        }
+        // The write of this change draws the first frame. The change can run again, so it ends the
+        // burn of its run before too.
+        try {
+          endBurn();
+          // The slow timer runs only with a person at the prompt.
+          const first = timer ? burnOf(before, after) : null;
+          if (first) {
+            burning = play($, first.frames, (frame) => {
+              burn = frame < first.frames ? { ...first, frame } : null;
+            });
+          }
+        } catch {
+          burn = null;
+        }
+        return after;
+      };
+      if (await follow($, lastOwn, now, change)) {
         hasSavedSinceTick = true;
       }
     }
@@ -126,7 +170,7 @@ export const register: Register = (on) => {
 
     const now = await $.clock.now();
     const model = await $.session.model().catch(() => null);
-    const facts = { now, model, isWorking: e.props.isWorking };
+    const facts = { now, model, isWorking: e.props.isWorking, burn };
     const parts = arrange(describe(await read($, view), facts), e.props.bodyColumns);
     if (parts.length === 0) {
       return next(e);
@@ -144,6 +188,22 @@ export const register: Register = (on) => {
 
 function isSpent(saved: unknown, now: number) {
   return saved !== undefined && withSaved(EMPTY, saved, now).limits.length === 0;
+}
+
+// Runs a short animation: show gets 0 at once, and then the next number at each redraw. At frames
+// the animation is over.
+function play($: EngineInterface, frames: number, show: (frame: number) => void) {
+  let frame = 0;
+  show(frame);
+  const timer = $.clock.every(FRAME_MS, () => {
+    frame += 1;
+    if (frame >= frames) {
+      timer.cancel();
+    }
+    show(frame);
+    $.ui.invalidate("ui.render");
+  });
+  return timer;
 }
 
 async function countAgents($: EngineInterface) {

@@ -12,7 +12,9 @@ import type {
 } from "../../types";
 
 export type Tone = "calm" | "warn" | "alert";
-export type Style = "plain" | "dim" | "label" | "quiet" | "good" | "warn" | "alert";
+// The steps of the fire, from the hottest one.
+type Fire = "red" | "orange" | "yellow";
+export type Style = "plain" | "dim" | "label" | "quiet" | "good" | "warn" | "alert" | Fire | "bold";
 export type Run = { text: string; style: Style };
 export type PartId = "5h" | "7d" | "context" | "cache" | "cost" | "agents";
 export type Part = { id: PartId; tone: Tone; runs: Run[] };

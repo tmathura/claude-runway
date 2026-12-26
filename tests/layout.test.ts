@@ -12,7 +12,7 @@ const NOW = Date.parse("2026-11-13T10:00:00Z");
 
 const at = (ms: number) => new Date(NOW + ms).toISOString();
 const ids = (parts: Part[]) => parts.map((part) => part.id);
-const facts = { now: NOW, model: "model-a", isWorking: false };
+const facts = { now: NOW, model: "model-a", isWorking: false, burn: null };
 
 const FULL: View = {
   limits: [
@@ -145,4 +145,14 @@ test("the 7-day part does not use the 5-hour readings", () => {
 
   assert.notDeepEqual(after[0], before[0]);
   assert.deepEqual(after[1], before[1]);
+});
+
+test("a burn shows in the 5-hour part only, and the band stays as wide", () => {
+  const limits = FULL.limits.map((limit) => ({ ...limit, percentUsed: 34 }));
+  const parts = describe({ ...FULL, limits }, facts);
+  const burnt = describe({ ...FULL, limits }, { ...facts, burn: { from: 9, to: 34, frames: 6, frame: 2 } });
+
+  assert.notDeepEqual(burnt[0], parts[0]);
+  assert.deepEqual(burnt.slice(1), parts.slice(1));
+  assert.equal(width(burnt), width(parts));
 });

@@ -2,6 +2,13 @@
 
 ## Runway mod
 
+### 0.5.0
+
+- The 5-hour share burns into its new value after a prompt that took 3 points of the limit or more. After
+  1 point or more, only its last digit glows. A cheaper prompt changes the number as before.
+- The burn takes less than a second. The width of the band stays, and at any other time the band is
+  still.
+
 ### 0.4.0
 
 - A calm band has more colour. The labels have the accent colour of your theme, the filled cells of a

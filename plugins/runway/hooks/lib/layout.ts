@@ -1,3 +1,4 @@
+import type { Burn } from "./burn";
 import { cachePart } from "./cache";
 import { contextPart } from "./context";
 import { isNumber } from "./format";
@@ -7,7 +8,7 @@ import type { Part, PartId, ShareReading, Tone, View } from "./view";
 
 export const SEPARATOR = " │ ";
 
-export type Facts = { now: number; model: string | null; isWorking: boolean };
+export type Facts = { now: number; model: string | null; isWorking: boolean; burn: Burn | null };
 
 const URGENCY: Record<Tone, number> = { alert: 0, warn: 1, calm: 2 };
 
@@ -19,7 +20,7 @@ export function describe(view: View, facts: Facts): Part[] {
   const isSubscription = view.limits.some((entry) => isLimitWindow(entry.kind));
   const limit = (kind: string, recent: ShareReading[]) => {
     const reading = view.limits.find((entry) => entry.kind === kind);
-    return reading ? limitPart(reading, recent, facts.now) : null;
+    return reading ? limitPart(reading, recent, facts.now, facts.burn) : null;
   };
 
   const parts = [

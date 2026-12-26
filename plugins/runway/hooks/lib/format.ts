@@ -8,6 +8,10 @@ export function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
+export function shownShare(used: number): number {
+  return used >= 100 ? 100 : Math.min(99, Math.round(used));
+}
+
 export function span(ms: number): string {
   if (!isNumber(ms) || ms < MINUTE) {
     return "<1m";
