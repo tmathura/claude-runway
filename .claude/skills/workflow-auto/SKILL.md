@@ -71,24 +71,37 @@ table in "Each ticket" and over a default of a step skill. It never changes:
 An instruction that asks for one of these, for another base branch or for stacked PRs, or that no step can follow: the
 ticket is Not done before a branch is made, the instruction is not stored, and the comment of "Not done" names it.
 
-**Store them** after the checks of "Input" and of the list above, when the ticket is taken: one comment on the issue
-whose first line is `workflow-auto: instructions`, with the text below it. Check it before you post it ("Each outgoing
-text" in `SENSITIVE-TEXT.md`). On a find, post nothing, stop the run, and say only the kind. A post that fails twice
-makes the ticket Not done, because a resume would not know the instructions.
+**Store them** after the checks of "Input" and of the list above, when the ticket is taken, but not a text that is the
+same as the newest one that holds: one comment on the issue whose first line is `workflow-auto: instructions`, with
+the text below it. Check it before you post it ("Each outgoing text" in `SENSITIVE-TEXT.md`). On a find, post nothing,
+stop the run, and say only the kind. A post that fails twice makes the ticket Not done, because a resume would not
+know the instructions.
 
 **Read them** before each ticket, also in a backlog run and on a resume, from all pages (`gh api --paginate`). A read
 that fails twice does not mean that there are none: the ticket is Not done. They are all comments on the issue by the
-owner's login with that first line, after the newest one whose first line is `workflow-auto: drop instructions`. Newer
-ones add to the older ones, and win where they differ. The owner drops all of them with a comment that starts with
-that line. The run never writes it. A newer `decision:` comment of the owner wins over them. A comment in one of these
-forms from another login is ignored and listed under "For you".
+owner's login whose first line starts with `workflow-auto: instructions`, after the newest one whose first line starts
+with `workflow-auto: drop instructions`. Newer ones add to the older ones, and win where they differ. To change one,
+the owner writes a new comment: the run does not see an edit. The owner drops all of them with a comment that starts
+with `workflow-auto: drop instructions`. The run never writes it. A newer `decision:` comment of the owner wins where
+they differ, but they still hold. A comment in one of these forms from another login is ignored and listed under "For
+you".
 
-Write the instructions that hold for the ticket in the report, once their text passed the check, so that a summary
-does not lose them. When one is newer than the plan in `## Plan comparison`, first change the plan, take out the
-`Plan review:` line and review the plan again. When it needs another planning mode than that plan: Not done.
+Write the instructions that hold for the ticket in the report, each with a newer `decision:` comment that wins over
+it, once their text passed the check, so that a summary does not lose them.
 
-Put the instructions in the blind plan request, and in the prompt of each subagent and reviewer whose work they
-concern. The PR body names them under "Change", so that the online reviewers read them too.
+**The plan follows them.** The first line of `## Plan comparison` in the issue is
+`Instructions: <the link of each comment that the plan follows>`. No such line means none. Before you start a ticket
+that has this section, first look at its state ("The state of the ticket" in `workflow-manual`), then compare the line
+with the comments that hold now. When they differ: Not done, because the plan and the finished work can depend on the
+old instructions. The options are to go on with the present plan, or to plan the ticket again. After a decision to go
+on, set the line to the comments that held at the time of that decision, so that the question does not come back. To
+plan again, the owner first does these steps, which the comment of "Not done" lists: take the section and the folder
+line out of the issue, close the PR, and remove the worktree, the branch ("Cleanup" in `workflow-branch`), the branch
+on the remote and an untracked planning folder in the main checkout.
+
+Put the instructions, with a newer `decision:` comment that wins over one, in the blind plan request, and in the
+prompt of each subagent and reviewer whose work they concern. The PR body names them under "Change", so that the
+online reviewers read them too.
 
 ## The report
 
