@@ -2,14 +2,14 @@
 kind: "issue"
 number: 86
 title: "Let workflow-auto take an issue number with instructions from the owner"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:49Z"
-closed_at: null
+closed_at: "2026-12-26T01:34:11Z"
 url: "https://github.com/tmathura/claude-runway/issues/86"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #86: Let workflow-auto take an issue number with instructions from the owner
@@ -52,3 +52,23 @@ The open #169 of copilot-plugin-cc asks for the same.
 - [ ] The instructions are stored and read again on a resume. Another login's comment is ignored.
 - [ ] A forbidden instruction holds the ticket before a branch is made.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** the flags come before the text, and the rest is the instructions; prose with no issue number stops the run; one issue comment by the owner's login stores them, and other logins are ignored and listed; newer ones add to older ones and win; a comment of the owner drops them all; the list of what they never change; a hold before a branch is made; the text is checked before it is posted; the report shows them first, and "To verify" lists each one that was followed.
+- **Different:** both read a flag that comes after the text as text. The plan stops the run on it, because the owner could believe that `--ask-merge` works there, and the run would merge without the question. Copilot CLI adds a section to the PR body and changes three more files. The plan writes the rule in the one skill that uses it.
+- **Taken from both:** the online reviewers get the instructions too, in the "Change" section of the PR body.
+
+Changed by the plan review:
+
+- The comments are read from all pages. A read or a post that fails twice makes the ticket Not done (Copilot CLI).
+- An instruction that cannot be followed stops the ticket before the run changes the issue (Copilot CLI).
+
+Rejected:
+
+- Copilot CLI: check the instructions before the open exports and releases of earlier tickets are handled: these belong to other tickets, and an instruction does not change them.
+
+Plan review: 1 round, Codex not available (usage limit), Copilot CLI needs-attention; exit: no finding changed a requirement or a contract

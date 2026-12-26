@@ -47,5 +47,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-25: [#83 Add the failing test first, a way to the spec flow and the test.md order to bug triage](ticket-083.md). Commit `ca52fb2`, PR #171, merged, not a release.
 - 2026-12-26: [#84 State each spec fact in one file, and keep operating steps out of a spec](ticket-084.md). Commit `c424a4d`, PR #173, merged, not a release.
 - 2026-12-26: [#85 Allow a refactor that a change needs, and reuse code first](ticket-085.md). Commit `93b2ab5`, PR #175, merged, not a release.
+- 2026-12-26: [#86 Let workflow-auto take an issue number with instructions from the owner](ticket-086.md). Commit `4544e44`, PR #177, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
