@@ -37,6 +37,13 @@ export function promptsLeft(room: number, history: number[]): number | null {
   return Math.max(0, Math.floor(room / mean));
 }
 
+function shareTone(percent: number): Tone {
+  if (percent >= 90) {
+    return "alert";
+  }
+  return percent >= 75 ? "warn" : "calm";
+}
+
 // history draws the chart. pace holds only the turns since the context last shrank, for the forecast.
 export function contextPart(context: ContextReading | null, history: number[], pace = history): Part | null {
   if (!context || !isNumber(context.tokens) || !isNumber(context.window) || context.window <= 0) {
@@ -48,20 +55,25 @@ export function contextPart(context: ContextReading | null, history: number[], p
   // A count below the last turn's is a compaction that no turn has followed yet: the pace is old.
   const left = tokens < (pace.at(-1) ?? 0) ? null : promptsLeft(context.window - tokens, pace);
 
-  let tone: Tone = "calm";
-  if (percent >= 90 || (left !== null && left <= 3)) {
+  let tone = shareTone(percent);
+  if (left !== null && left <= 3) {
     tone = "alert";
-  } else if (percent >= 75 || (left !== null && left <= 10)) {
+  } else if (tone === "calm" && left !== null && left <= 10) {
     tone = "warn";
   }
 
-  const runs: Run[] = [
-    { text: `ctx ${count(tokens)}`, style: tone === "calm" ? "plain" : tone },
-    { text: ` ${Math.round(percent)}%`, style: "dim" }
-  ];
+  const runs: Run[] =
+    tone === "calm"
+      ? [{ text: "ctx ", style: "label" }, { text: count(tokens), style: "plain" }]
+      : [{ text: `ctx ${count(tokens)}`, style: tone }];
+  runs.push({ text: ` ${Math.round(percent)}%`, style: "dim" });
 
   if (history.length >= 2) {
-    runs.push({ text: ` ${chart(history)}`, style: "plain" });
+    runs.push({ text: " ", style: "plain" });
+    for (const [turn, text] of [...chart(history)].entries()) {
+      const share = shareTone(((history[turn] ?? 0) / context.window) * 100);
+      runs.push({ text, style: share === "calm" ? "good" : share });
+    }
     runs.push({ text: ` ${signed((history.at(-1) ?? 0) - (history.at(-2) ?? 0))}`, style: "dim" });
   }
   if (left !== null && left < 100) {

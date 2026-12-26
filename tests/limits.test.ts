@@ -23,9 +23,8 @@ test("a limit under its pace is calm and has no forecast", () => {
 test("the bar marks the time that passed unused", () => {
   const part = limitPart({ kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) }, [], NOW);
 
-  assert.deepEqual(part?.runs.slice(1, 4), [
-    { text: "▰▰▰", style: "plain" },
-    { text: "▱", style: "good" },
+  assert.deepEqual(part?.runs.slice(1, 3), [
+    { text: "▰▰▰▱", style: "good" },
     { text: "▱▱▱▱", style: "dim" }
   ]);
 });
@@ -220,4 +219,52 @@ test("a limit that is reached has no end, also after a burst", () => {
 
 test("a reading with no part has no end", () => {
   assert.equal(limitEnd(fiveHour(41, -MINUTE), BURST, NOW), null);
+});
+
+test("a calm limit has a coloured label and a green bar", () => {
+  const seven = { kind: "seven_day", percentUsed: 12, resetsAt: at(5 * DAY) };
+
+  assert.deepEqual(limitPart(fiveHour(34, HALF), [], NOW)?.runs, [
+    { text: "5h ", style: "label" },
+    { text: "▰▰▰▱", style: "good" },
+    { text: "▱▱▱▱", style: "dim" },
+    { text: " 34%", style: "plain" },
+    { text: " 2h30m", style: "dim" }
+  ]);
+  assert.deepEqual(limitPart(seven, [], NOW)?.runs[0], { text: "7d ", style: "label" });
+});
+
+test("a calm limit ahead of the clock has no yellow cell", () => {
+  const part = limitPart(fiveHour(41, 4.75 * HOUR), [], NOW);
+
+  assert.equal(part?.tone, "calm");
+  assert.deepEqual(part?.runs.slice(1, 3), [
+    { text: "▰▰▰", style: "good" },
+    { text: "▱▱▱▱▱", style: "dim" }
+  ]);
+});
+
+test("a calm limit with no reset time has a green bar", () => {
+  assert.deepEqual(limitPart({ kind: "five_hour", percentUsed: 34 }, [], NOW)?.runs[1], { text: "▰▰▰", style: "good" });
+});
+
+test("a limit that warns or alerts colours only its label anew", () => {
+  assert.deepEqual(limitPart(fiveHour(60, 4 * HOUR), [], NOW)?.runs, [
+    { text: "5h ", style: "label" },
+    { text: "▰▰", style: "plain" },
+    { text: "▰▰▰", style: "warn" },
+    { text: "▱▱▱", style: "dim" },
+    { text: " 60%", style: "warn" },
+    { text: " 4h", style: "dim" },
+    { text: " ends in 40m", style: "warn" }
+  ]);
+  assert.deepEqual(limitPart(fiveHour(80, 4 * HOUR), [], NOW)?.runs, [
+    { text: "5h ", style: "label" },
+    { text: "▰▰", style: "plain" },
+    { text: "▰▰▰▰", style: "alert" },
+    { text: "▱▱", style: "dim" },
+    { text: " 80%", style: "alert" },
+    { text: " 4h", style: "dim" },
+    { text: " ends in 15m", style: "alert" }
+  ]);
 });

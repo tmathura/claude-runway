@@ -96,3 +96,26 @@ test("no reading draws no part", () => {
   assert.equal(cachePart(null, false, facts()), null);
   assert.equal(cachePart(read(0, { at: Number.NaN }), false, facts()), null);
 });
+
+test("the calm states have a coloured label", () => {
+  const label = { text: "cache ", style: "label" };
+  const partly = read(8 * MINUTE, { read: 700, written: 200, fresh: 100 });
+
+  assert.deepEqual(cachePart(partly, false, facts())?.runs, [
+    label,
+    { text: "52m", style: "plain" },
+    { text: " · 70% read", style: "dim" }
+  ]);
+  assert.deepEqual(cachePart(partly, false, facts({ isWorking: true }))?.runs, [label, { text: "warm", style: "plain" }]);
+  assert.deepEqual(cachePart(null, true, facts())?.runs, [label, { text: "compacted", style: "dim" }]);
+});
+
+test("the states that warn are one run in their colour", () => {
+  assert.deepEqual(cachePart(read(55 * MINUTE), false, facts())?.runs, [{ text: "cache 5m", style: "warn" }]);
+  assert.deepEqual(cachePart(read(8 * MINUTE), false, facts({ model: "model-b" }))?.runs, [
+    { text: "cache: model changed", style: "warn" }
+  ]);
+  assert.deepEqual(cachePart(read(61 * MINUTE), false, facts())?.runs, [
+    { text: "cache cold · 289k to rewrite", style: "alert" }
+  ]);
+});

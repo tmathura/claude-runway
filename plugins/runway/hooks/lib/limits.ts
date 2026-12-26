@@ -58,7 +58,8 @@ function recentEnd(limit: Limit, { used, left }: Usage, recent: ShareReading[], 
 function bar(used: number, elapsed: number | null, tone: Tone): Run[] {
   const usedCells = used <= 0 ? 0 : clamp(Math.round((used / 100) * CELLS), 1, CELLS);
   const timeCells = elapsed === null ? usedCells : Math.round(elapsed * CELLS);
-  const ahead: Style = tone === "alert" ? "alert" : "warn";
+  const ahead: Style = tone === "calm" ? "good" : tone;
+  const behind: Style = tone === "calm" ? "good" : "plain";
   const runs: Run[] = [];
 
   for (let cell = 0; cell < CELLS; cell += 1) {
@@ -66,7 +67,7 @@ function bar(used: number, elapsed: number | null, tone: Tone): Run[] {
     let style: Style = "dim";
     if (cell < usedCells) {
       text = "▰";
-      style = cell >= timeCells ? ahead : "plain";
+      style = cell >= timeCells ? ahead : behind;
     } else if (cell < timeCells) {
       style = "good";
     }
@@ -135,7 +136,7 @@ export function limitPart(limit: Limit, recent: ShareReading[], now: number): Pa
 
   const shown = used >= 100 ? 100 : Math.min(99, Math.round(used));
   const runs: Run[] = [
-    { text: `${window.label} `, style: "plain" },
+    { text: `${window.label} `, style: "label" },
     ...bar(used, elapsed, tone),
     { text: ` ${shown}%`, style: tone === "calm" ? "plain" : tone }
   ];

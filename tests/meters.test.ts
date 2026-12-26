@@ -42,3 +42,18 @@ test("no agent that runs draws no part", () => {
   assert.equal(agentsPart({ running: 0, total: 5 }), null);
   assert.equal(agentsPart({ running: Number.NaN, total: 5 }), null);
 });
+
+test("the cost has its own colour, and what the last prompt added is dim", () => {
+  assert.deepEqual(costPart(41.07, { usd: 0.58, fiveHourPoints: 1.5 }, true)?.runs, [
+    { text: "≈ $41.07", style: "quiet" },
+    { text: " (+$0.58 · +1.5% 5h)", style: "dim" }
+  ]);
+  assert.deepEqual(costPart(3.2, null, false)?.runs, [{ text: "$3.20", style: "quiet" }]);
+});
+
+test("the agents have no colour", () => {
+  assert.deepEqual(agentsPart({ running: 2, total: 7 })?.runs, [
+    { text: "2 agents running", style: "plain" },
+    { text: " · 7 total", style: "dim" }
+  ]);
+});
