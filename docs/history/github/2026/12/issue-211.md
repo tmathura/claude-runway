@@ -1,0 +1,53 @@
+---
+kind: "issue"
+number: 211
+title: "Take the life of the prompt cache from the figures that Claude Code reports"
+state: "open"
+state_reason: null
+labels: ["enhancement"]
+author: "tmathura"
+created_at: "2026-12-26T19:35:51Z"
+closed_at: null
+url: "https://github.com/tmathura/claude-runway/issues/211"
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+---
+
+# Issue #211: Take the life of the prompt cache from the figures that Claude Code reports
+
+Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this file.
+
+***
+
+**Body** by `tmathura`, 2026-12-26T19:35:51Z, https://github.com/tmathura/claude-runway/issues/211
+
+## Problem
+
+The `cache` part guesses how long the prompt cache lives. It takes 60 minutes when the account has a `five_hour` or `seven_day` limit, and 5 minutes on any other account (`LIFE_SUBSCRIPTION` and `LIFE_API_KEY`, `plugins/runway/hooks/lib/cache.ts`).
+
+- The guess can be wrong. [token-weather-usage](https://github.com/augiefra/claude-mods) says that a subscription that is over its limit and uses paid credits gets 5 minutes, and that environment settings can change the life. The band then shows up to 60 minutes for a cache that is cold after 5.
+- The guess is not needed for a turn that writes to the cache. In the type file of Claude Code 2.1.358, the token counts of a turn (`TurnUsage`) have `ephemeral_5m_input_tokens` and `ephemeral_1h_input_tokens`: the cache writes by lifetime. `docs/configuration.md` and the mod's README still say that the life is not reported.
+
+## Expected behaviour
+
+The countdown uses the life of the cache that the last turns really wrote. The guess of today stays only for a session that has no such figure yet.
+
+## Solution requirements
+
+- Read the two counts from the `usage` of `turn.complete`, which the mod reads already. Add no hook and do not read environment settings.
+- Both counts are absent when no write named its life. Then keep the last life that this session saw. With none seen, use the guess of today.
+- Decide in the plan which life counts when one turn has writes of both kinds, and say why.
+- Decide in the plan what happens to the life that was seen after `/clear`, a resume and a change of the model.
+- Check in the plan whether Claude Code 2.1.323, the oldest supported version, has the two counts. If not, the guess must still work there.
+- The yellow state stays at one sixth of the life.
+- If the fields of the view change, change its shape tag.
+- Correct the text about the life in `docs/configuration.md` and in the mod's README.
+
+## Acceptance criteria
+
+- [ ] An account with limits whose turn wrote only 5-minute cache shows a countdown from 5 minutes.
+- [ ] An account with no limits whose turn wrote only 1-hour cache shows a countdown from 60 minutes.
+- [ ] A turn that only read the cache keeps the life that was seen before.
+- [ ] With no reported life in the session, the band shows the same as today.
+- [ ] An absent, negative or wrong count breaks nothing.
+- [ ] `node --test` tests cover these cases, and a hooks test covers one case from an answer to the band.
+- [ ] The change is a release, with its `CHANGELOG.md` entry.

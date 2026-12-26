@@ -72,5 +72,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [PR #55 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](pr-055.md). Commit `eed58e7`, PR #55, merged, not a release.
 - 2026-12-26: [PR #133 build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](pr-133.md). Commit `8b89def`, PR #133, merged, not a release.
 - 2026-12-26: [#208 Keep the Node types at the minimum Node version](ticket-208.md). Commit `425af23`, PR #209, merged, not a release.
+- 2026-12-26: [#213 Wait longer before the 7-day forecast warns](ticket-213.md). Commit `f8da7d3`, PR #225, released as v0.8.0 (release, release run).
+- 2026-12-26: [Release run v0.8.0](release-run-v0.8.0.md), PR #225.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

@@ -57,6 +57,20 @@ Built by `npm run history`. Do not edit.
 - [Issue #141: Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](issue-141.md), closed
 - [Issue #207: Decide in April 2027 whether to raise the minimum Node version](issue-207.md), open
 - [Issue #208: Keep the Node types at the minimum Node version](issue-208.md), closed
+- [Issue #211: Take the life of the prompt cache from the figures that Claude Code reports](issue-211.md), open
+- [Issue #212: Show how much the next message writes again after a model change](issue-212.md), open
+- [Issue #213: Wait longer before the 7-day forecast warns](issue-213.md), closed
+- [Issue #214: Show where the 7-day limit ends at the present pace](issue-214.md), open
+- [Issue #215: Add an option to count only workdays in the 7-day pace](issue-215.md), open
+- [Issue #216: Show a short message when a limit is about to run out](issue-216.md), open
+- [Issue #217: Say what to do when the cache is cold and the context is large](issue-217.md), open
+- [Issue #218: Show the details of a part when the pointer is on it](issue-218.md), open
+- [Issue #219: Keep the band still for people who asked for less motion](issue-219.md), open
+- [Issue #220: Write the rules for a wisp in the band](issue-220.md), open
+- [Issue #221: Set the drawing standard and draw the wisp](issue-221.md), open
+- [Issue #222: Show the wisp at the right edge of the band](issue-222.md), open
+- [Issue #223: Let the wisp act out the state of the session](issue-223.md), open
+- [Issue #224: Add three more wisps and let the person pick one](issue-224.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -122,9 +136,11 @@ Built by `npm run history`. Do not edit.
 - [PR #203: [#19] Pulse the recent pace figure while the pace is high](pull-203.md), merged
 - [PR #205: [#20] Empty the bar in steps when a limit window resets](pull-205.md), merged
 - [PR #209: [#208] Keep the Node types at the minimum Node version](pull-209.md), merged
+- [PR #225: [#213] Wait longer before the 7-day forecast warns](pull-225.md), merged
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published
 - [Release v0.5.0](release-v0.5.0.md), published
 - [Release v0.6.0](release-v0.6.0.md), published
 - [Release v0.7.0](release-v0.7.0.md), published
+- [Release v0.8.0](release-v0.8.0.md), published
