@@ -372,7 +372,7 @@ report. Never push again and never bypass the block.
 `permissions` in `.claude/settings.json` guards against a slip in a long session. It is not a security wall. Claude
 Code refuses there, in the Bash and the PowerShell tool, also with `git -C <folder>` and after `&&`:
 
-- a force-push, and a push that names `main`;
+- a force-push, also as `--mirror`, and a push that names `main`;
 - `git reset --hard`, `rm` with `-r`, `-R` or `--recursive`, and `Remove-Item -Recurse`. To remove a folder, use
   `git worktree remove`, or `git rm -rf -- <folder>` and then `git clean -fdx -- <folder>`;
 - the Edit and Write tools on `.specify/templates/`, `.specify/scripts/`, `.specify/extensions/` and
@@ -380,7 +380,7 @@ Code refuses there, in the Bash and the PowerShell tool, also with `git -C <fold
 
 The list does not catch these:
 
-- a bare `git push` while `main` is checked out. The ruleset on GitHub refuses that push;
+- a bare `git push` while `main` is checked out, and `git push --all`. The ruleset on GitHub refuses a push to `main`;
 - `--force-with-lease=<ref>` with a value, which the first push of an export branch needs;
 - another path of the program (`/bin/rm`), `sh -c '...'`, a script file, joined flags that no rule names, such as
   `rm -rfv`, a short name of `Remove-Item`, and another option of git before `push`, such as `git -c`;

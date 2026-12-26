@@ -130,6 +130,7 @@ const refused = (command, tool = "Bash") =>
 test("the shared settings refuse a force-push, a push to main, a hard reset and a recursive delete", () => {
   for (const command of [
     "git push --force", "git push -f origin x", "git push origin x --force", "git push --force-with-lease origin x", "git push origin +x",
+    "git push --mirror", "git push --mirror origin", "git push origin --mirror", "git -C . push --mirror origin", "git -C . push origin --mirror",
     "git -C . push --force origin x", "git push origin main", "git push origin HEAD:main", "git push origin HEAD:refs/heads/main",
     "git -C . push origin main", "git push -u origin main --no-follow-tags", "echo x && git push origin main",
     "git reset --hard", "git reset --hard HEAD", "git reset -q --hard", "git -C . reset --hard", "git -C . reset --hard HEAD", "git -C . push --force",
