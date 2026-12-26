@@ -50,5 +50,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#86 Let workflow-auto take an issue number with instructions from the owner](ticket-086.md). Commit `4544e44`, PR #177, merged, not a release.
 - 2026-12-26: [#87 Let workflow-auto start from a new task text](ticket-087.md). Commit `7da6b56`, PR #179, merged, not a release.
 - 2026-12-26: [#88 Keep the owner's answer to a hold when a later run meets the same question](ticket-088.md). Commit `9e7968c`, PR #181, merged, not a release.
+- 2026-12-26: [#89 Deny force-pushes and edits of managed Spec Kit files in the shared settings](ticket-089.md). Commit `fff5bff`, PR #183, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

@@ -2,14 +2,14 @@
 kind: "issue"
 number: 89
 title: "Deny force-pushes and edits of managed Spec Kit files in the shared settings"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:58Z"
-closed_at: null
+closed_at: "2026-12-26T03:04:52Z"
 url: "https://github.com/tmathura/claude-runway/issues/89"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #89: Deny force-pushes and edits of managed Spec Kit files in the shared settings
@@ -50,3 +50,18 @@ Claude Code refuses these actions in every clone, and each step of the workflow 
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #64
+
+
+## Plan comparison
+
+Copilot CLI wrote a plan from the issue text alone. The plan of Codex is missing: its account hit the usage limit on 2026-12-25.
+
+- **Both agree:** narrow `deny` rules and no general rule for `git push` or `.specify/`; the exceptions of the workflow stay usable; a small `allow` list; one sentence in `workflow-auto`; the text in `docs/development.md`; the test; a trial in Claude Code with `git -C` and `&&`.
+- **Different:** Copilot CLI lists `Write` rules next to `Edit` rules. The plan uses only `Edit` rules, because Claude Code does not read the path of a `Write` rule and applies `Edit` rules to the Write tool. The trial shows it.
+- **Added by the plan:** `CLAUDE.md` names the list, because its "Shared settings" describes the file.
+
+Changed by the plan review:
+
+- The trial in Claude Code also tries the Edit and the Write tool in each managed folder and in the folders that stay editable, in a checkout and in a worktree below it (Copilot CLI).
+
+Plan review: 1 round, Codex not available (usage limit), Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
