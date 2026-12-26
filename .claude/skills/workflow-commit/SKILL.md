@@ -28,10 +28,10 @@ report it. Another changed or new file does not stop the commit: list it in the 
    "History export"). If the name does not match, stop and report.
 2. **Look at the changes** with `git status` and `git diff --staged`.
 3. **If nothing is staged:**
-   - When `workflow-manual` passed a file list, stage those files by name
-     (`git add -- <files>`). Leave any other changed or untracked files alone, and ask whether they
-     belong to this ticket. For the page commit (the list is only the generated `review.html` of the page
-     step), do not ask about untracked files: check 4 of `workflow-pr` looks at them before the push.
+   - When `workflow-manual` passed a file list, stage those files by name (`git add -- <files>`). Leave any other
+     changed or untracked files alone, and ask whether they belong to this ticket. For the page commit (the list is
+     only the generated `review.md` of the page step), do not ask about untracked files: check 4 of `workflow-pr`
+     looks at them before the push.
    - Otherwise ask: **Stage tracked changes with `git add -u` (Recommended)** / **Pick files** /
      **Stop**.
    - If there is nothing to commit at all, say so and stop.

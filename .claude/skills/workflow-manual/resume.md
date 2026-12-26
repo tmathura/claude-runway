@@ -26,19 +26,17 @@ planning folder.
    rev-parse -q --verify MERGE_HEAD` prints a commit that `git merge-base --is-ancestor MERGE_HEAD origin/main` finds
    on `main`, a merge of `origin/main` is not committed: go to row 1 of "Where the run goes on" now, because the next
    points need a clean tree.
-3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch
-   ("Find the PR" in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of
-   the worktree has no such section, or its `SENSITIVE-TEXT.md` has no "Each outgoing text", the worktree is
-   older than these rules. Then use every workflow file and script of `$MAIN`
-   (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each later step of the run, also where
-   a file names another one, and `node "$MAIN/scripts/history.mjs" scan` for each scan. Go on with an open PR.
-   With no open PR and a merged one, the PR merged after the check in "Input": do "The state of the ticket"
-   there again, which asks when the issue is open. A closed PR counts as no PR: name it in the report.
-   Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
-   change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When
-   `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec review page"
-   in REFERENCE.md), a page step was cut off. Put the page back first:
-   `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
+3. Find where the run stopped from `git status`, `git log origin/main..HEAD` and the PR of the branch ("Find the PR"
+   in `workflow-pr`, with `reviewDecision` added to the fields). When the `workflow-pr` of the worktree has no such
+   section, or its `SENSITIVE-TEXT.md` has no "Each outgoing text", the worktree is older than these rules. Then use
+   every workflow file and script of `$MAIN` (`$MAIN/.claude/skills/workflow-*`) in place of its own, here and at each
+   later step of the run, also where a file names another one, and `node "$MAIN/scripts/history.mjs" scan` for each
+   scan. Go on with an open PR. With no open PR and a merged one, the PR merged after the check in "Input": do "The
+   state of the ticket" there again, which asks when the issue is open. A closed PR counts as no PR: name it in the
+   report. Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
+   change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When `git status` lists
+   the planning folder's `review.md`, and it was not written by hand ("Spec review page" in REFERENCE.md), a page step
+   was cut off. Put the page back first: `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
    `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`.
 4. If the worktree has no `.claude/skills/workflow-common/REFERENCE.md` (its branch was made
    before the workflow skills were in the repo under these names), or has no `REVIEW-LOOP.md` next
@@ -73,7 +71,7 @@ commit, push or merge, whatever the row.
 | 9 | Changes of the ticket are not committed | When the loop of Step 7 has ended and the PR is open and no draft: "Resume" in `REVIEW-LOOP.md`, its part for the PR review loop. Otherwise Step 4: compare them with the plan, finish them, then Step 5 |
 | 10 | No commit has the work, or the loop of Step 7 has not ended and a part of the work is missing: an open task in `tasks.md`, no `fix.md`, no `test.md`, or another part of the plan | Step 4, or Step 5 when only `test.md` is missing |
 | 11 | The review loop of Step 7 has not ended ("Resume" in `REVIEW-LOOP.md`) | Step 7 |
-| 12 | There is no open PR, or it is a draft, or the newest `Address review round` commit is not on `origin`, or point 3 of "Resume" put a `review.html` back | Step 8, with its page step and its draft check. Commits that are not pushed get no new review |
+| 12 | There is no open PR, or it is a draft, or the newest `Address review round` commit is not on `origin`, or point 3 of "Resume" put a `review.md` back | Step 8, with its page step and its draft check. Commits that are not pushed get no new review |
 | 13 | An open PR | "Resume" in `REVIEW-LOOP.md`, its part for the PR review loop: it says whether to push first. When that loop has ended for the head of the branch: Step 9 |
 
 ## A merged ticket

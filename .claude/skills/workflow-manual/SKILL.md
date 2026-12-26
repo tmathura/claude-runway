@@ -226,7 +226,7 @@ Never hide a timing problem with a sleep or a retry in a test.
 The main session commits, never a subagent. Invoke `workflow-commit` with
 a one-line description of the diff and the list of files this ticket changed. With bug triage, the list
 includes the Markdown files of `.specify/bugs/NNN-<slug>/`. List a planning folder's files by name, not the
-folder, so a `review.html` or a leftover build file is not swept in; the page gets its own commit in Step 8.
+folder, so a `review.md` or a leftover build file is not swept in; the page gets its own commit in Step 8.
 
 ## Step 7. Review round
 

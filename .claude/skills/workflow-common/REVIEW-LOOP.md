@@ -56,8 +56,9 @@ with a reason.
 ### The text of a spec or assessment review
 
 Copy the text word for word, with the path of the planning folder for `<folder>`. Name each Markdown file that the
-folder and its subfolders have now. The spec text is the focus text of the working-tree call. The assessment text
-goes in the prompt file, above `assessment.md` and the issue text (the task description, when there is no issue yet).
+folder and its subfolders have now, but not the review page `<folder>/review.md`. The spec text is the focus text of
+the working-tree call. The assessment text goes in the prompt file, above `assessment.md` and the issue text (the task
+description, when there is no issue yet).
 
 **Spec text:**
 
@@ -82,7 +83,7 @@ Verdict: needs-attention.
 
 ### The spec review page is not reviewed
 
-`<page>` below is the path of `<folder>/review.html` from the repo root, where `<folder>` is the ticket's
+`<page>` below is the path of `<folder>/review.md` from the repo root, where `<folder>` is the ticket's
 planning folder. When the folder has or had a page on this branch, and `spec-review-page` built every
 version of it, these all get the text below: each focus text and each prompt file of a review,
 `code-review` and the docs check, in every round, also in the PR review loop.
