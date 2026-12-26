@@ -2,14 +2,14 @@
 kind: "issue"
 number: 19
 title: "Pulse the recent pace figure while the pace is high"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-14T23:36:23Z"
-closed_at: null
+closed_at: "2026-12-26T11:33:27Z"
 url: "https://github.com/tmathura/claude-runway/issues/19"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run","Plan comparison"]
 ---
 
 # Issue #19: Pulse the recent pace figure while the pace is high
@@ -63,3 +63,32 @@ While the recent pace of the 5-hour limit is high, the pace figure pulses slowly
 - Planning mode: Spec Kit spec flow. Release: minor.
 
 Depends on #18
+
+## Plan comparison
+
+Copilot CLI wrote a plan from this issue alone, before it saw Claude's plan. The plan of Codex is missing: it is at its usage limit until 2026-12-30.
+
+- **Agreed:** "high" is the test that the mod has already (`limitEnd`); only the style of the `ends in` text changes; `play` from #18 gets the time between two frames as an argument; one step every 1.5 seconds, 40 redraws a minute; an end after 2 minutes; a start only when the timer of 30 seconds runs; the end at `/clear`, a resume, a new start and the end of the session; the counter of #18 for an event that ends late; a reading that another session saved counts too; release 0.6.0.
+- **Different, a pace that gets normal as time passes:** Copilot CLI looks at the view and the clock again at each step. Claude's plan counts the steps at the start of the pulse. Between two readings only the time changes, so the count is exact, and no step waits for a read that can end after `/clear`.
+- **Different, the 2 minutes:** Copilot CLI always runs 80 steps. Claude's plan counts from the time of the newest reading, so a reading of another session that is one minute old gives 40.
+- **Different, the start:** Copilot CLI reads the view again after the write. Claude's plan starts the pulse in the change of the view, as the burn does.
+- **Different, a new reading:** Copilot CLI starts the 2 minutes again after each answer and each measure. Claude's plan does so only when the event brought a new reading for the recent pace, as the decision in this issue says.
+- **Taken from Copilot CLI:** a test with the burn and the pulse at the same time.
+
+Analyze: clean after 6 passes; left: none
+
+Plan review: 1 round, Copilot CLI needs-attention, Codex not available (usage limit); exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/019-pulse-recent-pace-figure/
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T11:12:57Z, https://github.com/tmathura/claude-runway/issues/19#issuecomment-8091574995
+
+Plan review round 1 (2026-12-26): Copilot CLI needs-attention. Codex: not available (usage limit).
+
+fixed: Copilot CLI: the plan can be read as if only the tick of 30 seconds starts the pulse: wording only: the plan now says that the change with the new reading starts it at once, and that the timer of 30 seconds only shows that a person is at the prompt
+
+fixed: Copilot CLI: FR-007 forbids to read a file, but the mod reads the saved limits already: wording only: it now says that the pulse adds no request and no read or write of a file
+
+loop ended: no finding changed a requirement or a contract
