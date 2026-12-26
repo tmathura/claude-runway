@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from "claude-code";
 import { burnOf } from "./lib/burn";
 import type { Burn } from "./lib/burn";
 import { SEPARATOR, arrange, describe } from "./lib/layout";
+import { PULSE_MS, pulseSteps } from "./lib/limits";
 import {
   EMPTY,
   savedAt,
@@ -40,6 +41,8 @@ const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean 
   bold: { bold: true }
 };
 
+type Pulse = { timer: { cancel: () => void } | null; isDim: boolean };
+
 export const register: Register = (on) => {
   let timer: { cancel: () => void } | null = null;
   let hasSavedSinceTick = false;
@@ -47,7 +50,8 @@ export const register: Register = (on) => {
   const lastOwn = { at: 0 };
   let burn: Burn | null = null;
   let burning: { cancel: () => void } | null = null;
-  // Counts the starts and the ends, so that an answer from before one leaves the burn alone.
+  const pulse: Pulse = { timer: null, isDim: false };
+  // Counts the starts and the ends, so that an event from before one leaves the animations alone.
   let era = 0;
 
   const endBurn = () => {
@@ -59,6 +63,7 @@ export const register: Register = (on) => {
   on("session.start", async ($, e, next) => {
     era += 1;
     endBurn();
+    endPulse(pulse);
     const usage = await $.session.usage();
     const saved = await $.store.get(SAVED_LIMITS);
     const now = await $.clock.now();
@@ -74,7 +79,15 @@ export const register: Register = (on) => {
         $.ui.invalidate("ui.render");
         void countAgents($).catch(() => {});
         if (!hasSavedSinceTick) {
-          void takeNewer($).catch(() => {});
+          const ownEra = era;
+          const change = (before: View, saved: unknown, now: number) => {
+            const after = withNewer(before, saved, now);
+            if (era === ownEra) {
+              setPulse($, pulse, before, after, now);
+            }
+            return after;
+          };
+          void takeNewer($, change).catch(() => {});
         }
         hasSavedSinceTick = false;
       });
@@ -93,6 +106,7 @@ export const register: Register = (on) => {
   on("session.end", async ($, e, next) => {
     era += 1;
     endBurn();
+    endPulse(pulse);
     // After /clear or a resume the process goes on with a new conversation, and no session.start
     // comes for it: the timer must go on, and the old conversation's figures must go.
     if (e.reason === "clear" || e.reason === "resume") {
@@ -106,8 +120,17 @@ export const register: Register = (on) => {
   });
 
   on("session.measure", async ($, e, next) => {
+    const ownEra = era;
     const now = await $.clock.now();
-    if (await follow($, lastOwn, now, (before) => withMeasure(before, e, now))) {
+    const change = (before: View) => {
+      const after = withMeasure(before, e, now);
+      // The slow timer runs only with a person at the prompt.
+      if (era === ownEra && timer) {
+        setPulse($, pulse, before, after, now);
+      }
+      return after;
+    };
+    if (await follow($, lastOwn, now, change)) {
       hasSavedSinceTick = true;
     }
 
@@ -132,15 +155,17 @@ export const register: Register = (on) => {
         // burn of its run before too.
         try {
           endBurn();
-          // The slow timer runs only with a person at the prompt.
           const first = timer ? burnOf(before, after) : null;
           if (first) {
-            burning = play($, first.frames, (frame) => {
+            burning = play($, FRAME_MS, first.frames, (frame) => {
               burn = frame < first.frames ? { ...first, frame } : null;
             });
           }
         } catch {
           burn = null;
+        }
+        if (timer) {
+          setPulse($, pulse, before, after, now);
         }
         return after;
       };
@@ -170,7 +195,7 @@ export const register: Register = (on) => {
 
     const now = await $.clock.now();
     const model = await $.session.model().catch(() => null);
-    const facts = { now, model, isWorking: e.props.isWorking, burn };
+    const facts = { now, model, isWorking: e.props.isWorking, burn, isDim: pulse.isDim };
     const parts = arrange(describe(await read($, view), facts), e.props.bodyColumns);
     if (parts.length === 0) {
       return next(e);
@@ -192,10 +217,10 @@ function isSpent(saved: unknown, now: number) {
 
 // Runs a short animation: show gets 0 at once, and then the next number at each redraw. At frames
 // the animation is over.
-function play($: EngineInterface, frames: number, show: (frame: number) => void) {
+function play($: EngineInterface, ms: number, frames: number, show: (frame: number) => void) {
   let frame = 0;
   show(frame);
-  const timer = $.clock.every(FRAME_MS, () => {
+  const timer = $.clock.every(ms, () => {
     frame += 1;
     if (frame >= frames) {
       timer.cancel();
@@ -204,6 +229,33 @@ function play($: EngineInterface, frames: number, show: (frame: number) => void)
     $.ui.invalidate("ui.render");
   });
   return timer;
+}
+
+function endPulse(pulse: Pulse) {
+  pulse.timer?.cancel();
+  pulse.timer = null;
+  pulse.isDim = false;
+}
+
+// A change of the view can run again, so each run leaves one timer at most. An error here must not
+// stop the change.
+function setPulse($: EngineInterface, pulse: Pulse, before: View, after: View, at: number) {
+  try {
+    const newest = after.recent.at(-1);
+    // An event can be older than the newest reading, and the pace has no end at that time.
+    const steps = pulseSteps(after.limits, after.recent, Math.max(at, newest?.at ?? at));
+    const isNew = newest !== undefined && !before.recent.includes(newest);
+    if (steps === 0 || isNew) {
+      endPulse(pulse);
+    }
+    if (steps > 0 && isNew) {
+      pulse.timer = play($, PULSE_MS, steps, (step) => {
+        pulse.isDim = step < steps && step % 2 === 1;
+      });
+    }
+  } catch {
+    // Without a timer the end stays red.
+  }
 }
 
 async function countAgents($: EngineInterface) {
@@ -215,12 +267,12 @@ async function countAgents($: EngineInterface) {
   }
 }
 
-async function takeNewer($: EngineInterface) {
+async function takeNewer($: EngineInterface, change: (before: View, saved: unknown, now: number) => View) {
   const saved = await $.store.get(SAVED_LIMITS);
   const now = await $.clock.now();
   const before = await read($, view);
   if (withNewer(before, saved, now) !== before) {
-    await update($, view, (current) => withNewer(current, saved, now));
+    await update($, view, (current) => change(current, saved, now));
     // The draw of the tick came before the read.
     $.ui.invalidate("ui.render");
   }

@@ -42,7 +42,18 @@ const band = (bodyColumns: number, isWorking = false) => ({
 // Each hook here stands for Claude Code: it answers what the mod asks and ends each event.
 // The store is a Map of the test's own, so that a test can read what the mod left in it.
 function world(on: On, readings: unknown[], saved: Record<string, unknown> = {}) {
-  const clock = mock.clock(on, { now: NOW });
+  // An event can have one hook only in a test, so the hold goes around the hook of the clock.
+  const held = (name: string, ...rest: unknown[]) => {
+    const answer = rest.pop() as (...args: unknown[]) => unknown;
+    const hook = async (...args: unknown[]) => {
+      const first = it.beforeNow;
+      it.beforeNow = null;
+      await first?.();
+      return answer(...args);
+    };
+    return (on as unknown as (...args: unknown[]) => void)(name, ...rest, name === "clock.now" ? hook : answer);
+  };
+  const clock = mock.clock(held as unknown as On, { now: NOW });
   const store = new Map(Object.entries(saved));
   // beforeRead gets the number of the read, so a test can change the store between two reads.
   const it = {
@@ -55,6 +66,8 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     sets: 0,
     beforeRead: (_read: number): void | Promise<void> => {},
     beforeUsage: (): void | Promise<void> => {},
+    // Runs once, before the next look at the clock.
+    beforeNow: null as (() => Promise<void>) | null,
     // Runs once, just before the next write of the view: another write in it comes first.
     beforeWrite: null as (() => Promise<void>) | null,
     // Runs once, between the next write of the view and what its writer does after it.
@@ -1285,3 +1298,348 @@ test("an answer from before a clear does not end the burn of a later answer", as
   expect(it.draws).toBe(6);
   await expectQuiet(it);
 });
+
+const STEP = 1500;
+
+// The look of the text that says when the limit ends.
+async function endLook($: Engine, surface: (typeof SURFACES)[number] = "terminal") {
+  const ui = await $.ui.mount({ ...band(120), surface } as never);
+  const end = await ui.find({ type: "Text", text: /ends in/ });
+  await ui.unmount();
+  return end && (end.props.color ?? (end.props.dimColor ? "dim" : "none"));
+}
+
+// A session with one reading from some minutes ago. Its next answer brings the second share.
+async function paceWorld($: Engine, on: On, from = 70, to = 85, ago = 10 * MINUTE, start = START) {
+  const it = burnWorld(on, from, to);
+  await $.session.start(start);
+  await $.session.measure(measured(from, ["rateLimits"]));
+  // Some seconds more, so that no time in the band changes its text at the first steps.
+  await it.clock.advance(ago + 5000);
+  it.draws = 0;
+  return it;
+}
+
+async function pulseWorld($: Engine, on: On, ago?: number) {
+  const it = await paceWorld($, on, 70, 85, ago);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  return it;
+}
+
+test("a high recent pace pulses its end between red and dim, on every surface", async ($, on) => {
+  const it = await pulseWorld($, on);
+  const texts = await shown($, "terminal");
+  expect(texts).toContain("85% 2h19m ends in 10m");
+
+  for (const look of ["error", "dim", "error", "dim"]) {
+    for (const surface of SURFACES) {
+      expect(await endLook($, surface)).toBe(look);
+      expect(await shown($, surface)).toBe(texts);
+    }
+    await it.clock.advance(STEP);
+  }
+  expect(it.draws).toBe(4);
+});
+
+test("a pulse stops 2 minutes after the reading, and a new reading starts it again", async ($, on) => {
+  const it = await pulseWorld($, on);
+  await it.clock.advance(79 * STEP);
+  expect(await endLook($)).toBe("dim");
+  await it.clock.advance(STEP);
+  expect(await endLook($)).toBe("error");
+  // 80 steps, and 4 draws of the slow timer.
+  expect(it.draws).toBe(84);
+  await expectQuiet(it);
+
+  await $.session.measure(measured(88, ["rateLimits"]));
+  expect(await endLook($)).toBe("error");
+  await it.clock.advance(STEP);
+  expect(await endLook($)).toBe("dim");
+});
+
+test("a new reading during a pulse starts it again with red, and leaves one timer", async ($, on) => {
+  const it = await pulseWorld($, on);
+  await it.clock.advance(STEP);
+  expect(await endLook($)).toBe("dim");
+
+  await $.session.measure(measured(86, ["rateLimits"]));
+  expect(await endLook($)).toBe("error");
+  it.draws = 0;
+  await it.clock.advance(80 * STEP);
+  expect(it.draws).toBe(84);
+  await expectQuiet(it);
+});
+
+test("an event with no new reading leaves the pulse as it is", async ($, on) => {
+  const it = await pulseWorld($, on);
+  await it.clock.advance(STEP);
+  await $.session.measure(measured(85, ["cost"]));
+
+  expect(await endLook($)).toBe("dim");
+  await it.clock.advance(79 * STEP);
+  expect(it.draws).toBe(84);
+  await expectQuiet(it);
+});
+
+test("an event from before the newest reading leaves the pulse as it is", async ($, on) => {
+  const it = await paceWorld($, on);
+  const pause = hold();
+  it.beforeUsage = pause.wait;
+  const turn = $.turn.complete(IDLE_TURN as never);
+  await pause.reached;
+  await it.clock.advance(1000);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  pause.release();
+  await turn;
+
+  await it.clock.advance(STEP);
+  expect(await endLook($)).toBe("dim");
+});
+
+test("a pulse ends when the pace gets normal as time passes", async ($, on) => {
+  const it = burnWorld(on, 54);
+  await $.session.start(START);
+  await $.session.measure(measured(54, ["rateLimits"]));
+  await it.clock.advance(15 * MINUTE);
+  await $.session.measure(measured(70, ["rateLimits"]));
+  it.draws = 0;
+  await it.clock.advance(39 * STEP);
+  expect(await endLook($)).toBe("dim");
+
+  await it.clock.advance(2 * STEP);
+  expect(await endLook($)).toBe("warning");
+  // 41 steps, and 2 draws of the slow timer.
+  expect(it.draws).toBe(43);
+  await expectQuiet(it);
+});
+
+test("a pulse ends with a new reading that leaves no recent pace", async ($, on) => {
+  const it = await pulseWorld($, on, 14 * MINUTE);
+  await it.clock.advance(41 * STEP);
+  expect(await endLook($)).toBe("dim");
+
+  // The first reading is now too old, so the end comes from the average pace.
+  await $.session.measure(measured(85, ["rateLimits"]));
+  expect(await endLook($)).toBe("error");
+  await expectQuiet(it);
+});
+
+test("a pulse ends when the limit is reached, and with an older share", async ($, on) => {
+  const it = await pulseWorld($, on);
+  await it.clock.advance(STEP);
+  await $.session.measure(measured(40, ["cost"]));
+  expect(await endLook($)).toBeFalsy();
+  await expectQuiet(it);
+
+  await $.session.measure(measured(90, ["rateLimits"]));
+  await it.clock.advance(STEP);
+  expect(await endLook($)).toBe("dim");
+  await $.session.measure(measured(100, ["rateLimits"]));
+  expect(await shown($, "terminal")).toContain("100% reached");
+  await expectQuiet(it);
+});
+
+for (const [name, leave] of Object.entries(LEAVE)) {
+  test(`${name} ends the pulse at once, and the next reading starts it again`, async ($, on) => {
+    const it = await pulseWorld($, on);
+    await it.clock.advance(STEP);
+    expect(await endLook($)).toBe("dim");
+    await leave($);
+
+    expect(await endLook($)).toBe("error");
+    await expectQuiet(it);
+    await $.session.measure(measured(86, ["rateLimits"]));
+    await it.clock.advance(STEP);
+    expect(await endLook($)).toBe("dim");
+  });
+}
+
+test("the end of the session ends the pulse, and no timer is left", async ($, on) => {
+  const it = await pulseWorld($, on);
+  await it.clock.advance(STEP);
+  await $.session.end({ ...END, reason: "other" } as never);
+
+  expect(await endLook($)).toBe("error");
+  it.draws = 0;
+  await it.clock.advance(MINUTE);
+  expect(it.draws).toBe(0);
+});
+
+type World = ReturnType<typeof burnWorld>;
+
+// The three events that bring limits, each with the place of its first wait.
+const BRING = {
+  "a measure": {
+    run: ($: Engine, _: World) => $.session.measure(measured(85, ["rateLimits"])),
+    holdFirst: (it: World, wait: () => Promise<void>) => void (it.beforeNow = wait)
+  },
+  "an answer": {
+    run: ($: Engine, _: World) => $.turn.complete(TURN as never),
+    holdFirst: (it: World, wait: () => Promise<void>) => void (it.beforeNow = wait)
+  },
+  "a look for a saved reading": {
+    run: (_: Engine, it: World) => {
+      it.store.set("limits", record(85, NOW + 10 * MINUTE));
+      // The clock is 5 seconds after a tick: this stops it at the next one.
+      return it.clock.advance(TICK - 5000);
+    },
+    holdFirst: (it: World, wait: () => Promise<void>) => {
+      it.beforeRead = () => {
+        it.beforeRead = () => {};
+        return wait();
+      };
+    }
+  }
+};
+
+for (const [event, { run, holdFirst }] of Object.entries(BRING)) {
+  test(`${event} that brings a high pace starts the pulse at once`, async ($, on) => {
+    const it = await paceWorld($, on);
+    await run($, it);
+
+    expect(await endLook($)).toBe("error");
+    await it.clock.advance(STEP);
+    expect(await endLook($)).toBe("dim");
+  });
+
+  for (const [name, leave] of Object.entries(LEAVE)) {
+    test(`${event} that still waits at ${name} starts no pulse`, async ($, on) => {
+      const it = await paceWorld($, on);
+      const pause = hold();
+      holdFirst(it, pause.wait);
+      const running = run($, it);
+      await pause.reached;
+      await leave($);
+      pause.release();
+      await running;
+
+      expect(await endLook($)).toBe("error");
+      await expectQuiet(it);
+    });
+
+    test(`${event} whose write runs again after ${name} starts no pulse`, async ($, on) => {
+      const it = await paceWorld($, on);
+      const pause = hold();
+      it.beforeWrite = pause.wait;
+      const running = run($, it);
+      await pause.reached;
+      await leave($);
+      pause.release();
+      await running;
+
+      expect(await endLook($)).toBe("error");
+      await expectQuiet(it);
+    });
+  }
+}
+
+test("an event from before a clear does not end the pulse of a later reading", async ($, on) => {
+  const it = await paceWorld($, on);
+  const pause = hold();
+  it.beforeNow = pause.wait;
+  const old = $.session.measure(measured(40, ["cost"]));
+  await pause.reached;
+  await $.session.end({ ...END, reason: "clear" } as never);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  await it.clock.advance(STEP);
+  pause.release();
+  await old;
+
+  // The old share hides the end, and the pulse goes on until the next event looks at it.
+  it.draws = 0;
+  await it.clock.advance(STEP);
+  expect(it.draws).toBe(1);
+});
+
+test("a change of the view that runs again leaves one timer of the pulse", async ($, on) => {
+  const it = await paceWorld($, on);
+  it.sets = 0;
+  it.beforeWrite = async () => void (await $.session.measure(measured(70, ["cost"])));
+  await $.session.measure(measured(85, ["rateLimits"]));
+  expect(it.sets).toBe(3);
+
+  await it.clock.advance(80 * STEP);
+  expect(it.draws).toBe(84);
+  await expectQuiet(it);
+});
+
+test("a pace that is not high has no pulse", async ($, on) => {
+  const it = await paceWorld($, on, 40, 41);
+  await $.session.measure(measured(41, ["rateLimits"]));
+  expect(await endLook($)).toBeFalsy();
+  await expectQuiet(it);
+});
+
+test("a recent pace in the warning range has no pulse", async ($, on) => {
+  const it = await paceWorld($, on, 35, 47);
+  await $.session.measure(measured(47, ["rateLimits"]));
+  expect(await endLook($)).toBe("warning");
+  await expectQuiet(it);
+});
+
+test("an alert from the average pace has no pulse", async ($, on) => {
+  const it = await paceWorld($, on, 84, 85);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  expect(await endLook($)).toBe("error");
+  await expectQuiet(it);
+});
+
+test("a run with no person at the prompt has no pulse", async ($, on) => {
+  const start = { cwd: "/", surface: null, isInteractive: false } as never;
+  const it = await paceWorld($, on, 70, 85, 10 * MINUTE, start);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(STEP);
+
+  expect(await endLook($)).toBe("error");
+  await it.clock.advance(MINUTE);
+  expect(it.draws).toBe(0);
+});
+
+test("a reading of another session pulses for what is left of its 2 minutes", async ($, on) => {
+  const it = await paceWorld($, on);
+  await it.clock.advance(5000);
+  it.store.set("limits", record(85, NOW + 10 * MINUTE + 10_000));
+  await it.clock.advance(20_000);
+  expect(await endLook($)).toBe("error");
+
+  it.draws = 0;
+  await it.clock.advance(65 * STEP);
+  expect(await endLook($)).toBe("dim");
+  await it.clock.advance(2 * STEP);
+  expect(await endLook($)).toBe("error");
+  // The reading was 20 seconds old: 67 steps, and 3 draws of the slow timer.
+  expect(it.draws).toBe(70);
+  it.draws = 0;
+  await it.clock.advance(15_000);
+  expect(it.draws).toBe(0);
+});
+
+test("the burn and the pulse run at the same time, each with its own timer", async ($, on) => {
+  const it = await paceWorld($, on);
+  await $.turn.complete(TURN as never);
+  expect(await shareRuns($)).toEqual([[" 70%", "error"]]);
+  expect(await endLook($)).toBe("error");
+
+  await it.clock.advance(6 * FRAME);
+  expect(await shareRuns($)).toEqual([[" 85%", "error"]]);
+  expect(it.draws).toBe(6);
+  await it.clock.advance(STEP - 6 * FRAME);
+  expect(await endLook($)).toBe("dim");
+  expect(it.draws).toBe(7);
+});
+
+for (const [event, { run }] of Object.entries(BRING)) {
+  test(`${event} whose pulse gets no timer still shows its limits, and the saved ones stay`, async ($, on) => {
+    on("clock.every", { ms: STEP }, () => {
+      throw new Error("no timer");
+    });
+    const it = await paceWorld($, on);
+    await run($, it);
+
+    expect(await endLook($)).toBe("error");
+    expect(it.store.get("limits")).toMatchObject({ limits: record(85).limits });
+    await it.clock.advance(1000);
+    expect(await shareRuns($)).toEqual([[" 85%", "error"]]);
+  });
+}

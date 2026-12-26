@@ -25,6 +25,9 @@ const MIN_USED = 5;
 export const RECENT_SPAN = 15 * MINUTE;
 const MIN_GAP = 2 * MINUTE;
 
+export const PULSE_MS = 1500;
+const PULSE_SPAN = 2 * MINUTE;
+
 function averageEnd({ window, used, left, elapsed }: Usage): number | null {
   if (elapsed === null || left === null || elapsed < MIN_ELAPSED || used < MIN_USED || used >= 100) {
     return null;
@@ -121,7 +124,32 @@ export function limitEnd(limit: Limit, recent: ShareReading[], now: number): Lim
     : { endsIn, isRecent: latest < average, isAlert: endsIn <= usage.window.alertWithin };
 }
 
-export function limitPart(limit: Limit, recent: ShareReading[], now: number, burn: Burn | null = null): Part | null {
+// Between two readings only the time changes, so the end of the pulse is known when it starts.
+export function pulseSteps(limits: Limit[], recent: ShareReading[], now: number): number {
+  const limit = limits.find((entry) => entry.kind === "five_hour");
+  const newest = recent.at(-1);
+  if (!limit || !newest) {
+    return 0;
+  }
+
+  const isHigh = (at: number) => {
+    const end = limitEnd(limit, recent, at);
+    return at - newest.at < PULSE_SPAN && end !== null && end.isRecent && end.isAlert;
+  };
+  let steps = 0;
+  while (isHigh(now + steps * PULSE_MS)) {
+    steps += 1;
+  }
+  return steps;
+}
+
+export function limitPart(
+  limit: Limit,
+  recent: ShareReading[],
+  now: number,
+  burn: Burn | null = null,
+  isDim = false
+): Part | null {
   const usage = usageOf(limit, now);
   if (!usage) {
     return null;
@@ -150,7 +178,10 @@ export function limitPart(limit: Limit, recent: ShareReading[], now: number, bur
       runs.push({ text: ` ${span(left)}`, style: "dim" });
     }
     if (end) {
-      runs.push({ text: ` ends in ${span(end.endsIn)}`, style: tone === "alert" ? "alert" : "warn" });
+      const still: Style = tone === "alert" ? "alert" : "warn";
+      // The pace can get normal between two steps.
+      const style = isDim && end.isRecent && end.isAlert ? "dim" : still;
+      runs.push({ text: ` ends in ${span(end.endsIn)}`, style });
     }
   }
 

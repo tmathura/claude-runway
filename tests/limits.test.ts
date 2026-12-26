@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { limitEnd, limitPart } from "../plugins/runway/hooks/lib/limits";
+import { limitEnd, limitPart, pulseSteps } from "../plugins/runway/hooks/lib/limits";
 import type { Limit, Part, ShareReading } from "../plugins/runway/hooks/lib/view";
 
 const MINUTE = 60_000;
@@ -294,5 +294,67 @@ test("a burn does not show for another share or for the 7-day limit", () => {
 
   for (const limit of [fiveHour(42, HALF), fiveHour(41.2, HALF), week]) {
     assert.deepEqual(limitPart(limit, [], NOW, burning(38, 41)), limitPart(limit, [], NOW));
+  }
+});
+
+const HIGH = [reading(15 * MINUTE, 70, at(HALF)), reading(0, 85, at(HALF))];
+
+test("a high recent pace pulses until its newest reading is 2 minutes old", () => {
+  const limits = [fiveHour(85, HALF)];
+
+  assert.equal(pulseSteps(limits, HIGH, NOW), 80);
+  assert.equal(pulseSteps(limits, HIGH, NOW + MINUTE), 40);
+  assert.equal(pulseSteps(limits, HIGH, NOW + 2 * MINUTE - 1), 1);
+  assert.equal(pulseSteps(limits, HIGH, NOW + 2 * MINUTE), 0);
+});
+
+test("a pace that gets normal as time passes has fewer steps", () => {
+  // The end is 30 minutes away one minute from now, and further away after that.
+  const recent = [reading(15 * MINUTE, 54, at(HALF)), reading(0, 70, at(HALF))];
+
+  assert.equal(pulseSteps([fiveHour(70, HALF)], recent, NOW), 41);
+});
+
+test("a pace that is not high has no steps", async (t) => {
+  const pair = (from: number, to: number, left: number) => [reading(15 * MINUTE, from, at(left)), reading(0, to, at(left))];
+  const cases: [string, Limit[], ShareReading[]][] = [
+    ["an end from the average pace", [fiveHour(80, 4 * HOUR)], pair(75, 80, 4 * HOUR)],
+    ["an end in the warning range", [fiveHour(47, HALF)], pair(35, 47, HALF)],
+    ["no end", [fiveHour(41, HALF)], pair(40, 41, HALF)],
+    ["a limit that is reached", [fiveHour(100, HALF)], pair(80, 100, HALF)],
+    ["an older, lower share", [fiveHour(84, HALF)], HIGH],
+    ["no readings", [fiveHour(85, HALF)], []],
+    ["no 5-hour limit", [{ kind: "seven_day", percentUsed: 85, resetsAt: at(HALF) }], HIGH],
+    ["no limits", [], HIGH]
+  ];
+
+  for (const [name, limits, recent] of cases) {
+    await t.test(name, () => assert.equal(pulseSteps(limits, recent, NOW), 0));
+  }
+});
+
+test("a dim step changes only the style of the end", () => {
+  const still = limitPart(fiveHour(85, HALF), HIGH, NOW);
+  const part = limitPart(fiveHour(85, HALF), HIGH, NOW, null, true);
+
+  assert.deepEqual(still?.runs.at(-1), { text: " ends in 15m", style: "alert" });
+  assert.deepEqual(part?.runs.at(-1), { text: " ends in 15m", style: "dim" });
+  assert.deepEqual(part?.runs.slice(0, -1), still?.runs.slice(0, -1));
+  assert.equal(part?.tone, "alert");
+});
+
+test("an end that is not from a high recent pace has no dim step", () => {
+  // The last one was high at its reading, and got normal before the next step.
+  const faded = [reading(17 * MINUTE, 54, at(HALF)), reading(2 * MINUTE, 70, at(HALF))];
+  const cases: [Limit, ShareReading[]][] = [
+    [fiveHour(80, 4 * HOUR), []],
+    [fiveHour(41, EARLY), BURST],
+    [fiveHour(70, HALF), faded]
+  ];
+
+  for (const [limit, recent] of cases) {
+    const still = limitPart(limit, recent, NOW);
+    assert.match(text(still) ?? "", / ends in /);
+    assert.deepEqual(limitPart(limit, recent, NOW, null, true), still);
   }
 });

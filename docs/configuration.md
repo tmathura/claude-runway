@@ -55,6 +55,7 @@ no network request.
 | Start of the forecast from the average pace | One tenth of the window has passed and 5% is used |
 | Start of the forecast from the recent pace, for the 5-hour limit | The share rose between two readings that are at least 2 minutes and at most 15 minutes apart, and the newest one is not older than 15 minutes |
 | Burn of the 5-hour share after a prompt | From a rise of 1 point: 2 frames. From 3 points: 6 frames. The frames are 150 milliseconds apart |
+| Pulse of `ends in` while the recent pace is high | One change every 1.5 seconds, until 2 minutes after the newest reading at most |
 
 ## Colours
 
@@ -71,6 +72,7 @@ The mod uses the colour names of the Claude Code theme, so the band follows your
 | Yellow (`warning`), red (`error`) | A part, or a piece of it, that warns | The states in the mod's README |
 | Yellow (`warning`), red (`error`) | A bar of the context chart | 75% of the window or more, and 90% or more |
 | Dim | The separators and the secondary figures | Less important |
+| Red (`error`) and dim in turn | `ends in` of the `5h` part | The recent pace ends the limit within 30 minutes |
 | The colour of normal text | The other figures | Nothing |
 | Red `#e5341d`, orange `#d75f00`, yellow `#a87b00` | The 5-hour share, only while it burns | The last prompt took 1 point of the limit or more |
 

@@ -12,7 +12,7 @@ const NOW = Date.parse("2026-11-13T10:00:00Z");
 
 const at = (ms: number) => new Date(NOW + ms).toISOString();
 const ids = (parts: Part[]) => parts.map((part) => part.id);
-const facts = { now: NOW, model: "model-a", isWorking: false, burn: null };
+const facts = { now: NOW, model: "model-a", isWorking: false, burn: null, isDim: false };
 
 const FULL: View = {
   limits: [
@@ -155,4 +155,28 @@ test("a burn shows in the 5-hour part only, and the band stays as wide", () => {
   assert.notDeepEqual(burnt[0], parts[0]);
   assert.deepEqual(burnt.slice(1), parts.slice(1));
   assert.equal(width(burnt), width(parts));
+});
+
+test("a dim step shows in the 5-hour part only, and the band keeps its order and its width", () => {
+  const resetsAt = at(2.5 * HOUR);
+  const view: View = {
+    ...FULL,
+    limits: [
+      { kind: "seven_day", percentUsed: 90, resetsAt: at(5 * DAY) },
+      { kind: "five_hour", percentUsed: 85, resetsAt }
+    ],
+    recent: [
+      { at: NOW - 15 * MINUTE, percentUsed: 70, resetsAt },
+      { at: NOW, percentUsed: 85, resetsAt }
+    ]
+  };
+  const still = arrange(describe(view, facts));
+  const dim = arrange(describe(view, { ...facts, isDim: true }));
+
+  assert.deepEqual(still.slice(0, 2).map((part) => [part.id, part.tone]), [["5h", "alert"], ["7d", "alert"]]);
+  assert.match(still[1]?.runs.at(-1)?.text ?? "", /ends in/);
+  assert.equal(dim[0]?.runs.at(-1)?.style, "dim");
+  assert.deepEqual(dim.slice(1), still.slice(1));
+  assert.deepEqual(ids(dim), ids(still));
+  assert.equal(width(dim), width(still));
 });
