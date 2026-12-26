@@ -11,7 +11,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#88 Keep the owner's answer to a hold when a later run meets the same question](github/2026/12/issue-088.md) (`enhancement`)
 - [#89 Deny force-pushes and edits of managed Spec Kit files in the shared settings](github/2026/12/issue-089.md) (`enhancement`)
 - [#90 Build the spec review page as Markdown that GitHub shows](github/2026/12/issue-090.md) (`enhancement`)
 - [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-091.md) (`enhancement`)

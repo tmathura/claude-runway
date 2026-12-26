@@ -49,5 +49,6 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#85 Allow a refactor that a change needs, and reuse code first](ticket-085.md). Commit `93b2ab5`, PR #175, merged, not a release.
 - 2026-12-26: [#86 Let workflow-auto take an issue number with instructions from the owner](ticket-086.md). Commit `4544e44`, PR #177, merged, not a release.
 - 2026-12-26: [#87 Let workflow-auto start from a new task text](ticket-087.md). Commit `7da6b56`, PR #179, merged, not a release.
+- 2026-12-26: [#88 Keep the owner's answer to a hold when a later run meets the same question](ticket-088.md). Commit `9e7968c`, PR #181, merged, not a release.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

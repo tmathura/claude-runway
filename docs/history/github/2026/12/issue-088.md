@@ -2,14 +2,14 @@
 kind: "issue"
 number: 88
 title: "Keep the owner's answer to a hold when a later run meets the same question"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:18:54Z"
-closed_at: null
+closed_at: "2026-12-26T02:29:01Z"
 url: "https://github.com/tmathura/claude-runway/issues/88"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #88: Keep the owner's answer to a hold when a later run meets the same question
@@ -48,3 +48,20 @@ A question that the owner answered on this ticket is not asked again.
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Run after #86, which edits the same section.
+
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the issue text alone.
+
+- **All agree:** each hold comment names its question; an answer stays valid for the same question after a hold for another one; the newest answer wins; the holds with new facts (a merge conflict, a changed test, a moved head, a reviewer that is not ready) are asked again; an answer to stop keeps the ticket held until a newer answer; a reused answer is listed under "To verify"; only the skill and its text test change.
+- **Different:** both give each question a fixed ID. The plan compares the text and the facts of the question, because the owner would have to copy an ID into each answer, and old comments have none.
+- **Added by the plan:** a CI wait, a release with its band reading, and a secret are asked again too, because their facts are new each time.
+
+Changed by the plan review:
+
+- Only a decision to stop keeps the ticket held. A decision to wait longer lets the run go on with the wait (Copilot CLI).
+- Decisions in review threads count too, as today (Copilot CLI).
+- With more than one question in a hold, each has a number. A decision that fits no single question is not used again (Copilot CLI).
+
+Plan review: 1 round, Codex not available (usage limit), Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
