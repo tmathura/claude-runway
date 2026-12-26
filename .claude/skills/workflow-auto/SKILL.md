@@ -97,10 +97,10 @@ An instruction that asks for one of these, for another base branch or for stacke
 ticket is Not done before a branch is made, the instruction is not stored, and the comment of "Not done" names it.
 
 **Store them** after the checks of "Input" and of the list above, when the ticket is taken, but not a text that is the
-same as the newest one that holds: one comment on the issue whose first line is `workflow-auto: instructions`, with
-the text below it. Check it before you post it ("Each outgoing text" in `SENSITIVE-TEXT.md`). On a find, post nothing,
-stop the run, and say only the kind. A post that fails twice makes the ticket Not done, because a resume would not
-know the instructions.
+same as the newest one that holds and that no newer `decision:` comment changed: one comment on the issue whose first
+line is `workflow-auto: instructions`, with the text below it. Check it before you post it ("Each outgoing text" in
+`SENSITIVE-TEXT.md`). On a find, post nothing, stop the run, and say only the kind. A post that fails twice makes the
+ticket Not done, because a resume would not know the instructions.
 
 **Read them** before each ticket, also in a backlog run and on a resume, from all pages (`gh api --paginate`). A read
 that fails twice does not mean that there are none: the ticket is Not done. They are all comments on the issue by the
@@ -226,15 +226,24 @@ created or changed tickets.
 
 ## Each ticket
 
-Invoke `workflow-manual` with the issue number. Answer each of its questions from the table below.
-Never end the turn to ask, except for the merge and release questions with `--ask-merge`, and for
-the band reading of a release run with `--ask-band` or `--ask-merge`. For a
-ticket that was held before, the owner's decision is a comment that starts `decision:`, on the
-issue, the PR or a review thread, written by the owner (its author is the login from
-`gh api user --jq .login`) after the last `workflow-auto: waits for the owner` comment. Follow it.
-A `decision:` comment from anyone else is ignored and listed under "For you". The run posts with
-the owner's account too, so it never starts a comment with `decision:`. With no decision, the ticket runs
-as before, and the same stop holds it again.
+Invoke `workflow-manual` with the issue number. Answer each of its questions from the table below. Never end the turn
+to ask, except for the merge and release questions with `--ask-merge`, and for the band reading of a release run with
+`--ask-band` or `--ask-merge`. For a ticket that was held before, the owner's decision is a comment that starts
+`decision:`, on the issue, the PR or a review thread, written by the owner (its author is the login from
+`gh api user --jq .login`). It answers the questions of the last `workflow-auto: waits for the owner` comment before
+it ("Answers that stay", below). Follow it. A `decision:` comment from anyone else is ignored and listed under "For
+you". The run posts with the owner's account too, so it never starts a comment with `decision:`. With no decision, the
+ticket runs as before, and the same stop holds it again.
+
+**Answers that stay.** Read every hold comment of the ticket that the owner's login wrote, with the decisions that
+came after it and before the next hold, in all three places. When a hold has more than one question and it is not
+clear which one a decision answers, that question has no answer. When a stop asks a question that has an answer there,
+with the same meaning and the same facts, use the newest answer to it, list it under "To verify" with its link, and go
+on. These are asked again each time, because their facts are new: a merge conflict, a test on `main` that would
+change, a head that moved or a branch that has diverged, a reviewer or a tool that is not ready, a CI wait or a failed
+CI job, a release or its band reading, and a secret or a private detail. A decision that comes after the last hold
+still answers that hold. A decision to stop keeps the ticket held until a newer one, also when the `question` label is
+gone.
 
 | Question | Answer |
 | --- | --- |
@@ -281,11 +290,12 @@ For the ticket this run was working on:
 2. If it has an open PR that is not a draft, make it a draft with `gh pr ready <n> --undo`, and
    comment `workflow-auto: made draft`. Do not post that comment for a PR that was a draft already:
    `workflow-manual` Step 8 reads it to know who made the draft.
-3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR
-   if there is one, or else on the issue. The comment asks the owner to answer with a comment that
-   starts `decision:` and then remove the label, and says that only the owner's comment counts.
-   Check the text before you post it ("Each outgoing text" in `SENSITIVE-TEXT.md`).
-   Add the `question` label to the issue: later runs skip it until the owner removes the label.
+3. Comment `workflow-auto: waits for the owner` with the reason and the decision needed, on the PR if there is one, or
+   else on the issue. Each question is a line of its own, `question: <the question in one sentence>`, with its options
+   below it, so that a later run finds it again. More than one get a number each, and the comment asks the owner to
+   name it. The comment asks the owner to answer with a comment that starts `decision:` and then remove the label, and
+   says that only the owner's comment counts. Check the text before you post it ("Each outgoing text" in
+   `SENSITIVE-TEXT.md`). Add the `question` label to the issue: later runs skip it until the owner removes the label.
 4. If the session is in its worktree, leave it with `ExitWorktree` (`action: "keep"`), so the next
    ticket's commands run from the main checkout.
 5. Add it to the report, then go on with the next ticket that does not depend on it.
