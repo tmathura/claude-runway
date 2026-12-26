@@ -29,13 +29,18 @@ So nothing changes from today for a session on its own, and a newer record is no
 **Rejected**: such a measure never changes the limits. A share that moved less than a whole point would then not show
 until the next answer.
 
-## §4 Two saves at the same moment (2026-12-25)
+## §4 Two events at the same moment (2026-12-25, changed 2026-12-26)
 
 **Decision**: read the record, compare the times, then write. Between the read and the write another session can save.
-The record then holds the older one of two answers that came within milliseconds, until the next answer.
+The record then holds the older one of two answers that came within milliseconds, until the next answer. In the same
+way, an event that takes the limits away can delete a record that was saved in these milliseconds. Each event decides
+only from its own change of the view.
 
 **Rejected**: a write that checks and sets in one step (`ifVersion` of the store). It needs a read with a version, a
 loop that tries again and a new stand-in for the store in the tests, for a case that corrects itself.
+
+**Rejected** (2026-12-26): look at the view again before the delete. A measure with old limits, or limits that are
+never saved, can be in the view by then, and the wrong record is saved or stays.
 
 ## §5 The read that is skipped (2026-12-25)
 

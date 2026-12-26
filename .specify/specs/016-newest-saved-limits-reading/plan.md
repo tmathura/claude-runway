@@ -41,12 +41,11 @@ whose it is. The comparison is in pure functions in `lib/view.ts`; `runway.ts` o
     one) sets the limits and both times. Any other turn is handled as a measure that does not name `rateLimits`.
 - `runway.ts`:
   - The end of a turn reads the clock before every other call.
-  - `follow` gets the time of the event. It takes the view before and after the change inside the update, so that two
-    events at the same time do not hide from each other that the limits left. It saves only when `ownAt` equals that
-    time after the update, so the event brought limits. It reads the record, then the clock, and does not save when
+  - `follow` gets the time of the event. It takes the view before and after its own change inside the update, and
+    decides from these two only: a later event cannot change what it saves or deletes. It saves only when its change
+    set `ownAt` to that time, so the event brought limits. It reads the record, then the clock, and does not save when
     `savedAt` of the record is later than the event. The event that took the limits away deletes the record by the
-    same rule, also when a later event has set `ownAt` since, but not when the view has limits again. After a save it
-    notes that this session saved since the last tick.
+    same rule. After a save it notes that this session saved since the last tick.
   - The tick reads the record, unless the session saved since the last tick, and updates the view only when
     `withNewer` gives another view. Then it asks for a new draw, because the draw of the tick came before the read.
   - The shape tag is `view-3`.

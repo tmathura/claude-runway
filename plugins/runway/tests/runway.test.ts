@@ -53,8 +53,17 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     writes: 0,
     deletes: 0,
     beforeRead: (_read: number): void | Promise<void> => {},
-    beforeUsage: (): void | Promise<void> => {}
+    beforeUsage: (): void | Promise<void> => {},
+    // Runs once, between the next write of the view and what its writer does after it.
+    afterWrite: null as (() => Promise<void>) | null
   };
+  on("state.set", async (_, e, next) => {
+    const result = await next(e);
+    const run = it.afterWrite;
+    it.afterWrite = null;
+    await run?.();
+    return result;
+  });
   on("store.get", async (_, e) => {
     await it.beforeRead(++it.reads);
     return { value: store.get(e.key) } as never;
@@ -746,45 +755,58 @@ test("limits that left the account leave a later reading of another session in t
 
 test("a turn that ends while a measure takes the limits away does not keep the saved reading", async ($, on) => {
   const it = world(on, [usage(39, 60_000, 1.5), EMPTIED], { limits: record(39, NOW - 1000) });
-  let isMeasuring = false;
-  on("state.set", async (_, e, next) => {
-    const result = await next(e);
-    // The whole turn runs between the write of the measure and what the measure does next.
-    if (isMeasuring) {
-      isMeasuring = false;
-      await it.clock.set(NOW + 1000);
-      await $.turn.complete(TURN as never);
-    }
-    return result;
-  });
   await $.session.start(START);
-  isMeasuring = true;
+  it.afterWrite = async () => {
+    await it.clock.set(NOW + 1000);
+    await $.turn.complete(TURN as never);
+  };
   await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
 
-  expect(isMeasuring).toBe(false);
+  expect(it.afterWrite).toBe(null);
   expect(await shown($, "terminal")).not.toContain("5h");
   expect(it.store.has("limits")).toBe(false);
 });
 
 test("a turn that brings limits while a measure takes them away keeps its saved reading", async ($, on) => {
   const it = world(on, [usage(39, 60_000, 1.5), usage(40, 60_000, 2)], { limits: record(39, NOW - 1000) });
-  let isMeasuring = false;
-  on("state.set", async (_, e, next) => {
-    const result = await next(e);
-    // The whole turn runs between the write of the measure and what the measure does next.
-    if (isMeasuring) {
-      isMeasuring = false;
-      await $.turn.complete(TURN as never);
-    }
-    return result;
-  });
   await $.session.start(START);
-  isMeasuring = true;
+  it.afterWrite = async () => {
+    await it.clock.set(NOW + 1000);
+    await $.turn.complete(TURN as never);
+  };
   await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
 
-  expect(isMeasuring).toBe(false);
+  expect(it.afterWrite).toBe(null);
   expect(await shown($, "terminal")).toContain("40%");
-  expect(it.store.get("limits")).toEqual(record(40, NOW));
+  expect(it.store.get("limits")).toEqual(record(40, NOW + 1000));
+});
+
+test("a turn whose limits are never saved does not keep the reading that a measure takes away", async ($, on) => {
+  const it = world(on, [usage(39, 60_000, 1.5), bare], { limits: record(39, NOW - 1000) });
+  await $.session.start(START);
+  it.afterWrite = async () => {
+    await it.clock.set(NOW + 1000);
+    await $.turn.complete(TURN as never);
+  };
+  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+
+  expect(it.afterWrite).toBe(null);
+  expect(await shown($, "terminal")).toContain("34%");
+  expect(it.store.has("limits")).toBe(false);
+});
+
+test("a measure with the old limits does not save them again after a turn took them away", async ($, on) => {
+  const it = world(on, [usage(39, 60_000, 1.5), EMPTIED], { limits: record(39, NOW - 1000) });
+  await $.session.start(START);
+  it.afterWrite = async () => {
+    await it.clock.set(NOW + 1000);
+    await $.session.measure(measured(39, ["context"]));
+  };
+  await $.turn.complete(TURN as never);
+
+  expect(it.afterWrite).toBe(null);
+  expect(it.store.has("limits")).toBe(false);
+  expect(it.writes).toBe(0);
 });
 
 test("a reading that another session saves while the turn reads its figures stays", async ($, on) => {

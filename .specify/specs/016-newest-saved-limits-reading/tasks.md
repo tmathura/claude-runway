@@ -34,8 +34,9 @@ description: "Tasks for #16: Show the newest saved limits reading in every open 
 - [x] T006 [US2] Write hooks tests: an answer and a measure that names `rateLimits` save with the time; a turn that
   sent nothing and another measure do not (at a later time than the last answer); a later saved record stays (the
   clock of the test moves between the event and the read of the record); a second event at the same time is saved; the
-  limits left while a later record is there; a measure and a turn at the same time when the limits left, and when the
-  turn brings limits again; another session saves while the turn reads its figures (FR-001, FR-002, FR-003)
+  limits left while a later record is there; when the limits left, a turn that ends during the measure (with no
+  limits, and with limits again), and a measure with old limits during the end of the turn; another session saves
+  while the turn reads its figures (FR-001, FR-002, FR-003)
 - [x] T007 [US3] Write hooks tests for a record with no time (FR-003, FR-006)
 - [x] T008 Change `plugins/runway/hooks/runway.ts`, with the shape tag `view-3`
 

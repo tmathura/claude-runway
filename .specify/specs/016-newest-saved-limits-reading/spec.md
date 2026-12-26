@@ -40,8 +40,12 @@
 
 - A measure that names `rateLimits` but has no usable list changes no limits, as a turn (FR-002). Before, it took the
   limits away, as version 0.1.2 does. With FR-011 the session would then also refuse each later record.
-- When a later event of the session brought limits again before the delete, the record stays (FR-007). Before, the
-  first event deleted the record that the later one had saved.
+
+### Session 2026-12-26 (code review round 3)
+
+- An event saves or deletes only what its own change of the view gives (FR-007, [research.md](research.md) §4). In
+  round 2, a delete also looked at what a later event had put in the view. Each such look opened a new gap of a few
+  milliseconds.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -126,8 +130,8 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
 - No person at the prompt: there is no timer, so there is no extra read.
 - The store fails on a tick: the band stays as it is, and the next tick tries again.
 - `/clear` and a resume: the limits stay, with their time.
-- Two sessions save in the same few milliseconds: the record can hold the older one of the two until the
-  next answer ([research.md](research.md) §4).
+- Two events save or delete in the same few milliseconds, in one session or in two: the record can hold the older one
+  of the two, or be gone, until the next answer ([research.md](research.md) §4).
 
 ## Requirements *(mandatory)*
 
@@ -139,7 +143,7 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
   and a measure that names `rateLimits` in `changed`. Both only with a usable list of limits: one with a limit that
   can be read, or an empty one.
 - **FR-003**: The mod MUST NOT replace a saved record whose time is later than the time of the event. A record with
-  the same time, with no time or with a time later than now counts as older. The one exception is two saves within
+  the same time, with no time or with a time later than now counts as older. The one exception is two events within
   milliseconds ([research.md](research.md) §4).
 - **FR-004**: On each tick of the 30-second timer, the mod MUST read the record and show its limits when its time
   is later than the time of the limits that the session shows. The whole record replaces them, and the
@@ -149,7 +153,7 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
 - **FR-006**: A record with no time, or with a time later than now, MUST NOT replace any reading on a tick.
 - **FR-007**: The rules of today MUST hold: a saved limit whose reset time has passed is not shown, only a limit whose
   reset time is a date is saved, and the record is deleted when the limits left the account, unless its time is later
-  than the time of that event, or a later event has brought limits again.
+  than the time of that event.
 - **FR-008**: A record of another session MUST NOT change the cost mark, the context, the chart or the cache.
 - **FR-009**: A measure that does not name `rateLimits`, and a turn that sent nothing to the model, MUST NOT replace
   limits that came from a newer record of another session.
