@@ -8,6 +8,7 @@ import {
   withClear,
   withCompact,
   withMeasure,
+  withNewer,
   withSaved,
   withStart,
   withTurn
@@ -43,7 +44,7 @@ test("cleanLimits keeps only whole readings", () => {
 });
 
 test("a measure takes the limits, the context and the cost", () => {
-  const view = withMeasure(EMPTY, reading(34, 60_000, 1.5));
+  const view = withMeasure(EMPTY, reading(34, 60_000, 1.5), NOW);
 
   assert.deepEqual(view.limits, [{ kind: "five_hour", percentUsed: 34, resetsAt: RESET }]);
   assert.deepEqual(view.context, { window: 200_000, tokens: 60_000, percent: 30 });
@@ -51,24 +52,24 @@ test("a measure takes the limits, the context and the cost", () => {
 });
 
 test("a measure with a bad or absent figure keeps the reading before it", () => {
-  const before = withMeasure(EMPTY, reading(34, 60_000, 1.5));
-  const view = withMeasure(before, { rateLimits: [], context: { window: 0 }, cost: { usd: -1 } });
+  const before = withMeasure(EMPTY, reading(34, 60_000, 1.5), NOW);
+  const view = withMeasure(before, { rateLimits: [], context: { window: 0 }, cost: { usd: -1 } }, NOW);
 
   assert.deepEqual(view, before);
-  assert.deepEqual(withMeasure(before, {}), before);
-  assert.deepEqual(withMeasure(before, { rateLimits: "none", context: 7, cost: null }), before);
+  assert.deepEqual(withMeasure(before, {}, NOW), before);
+  assert.deepEqual(withMeasure(before, { rateLimits: "none", context: 7, cost: null }, NOW), before);
 });
 
 test("a context with no token count yet keeps its window", () => {
-  assert.deepEqual(withMeasure(EMPTY, { context: { window: 200_000 } }).context, { window: 200_000 });
+  assert.deepEqual(withMeasure(EMPTY, { context: { window: 200_000 } }, NOW).context, { window: 200_000 });
 });
 
 test("a measure that says the limits left clears them", () => {
-  const before = withMeasure(EMPTY, reading(34, 60_000, 1.5));
+  const before = withMeasure(EMPTY, reading(34, 60_000, 1.5), NOW);
 
-  assert.deepEqual(withMeasure(before, { rateLimits: [], changed: ["rateLimits"] }).limits, []);
-  assert.deepEqual(withMeasure(before, { rateLimits: [], changed: ["cost"] }).limits, before.limits);
-  assert.deepEqual(withMeasure(before, { rateLimits: [], changed: "rateLimits" }).limits, before.limits);
+  assert.deepEqual(withMeasure(before, { rateLimits: [], changed: ["rateLimits"] }, NOW).limits, []);
+  assert.deepEqual(withMeasure(before, { rateLimits: [], changed: ["cost"] }, NOW).limits, before.limits);
+  assert.deepEqual(withMeasure(before, { rateLimits: [], changed: "rateLimits" }, NOW).limits, before.limits);
 });
 
 test("a reading with a negative share is dropped", () => {
@@ -97,7 +98,7 @@ test("a saved reading is used only while its reset time is ahead", () => {
 });
 
 test("a saved reading does not replace the session's own", () => {
-  const own = withMeasure(EMPTY, reading(34, 60_000, 1.5));
+  const own = withMeasure(EMPTY, reading(34, 60_000, 1.5), NOW);
 
   assert.deepEqual(withSaved(own, { limits: [{ kind: "seven_day", percentUsed: 41, resetsAt: RESET }] }, NOW), own);
 });
@@ -132,7 +133,14 @@ test("a new conversation keeps the limits, the agents and the 5-hour mark", () =
   const mark = { usd: null, fiveHour: 34, resetsAt: RESET };
   const next = withTurn(cleared, { reading: reading(36, 20_000, 0.2), tokens, now: NOW, model: "model-a" });
 
-  assert.deepEqual(cleared, { ...EMPTY, limits: first.limits, agents: { running: 1, total: 1 }, mark });
+  assert.deepEqual(cleared, {
+    ...EMPTY,
+    limits: first.limits,
+    limitsAt: NOW,
+    ownAt: NOW,
+    agents: { running: 1, total: 1 },
+    mark
+  });
   assert.deepEqual(next.last, { usd: null, fiveHourPoints: 2 });
 });
 
@@ -211,11 +219,11 @@ test("a turn with negative token counts keeps the cache of the turn before", () 
 });
 
 test("a context reading with no token count keeps the last count for the same window", () => {
-  const first = withMeasure(EMPTY, { context: { tokens: 60_000, window: 200_000 } });
+  const first = withMeasure(EMPTY, { context: { tokens: 60_000, window: 200_000 } }, NOW);
 
-  assert.deepEqual(withMeasure(first, { context: { window: 200_000 } }).context, first.context);
-  assert.deepEqual(withMeasure(first, { context: { window: 1_000_000 } }).context, { window: 1_000_000 });
-  assert.deepEqual(withMeasure(EMPTY, { context: { window: 200_000 } }).context, { window: 200_000 });
+  assert.deepEqual(withMeasure(first, { context: { window: 200_000 } }, NOW).context, first.context);
+  assert.deepEqual(withMeasure(first, { context: { window: 1_000_000 } }, NOW).context, { window: 1_000_000 });
+  assert.deepEqual(withMeasure(EMPTY, { context: { window: 200_000 } }, NOW).context, { window: 200_000 });
 });
 
 test("a mark from a 5-hour window that has ended gives no 5-hour share", () => {
@@ -231,7 +239,7 @@ test("a mark from a 5-hour window that has ended gives no 5-hour share", () => {
 });
 
 test("a negative context percentage is left out", () => {
-  const view = withMeasure(EMPTY, { context: { tokens: 184_000, window: 200_000, percent: -1 } });
+  const view = withMeasure(EMPTY, { context: { tokens: 184_000, window: 200_000, percent: -1 } }, NOW);
 
   assert.deepEqual(view.context, { tokens: 184_000, window: 200_000 });
 });
@@ -264,7 +272,7 @@ test("a compaction starts the pace again and keeps the chart's history", () => {
     view = withTurn(view, { reading: reading(34, count, 1), tokens, now: NOW, model: null });
   }
   const after = withTurn(withCompact(view), { reading: reading(34, 90_000, 1), tokens, now: NOW, model: null });
-  const measured = withMeasure(view, { context: { tokens: 30_000, window: 200_000 } });
+  const measured = withMeasure(view, { context: { tokens: 30_000, window: 200_000 } }, NOW);
 
   assert.deepEqual(view.pace, [40_000, 60_000, 80_000]);
   assert.deepEqual(after.pace, [90_000]);
@@ -291,4 +299,166 @@ test("an answer with an absent or wrong list of limits keeps the limits", () => 
     const answered = withTurn(started, { reading: { rateLimits }, tokens, now: NOW, model: null });
     assert.equal(answered.limits.length, 1);
   }
+});
+
+const record = (percentUsed: number, at?: unknown) => ({
+  at,
+  limits: [{ kind: "five_hour", percentUsed, resetsAt: RESET }]
+});
+const answer = (percentUsed: number, now: number) => ({
+  reading: reading(percentUsed, 60_000, 1.5),
+  tokens,
+  now,
+  model: "model-a"
+});
+const times = (view: View) => [view.limitsAt, view.ownAt];
+const share = (view: View) => view.limits[0]?.percentUsed;
+
+test("a later saved reading replaces the limits and nothing else", () => {
+  const before = withTurn(withStart(EMPTY, reading(34, 40_000, 1)), answer(39, NOW));
+  const saved = { at: NOW + 1000, limits: [{ kind: "seven_day", percentUsed: 41, resetsAt: RESET }] };
+
+  assert.deepEqual(withNewer(before, saved, NOW + 2000), { ...before, limits: saved.limits, limitsAt: NOW + 1000 });
+});
+
+test("a saved reading that is not later gives the same view back", () => {
+  const before = withTurn(EMPTY, answer(39, NOW));
+
+  assert.equal(withNewer(before, record(41, NOW - 1), NOW + 2000), before);
+  assert.equal(withNewer(before, record(41, NOW), NOW + 2000), before);
+});
+
+test("a saved reading with no usable time gives the same view back", () => {
+  const own = withTurn(EMPTY, answer(39, NOW));
+  const now = NOW + 2000;
+
+  for (const before of [EMPTY, own]) {
+    for (const at of [undefined, null, "soon", Number.NaN, now + 1]) {
+      assert.equal(withNewer(before, record(41, at), now), before);
+    }
+  }
+  assert.equal(share(withNewer(own, record(41, now), now)), 41);
+});
+
+test("a stored value that is no reading gives the same view back", () => {
+  const before = withTurn(EMPTY, answer(39, NOW));
+  const at = NOW + 1;
+
+  for (const saved of [undefined, null, "limits", { at }, { at, limits: "none" }, { at, limits: [] }]) {
+    assert.equal(withNewer(before, saved, NOW + 2000), before);
+  }
+});
+
+test("of a later saved reading, only the limits whose reset time is ahead are taken", () => {
+  const before = withTurn(EMPTY, answer(39, NOW));
+  const passed = { kind: "five_hour", percentUsed: 41, resetsAt: "2026-11-13T09:59:00Z" };
+  const ahead = { kind: "seven_day", percentUsed: 12, resetsAt: RESET };
+
+  assert.deepEqual(withNewer(before, { at: NOW + 1, limits: [passed, ahead] }, NOW + 2000).limits, [ahead]);
+  assert.equal(withNewer(before, { at: NOW + 1, limits: [passed] }, NOW + 2000), before);
+});
+
+test("limits with no time give way to a saved reading with one", () => {
+  const started = withStart(EMPTY, reading(34, 60_000, 1.5));
+
+  assert.equal(share(withNewer(started, record(41, NOW - 1000), NOW)), 41);
+});
+
+test("a saved reading at the start brings its time, when it has a usable one", () => {
+  assert.deepEqual(times(withSaved(EMPTY, record(41, NOW - 1000), NOW)), [NOW - 1000, null]);
+
+  for (const at of [undefined, "soon", NOW + 1]) {
+    const view = withSaved(EMPTY, record(41, at), NOW);
+    assert.equal(share(view), 41);
+    assert.deepEqual(times(view), [null, null]);
+  }
+});
+
+test("a saved reading with no limit left does not stop the limits of the next measure", () => {
+  const spent = { at: NOW - 1000, limits: [{ kind: "five_hour", percentUsed: 41, resetsAt: "2026-11-13T09:59:00Z" }] };
+  const started = withStart(withSaved(EMPTY, spent, NOW), {});
+
+  assert.deepEqual(times(started), [null, null]);
+  assert.equal(share(withMeasure(started, reading(34, 60_000, 1.5), NOW)), 34);
+});
+
+test("the limits of the start replace a saved reading with a time, and have none", () => {
+  const started = withStart(withSaved(EMPTY, record(41, NOW - 1000), NOW), reading(34, 60_000, 1.5));
+
+  assert.equal(share(started), 34);
+  assert.deepEqual(times(started), [null, null]);
+});
+
+test("a start with no limits keeps the saved reading and its time", () => {
+  const started = withStart(withSaved(EMPTY, record(41, NOW - 1000), NOW), { rateLimits: [] });
+
+  assert.equal(share(started), 41);
+  assert.deepEqual(times(started), [NOW - 1000, null]);
+});
+
+test("a measure that names the limits sets both times, and another one sets none", () => {
+  const named = withMeasure(EMPTY, { ...reading(34, 60_000, 1.5), changed: ["rateLimits"] }, NOW);
+  const other = withMeasure(named, { ...reading(35, 60_000, 1.5), changed: ["cost"] }, NOW + 1000);
+
+  assert.deepEqual(times(named), [NOW, NOW]);
+  assert.equal(share(other), 35);
+  assert.deepEqual(times(other), [NOW, NOW]);
+});
+
+test("a later reading of another session stays until this session gets limits", () => {
+  const before = withNewer(withTurn(EMPTY, answer(39, NOW)), record(41, NOW + 1000), NOW + 2000);
+  const later = NOW + 3000;
+  const zero = { input_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+  const kept = [
+    withMeasure(before, { ...reading(39, 60_000, 2), changed: ["cost"] }, later),
+    withTurn(before, { ...answer(39, later), tokens: null }),
+    withTurn(before, { ...answer(39, later), tokens: zero }),
+    withTurn(before, { ...answer(39, later), reading: { rateLimits: [{ kind: 5 }] } })
+  ];
+
+  for (const view of kept) {
+    assert.equal(share(view), 41);
+    assert.deepEqual(times(view), [NOW + 1000, NOW]);
+  }
+
+  const answered = withTurn(before, answer(40, later));
+  const measured = withMeasure(before, { ...reading(40, 60_000, 2), changed: ["rateLimits"] }, later);
+  for (const view of [answered, measured]) {
+    assert.equal(share(view), 40);
+    assert.deepEqual(times(view), [later, later]);
+  }
+});
+
+test("a turn that sent nothing to the model gives the limits no new time", () => {
+  const first = withTurn(EMPTY, answer(39, NOW));
+
+  assert.deepEqual(times(withTurn(first, { ...answer(39, NOW + 1000), tokens: null })), [NOW, NOW]);
+});
+
+test("an older saved reading does not bring back limits that left the account", () => {
+  const first = withTurn(EMPTY, answer(39, NOW));
+  const answered = withTurn(first, { ...answer(39, NOW + 1000), reading: { rateLimits: [] } });
+  const measured = withMeasure(first, { rateLimits: [], changed: ["rateLimits"] }, NOW + 1000);
+
+  for (const view of [answered, measured]) {
+    assert.deepEqual(view.limits, []);
+    assert.deepEqual(times(view), [NOW + 1000, NOW + 1000]);
+    assert.equal(withNewer(view, record(39, NOW), NOW + 2000), view);
+  }
+});
+
+test("an older saved reading does not replace an answer's limits with no reset time", () => {
+  const rateLimits = [{ kind: "five_hour", percentUsed: 39 }];
+  const view = withTurn(EMPTY, { ...answer(39, NOW), reading: { rateLimits } });
+
+  assert.deepEqual(view.limits, rateLimits);
+  assert.equal(withNewer(view, record(30, NOW - 1000), NOW + 2000), view);
+});
+
+test("a new conversation keeps a later reading of another session and both times", () => {
+  const before = withNewer(withTurn(EMPTY, answer(39, NOW)), record(41, NOW + 1000), NOW + 2000);
+  const cleared = withClear(before);
+
+  assert.equal(share(cleared), 41);
+  assert.deepEqual(times(cleared), [NOW + 1000, NOW]);
 });

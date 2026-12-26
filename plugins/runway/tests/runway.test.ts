@@ -45,12 +45,15 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
   const clock = mock.clock(on, { now: NOW });
   const store = new Map(Object.entries(saved));
   // beforeRead gets the number of the read, so a test can change the store between two reads.
-  const it = { clock, store, isReadOnly: false, reads: 0, deletes: 0, beforeRead: (_read: number) => {} };
-  on("store.get", (_, e) => {
-    it.beforeRead(++it.reads);
+  const it = { clock, store, isReadOnly: false, reads: 0, writes: 0, deletes: 0, beforeRead: (_read: number): void | Promise<void> => {} };
+  on("store.get", async (_, e) => {
+    await it.beforeRead(++it.reads);
     return { value: store.get(e.key) } as never;
   });
-  on("store.set", (_, e) => ({ value: void store.set(e.key, e.value) }) as never);
+  on("store.set", (_, e) => {
+    it.writes += 1;
+    return { value: void store.set(e.key, e.value) } as never;
+  });
   on("store.delete", (_, e) => {
     it.deletes += 1;
     if (it.isReadOnly) {
@@ -299,7 +302,7 @@ test("an answer saves its limits that have a reset time", async ($, on) => {
   await $.session.start(START);
   await $.turn.complete(TURN as never);
 
-  expect(store.get("limits")).toEqual({ limits: [{ kind: "five_hour", percentUsed: 35.5, resetsAt: RESET }] });
+  expect(store.get("limits")).toEqual({ at: NOW, limits: [{ kind: "five_hour", percentUsed: 35.5, resetsAt: RESET }] });
 });
 
 test("an answer whose limits have no reset time shows them and saves no reading", async ($, on) => {
@@ -339,7 +342,7 @@ test("of an answer's limits, only those with a reset time are saved", async ($, 
   await $.turn.complete(TURN as never);
 
   expect(await shown($, "terminal")).toBe("5h ▰▰▰▱▱▱▱▱ 34% │ 7d ▰▱▱▱▱▱▱▱ 12% 4d4h │ ctx 60k 30% │ cache 1h │ ≈ $1.50");
-  expect(store.get("limits")).toEqual({ limits: [timed] });
+  expect(store.get("limits")).toEqual({ at: NOW, limits: [timed] });
 });
 
 test("an answer whose limits have no reset time keeps the reading that another session saved", async ($, on) => {
@@ -461,4 +464,225 @@ test("an answer on an account with no limits drops the limits that another sessi
 
   expect(await shown($, "terminal")).toBe("ctx 60k 30% │ cache 5m │ $1.50");
   expect(store.has("limits")).toBe(false);
+});
+
+const TICK = 30_000;
+const record = (percentUsed: number, at?: unknown) => ({
+  ...(at === undefined ? {} : { at }),
+  limits: [{ kind: "five_hour", percentUsed, resetsAt: RESET }]
+});
+const measured = (percentUsed: number, changed: string[]) =>
+  ({ ...usage(percentUsed, 60_000, 1.5), changed }) as never;
+const IDLE_TURN = {
+  ...TURN,
+  usage: { ...TURN.usage, input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+};
+
+test("a later reading of another session shows after one tick, and then the band is drawn again", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  const steps: string[] = [];
+  on("ui.invalidate", () => {
+    steps.push("draw");
+    return { value: undefined } as never;
+  });
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(TICK);
+  expect(await shown($, "terminal")).toContain("39% 2h29m");
+
+  it.beforeRead = () => void steps.push("read");
+  it.store.set("limits", record(41, NOW + TICK + 1000));
+  steps.length = 0;
+  await it.clock.advance(TICK);
+
+  expect(steps).toEqual(["draw", "read", "draw"]);
+  expect(await shown($, "terminal")).toContain("41% 2h29m");
+});
+
+test("an earlier reading of another session does not show", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  it.store.set("limits", record(30, NOW - 1000));
+  await it.clock.advance(2 * TICK);
+
+  expect(it.reads).toBe(3);
+  expect(await shown($, "terminal")).toContain("39%");
+});
+
+test("the tick after a save reads nothing, and the next one reads", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  it.store.set("limits", record(41, NOW + 1000));
+  const reads = it.reads;
+
+  await it.clock.advance(TICK);
+  expect(it.reads).toBe(reads);
+  expect(await shown($, "terminal")).toContain("39%");
+
+  await it.clock.advance(TICK);
+  expect(it.reads).toBe(reads + 1);
+  expect(await shown($, "terminal")).toContain("41%");
+});
+
+test("an idle tick does one read, one draw and no write", async ($, on) => {
+  const it = world(on, [NOTHING], { limits: record(34, NOW - 1000) });
+  let draws = 0;
+  on("ui.invalidate", () => {
+    draws += 1;
+    return { value: undefined } as never;
+  });
+  await $.session.start(START);
+  const reads = it.reads;
+  draws = 0;
+  await it.clock.advance(TICK);
+
+  expect(it.reads).toBe(reads + 1);
+  expect(draws).toBe(1);
+  expect(it.writes).toBe(0);
+  expect(it.deletes).toBe(0);
+});
+
+test("a run with no person at the prompt reads the store at its start only", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  await $.session.start({ cwd: "/", surface: null, isInteractive: false } as never);
+  await it.clock.advance(5 * MINUTE);
+
+  expect(it.reads).toBe(1);
+});
+
+test("a store that fails on a tick leaves the band, and the next tick tries again", async ($, on) => {
+  const it = world(on, [usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  it.store.set("limits", record(41, NOW + 1000));
+  it.beforeRead = () => {
+    throw new Error("the store cannot be read");
+  };
+  await it.clock.advance(TICK);
+  expect(it.reads).toBe(2);
+  expect(await shown($, "terminal")).toContain("39%");
+
+  it.beforeRead = () => {};
+  await it.clock.advance(TICK);
+  expect(await shown($, "terminal")).toContain("41%");
+});
+
+test("the next answer shows its own limits again, and its share counts from the last own answer", async ($, on) => {
+  const it = world(on, [usage(34, 60_000, 1), usage(39, 60_000, 1.5), usage(40, 60_000, 2)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  it.store.set("limits", record(60, NOW + 1000));
+  await it.clock.advance(2 * TICK);
+  expect(await shown($, "terminal")).toContain("60%");
+
+  await $.turn.complete(TURN as never);
+
+  const row = await shown($, "terminal");
+  expect(row).toContain("40%");
+  expect(row).toContain("+1.0% 5h");
+  expect(it.store.get("limits")).toEqual(record(40, NOW + 2 * TICK));
+});
+
+test("a later reading stays after a measure that does not name the limits, and after /clear", async ($, on) => {
+  const it = world(on, [usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  const other = record(41, NOW + 1000);
+  it.store.set("limits", other);
+  await it.clock.advance(TICK);
+  await $.session.measure(measured(39, ["cost"]));
+  expect(await shown($, "terminal")).toContain("41%");
+
+  await $.session.end({ ...END, reason: "clear" } as never);
+  expect(await shown($, "terminal")).toContain("41%");
+  expect(it.store.get("limits")).toEqual(other);
+});
+
+test("limits that left the account do not come back with an older reading", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(TICK);
+  await $.session.measure({ ...usage(39, 60_000, 1.5), rateLimits: [], changed: ["rateLimits"] } as never);
+  expect(it.store.has("limits")).toBe(false);
+
+  it.store.set("limits", record(39, NOW));
+  await it.clock.advance(2 * TICK);
+  expect(await shown($, "terminal")).not.toContain("5h");
+});
+
+test("a measure that names the limits saves them with its time", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  await $.session.start(START);
+  await it.clock.set(NOW + 5000);
+  await $.session.measure(measured(39, ["rateLimits"]));
+
+  expect(it.store.get("limits")).toEqual(record(39, NOW + 5000));
+});
+
+test("a turn that sent nothing and a measure of something else leave the saved reading and its time", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5), usage(40, 60_000, 1.5)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await it.clock.set(NOW + 5000);
+  await $.turn.complete(IDLE_TURN as never);
+  await $.session.measure(measured(40, ["cost"]));
+
+  expect(it.writes).toBe(1);
+  expect(it.store.get("limits")).toEqual(record(39, NOW));
+});
+
+test("a reading saved after the event stays, also when the clock has passed its time", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  const other = record(41, NOW + 1000);
+  it.beforeRead = async () => {
+    await it.clock.set(NOW + 2000);
+    it.store.set("limits", other);
+  };
+  await $.turn.complete(TURN as never);
+
+  expect(it.store.get("limits")).toEqual(other);
+  expect(it.writes).toBe(0);
+});
+
+test("a saved reading with a time in the future is replaced by the next answer", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)], { limits: record(41, NOW + HOUR) });
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+
+  expect(it.store.get("limits")).toEqual(record(39, NOW));
+});
+
+test("a second event at the same time is saved", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  await $.session.measure(measured(38, ["rateLimits"]));
+  await $.turn.complete(TURN as never);
+
+  expect(it.store.get("limits")).toEqual(record(39, NOW));
+});
+
+test("a saved reading with no time shows at the start, and the next answer replaces it", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)], { limits: record(34) });
+  await $.session.start(START);
+  expect(await shown($, "terminal")).toBe("5h ▰▰▰▱▱▱▱▱ 34% 2h30m");
+
+  await $.turn.complete(TURN as never);
+  expect(it.store.get("limits")).toEqual(record(39, NOW));
+});
+
+test("a saved reading with no usable time changes nothing on a tick", async ($, on) => {
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(TICK);
+
+  for (const saved of [record(41), record(41, "soon"), record(41, NOW + HOUR), "none"]) {
+    const reads = it.reads;
+    it.store.set("limits", saved);
+    await it.clock.advance(TICK);
+    expect(it.reads).toBe(reads + 1);
+    expect(await shown($, "terminal")).toContain("39%");
+  }
 });

@@ -2,6 +2,13 @@
 
 ## Runway mod
 
+### 0.2.0
+
+- Every open session shows the newest limits that any session on this computer got, within a minute.
+  Before, a session showed the limits of its own last answer until its next one.
+- The saved limits have the time of the answer that brought them. An older reading never replaces a
+  newer one. Limits that an earlier version saved have no time and count as the oldest.
+
 ### 0.1.2
 
 - Saves only the limits whose reset time is a date. Before, the mod also saved a limit with no

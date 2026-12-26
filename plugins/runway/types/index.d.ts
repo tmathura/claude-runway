@@ -13,6 +13,8 @@ export type Agents = { running: number; total: number };
 
 export type View = {
   limits: Limit[];
+  limitsAt: number | null;
+  ownAt: number | null;
   context: ContextReading | null;
   history: number[];
   pace: number[];
