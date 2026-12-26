@@ -463,13 +463,14 @@ see Claude's plan. Run it once per ticket, in every planning mode.
    For an issue that exists, edit the body as for the folder line ("Planning mode"), but put the section above the
    folder line. `workflow-pr` copies it into the PR body. Its first line names the instructions of the owner, when
    there are any ("The plan follows them" in `workflow-auto`).
-5. When the plan review loop ends, first add to that section each decision that the review added or changed. Check the
-   whole body before this edit too ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then add the record of the review as
-   its last line: `Plan review: <n> rounds, <reviewer> <verdict>, ...; exit: <reason>`. The verdict is the last one of
-   each reviewer, or `not available`. The reason is the end condition that ended the loop ("Local review loop" in
+5. When the plan review loop ends, first add to that section each decision that the review added or changed (with no
+   issue yet: in the draft). Check the whole body before this edit too ("Each outgoing text" in `SENSITIVE-TEXT.md`).
+   Then add the record of the review as its last line (with no issue yet: after the issue and the comments of the
+   rounds are made): `Plan review: <n> rounds, <reviewer> <verdict>, ...; exit: <reason>`. The verdict is the last one
+   of each reviewer, or `not available`. The reason is the end condition that ended the loop ("Local review loop" in
    `REVIEW-LOOP.md`), `the owner rejected the open findings`, or `no reviewer was ready`. A plan review that has not
    ended has no such line, and a resume goes on with it. When the ticket is planned again, take the old line out
-   first, and post the comment for it ("The record of a plan review round" in `REVIEW-LOOP.md`).
+   first.
 
 ## A missing CodeQL scan
 

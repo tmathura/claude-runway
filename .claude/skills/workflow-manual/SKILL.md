@@ -153,7 +153,7 @@ Run the local review loop on the approved plan (`REVIEW-LOOP.md`; a spec and an 
 Before each round, read REFERENCE.md "Checking review findings". Apply confirmed findings to the plan, but ask first
 about one that changes the scope. Correct Spec Kit files by hand. In the spec flow, `/speckit-analyze` is clean before
 the loop starts and again after the fixes of each round ("The analyze passes" in REFERENCE.md). Record each round
-("The record of a plan review round" in `REVIEW-LOOP.md`). When the loop ends and the issue exists, add the
+("The record of a plan review round" in `REVIEW-LOOP.md`). When the loop ends, add the changed decisions and the
 `Plan review:` line (REFERENCE.md "Blind plan", point 5).
 
 Draft the ticket from the plan: its title, body and one type label, as "Tickets" in `docs/development.md` says, with the `## Plan comparison` section.

@@ -35,11 +35,10 @@ fix and test only for a ticket that used bug triage.
 - **Mode: spec flow.** Ask: **Plan it in the spec flow (Recommended)** / **Stop**. After the first answer, plan the
   ticket again in the spec flow. Put the cause and its evidence in `research.md`, remove the bug folder
   (`git rm -rf --ignore-unmatch -- <folder>`, then `git clean -fdx -- <folder>`), and change the folder line of the
-  issue to `Spec:`. Take the old `Plan review:` line out, because the new plan gets its own review, and post the
-  comment for a ticket that is planned again ("The record of a plan review round" in `REVIEW-LOOP.md`). With no issue
-  yet, the ticket draft gets both changes. The `bug` label and the branch stay. When this need shows only after the
-  fix has started, stop and ask: **New ticket in the spec flow, and close this one (Recommended)** / **Stop**. The
-  branch and its fix stay as they are.
+  issue to `Spec:`. Take the old `Plan review:` line out, because the new plan gets its own review. With no issue yet,
+  the ticket draft gets both changes. The `bug` label and the branch stay. When this need shows only after the fix has
+  started, stop and ask: **New ticket in the spec flow, and close this one (Recommended)** / **Stop**. The branch and
+  its fix stay as they are.
 - **Failing test first.** The prompt of each fix of a logic bug says: write the test, run it, see it fail for the
   cause in `assessment.md` (for a later fix: for the failure or the finding in the prompt), and only then change the
   code. This failure is expected, so it does not stop the subagent. A test that passes, or fails for another cause,
