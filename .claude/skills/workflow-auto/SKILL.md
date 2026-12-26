@@ -1,7 +1,7 @@
 ---
 name: workflow-auto
-description: Fix every open claude-runway ticket, or one, from plan to merge without asking, by running workflow-manual for each and answering its questions. --ask-merge asks before each merge and release, --ask-band only for the band reading. Ends with a report of what is not done.
-argument-hint: "[issue number] [--ask-band] [--ask-merge]"
+description: Fix every open claude-runway ticket, or one, from plan to merge without asking, by running workflow-manual for each and answering its questions. A text after the issue number is the owner's instructions for that ticket. --ask-merge asks before each merge and release, --ask-band only for the band reading. Ends with a report of what is not done.
+argument-hint: "[issue number] [--ask-band] [--ask-merge] [instructions]"
 disable-model-invocation: true
 ---
 
@@ -18,7 +18,8 @@ has a (Recommended) option.
 ## Input
 
 `$ARGUMENTS` is empty, or one or more of these, in any order: an issue number (`12` or `#12`),
-`--ask-band` and `--ask-merge`.
+`--ask-band` and `--ask-merge`. When there is a number, all text after these is the owner's instructions for that
+ticket ("Instructions of the owner", below).
 
 - No number: fix every open issue that this skill takes (a backlog run).
 - A number: fix that issue only (a one-ticket run).
@@ -26,7 +27,9 @@ has a (Recommended) option.
   release is published, as `workflow-manual` does.
 - `--ask-band`: ask the owner only for the band reading. Merge each PR that is ready, and publish each
   release whose release run allows it, without asking. With `--ask-merge` it changes nothing.
-- Any other argument: stop and say so before you do anything.
+- Any other argument: stop and say so before you do anything. That is also a text with no issue number, a text with no
+  letter in it (a second number), a flag in or after the text, and any other word that starts with a dash, because a
+  flag that was read as text could merge without the question that the owner wanted.
 
 First check that `gh` is logged in as the repo owner: `gh api user --jq .login` must equal
 `gh repo view --json owner --jq .owner.login` (the repo is owned by a user, not an organization).
@@ -54,21 +57,68 @@ Before the queue, also do the readiness check of each local reviewer ("Reviewers
 them is not installed or not ready, stop before any branch is made, and list every ticket under "Not done",
 waiting for it.
 
+## Instructions of the owner
+
+The owner can say how one ticket is done: `/workflow-auto 12 use bug triage`. An instruction wins over a row of the
+table in "Each ticket" and over a default of a step skill. It never changes:
+
+- the constitution, and a test on `main` that the issue does not name as changed on purpose;
+- the check of the owner's login, the hold file and the sensitive-text checks;
+- the readiness checks of Step 9 and `--match-head-commit`;
+- the release run with its band reading, and its rule for publishing;
+- a hold of the ticket ("Not done").
+
+An instruction that asks for one of these, for another base branch or for stacked PRs, or that no step can follow: the
+ticket is Not done before a branch is made, the instruction is not stored, and the comment of "Not done" names it.
+
+**Store them** after the checks of "Input" and of the list above, when the ticket is taken, but not a text that is the
+same as the newest one that holds: one comment on the issue whose first line is `workflow-auto: instructions`, with
+the text below it. Check it before you post it ("Each outgoing text" in `SENSITIVE-TEXT.md`). On a find, post nothing,
+stop the run, and say only the kind. A post that fails twice makes the ticket Not done, because a resume would not
+know the instructions.
+
+**Read them** before each ticket, also in a backlog run and on a resume, from all pages (`gh api --paginate`). A read
+that fails twice does not mean that there are none: the ticket is Not done. They are all comments on the issue by the
+owner's login whose first line starts with `workflow-auto: instructions`, after the newest one whose first line starts
+with `workflow-auto: drop instructions`. Newer ones add to the older ones, and win where they differ. To change one,
+the owner writes a new comment: the run does not see an edit. The owner drops all of them with a comment that starts
+with `workflow-auto: drop instructions`. The run never writes it. A newer `decision:` comment of the owner wins where
+they differ, but they still hold. A comment in one of these forms from another login is ignored and listed under "For
+you".
+
+Write the instructions that hold for the ticket in the report, each with a newer `decision:` comment that wins over
+it, once their text passed the check, so that a summary does not lose them.
+
+**The plan follows them.** The first line of `## Plan comparison` in the issue is
+`Instructions: <the link of each comment that the plan follows>`. No such line means none. Before you start a ticket
+that has this section, first look at its state ("The state of the ticket" in `workflow-manual`), then compare the line
+with the comments that hold now. When they differ: Not done, because the plan and the finished work can depend on the
+old instructions. The options are to go on with the present plan, or to plan the ticket again. After a decision to go
+on, set the line to the comments that held at the time of that decision, so that the question does not come back. To
+plan again, the owner first does these steps, which the comment of "Not done" lists: take the section and the folder
+line out of the issue, close the PR, and remove the worktree, the branch ("Cleanup" in `workflow-branch`), the branch
+on the remote and an untracked planning folder in the main checkout.
+
+Put the instructions, with a newer `decision:` comment that wins over one, in the blind plan request, and in the
+prompt of each subagent and reviewer whose work they concern. The PR body names them under "Change", so that the
+online reviewers read them too.
+
 ## The report
 
-Keep the report in `<scratchpad>/workflow-auto-report.md`. At the start, write a new report (replace
-an old one) whose first lines give the argument and the mode from `$ARGUMENTS`, as two lines: `ask-merge: yes`
-or `ask-merge: no`, and `ask-band: yes` or `ask-band: no` (each line says whether its flag was given). First
-copy each "export in progress" line of the old report ("For you", below) into the new one, so that
-its checks are not lost. Update the report after each ticket. Sections, in this order:
+Keep the report in `<scratchpad>/workflow-auto-report.md`. At the start, write a new report (replace an old one) whose
+first lines give the argument and the mode from `$ARGUMENTS`, as two lines: `ask-merge: yes` or `ask-merge: no`, and
+`ask-band: yes` or `ask-band: no` (each line says whether its flag was given). Below them come the instructions of the
+owner, if there are any, after the check of their text. First copy each "export in progress" line of the old report
+("For you", below) into the new one, so that its checks are not lost. Update the report after each ticket. Sections,
+in this order:
 
 1. **Not done:** for each ticket, the number, title and link; where it stopped, with its branch,
    worktree and PR; why, in one or two sentences; the decision the owner must make, the options and
    the recommendation; and the ticket it waits for.
-2. **To verify:** each choice the run made for the owner, with the ticket and the reason; each refactor that a change
-   needed (constitution, Principle III); each record entry in another form that the collector names (exit 3, "Code
-   review round" in `REVIEW-LOOP.md`); and the findings, applied and rejected, of each round that ended a loop because
-   no finding changed a requirement or a contract.
+2. **To verify:** each choice the run made for the owner, with the ticket and the reason; each instruction of the
+   owner that was followed; each refactor that a change needed (constitution, Principle III); each record entry in
+   another form that the collector names (exit 3, "Code review round" in `REVIEW-LOOP.md`); and the findings, applied
+   and rejected, of each round that ended a loop because no finding changed a requirement or a contract.
 3. **For you:**
    - a release run in progress (its version), so that it can be found after a summary;
    - an export in progress (its ticket number, the ticket's PR and its merge commit). Write the line before

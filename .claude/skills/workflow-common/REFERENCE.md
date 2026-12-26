@@ -457,9 +457,10 @@ see Claude's plan. Run it once per ticket, in every planning mode.
 3. When the plans are done, write a short comparison: where they agree, where they differ and why,
    and what Claude took from them. Claude's plan with those changes (the merged plan) is the plan
    for the review loop. Ask about a difference that needs the owner's decision as for an unclear finding.
-4. The comparison goes in the issue body as a `## Plan comparison` section. In Step 1 it is part of the
-   ticket draft. For an issue that exists, edit the body as for the folder line ("Planning mode"), but put
-   the section above the folder line. `workflow-pr` copies it into the PR body.
+4. The comparison goes in the issue body as a `## Plan comparison` section. In Step 1 it is part of the ticket draft.
+   For an issue that exists, edit the body as for the folder line ("Planning mode"), but put the section above the
+   folder line. `workflow-pr` copies it into the PR body. Its first line names the instructions of the owner, when
+   there are any ("The plan follows them" in `workflow-auto`).
 5. When the plan review loop ends, first add to that section each decision that the review added or
    changed. Check the whole body before this edit too ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then add
    the record of the review as its last line:

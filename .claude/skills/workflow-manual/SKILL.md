@@ -43,8 +43,10 @@ Also stop and ask when a step or a file it points to says so, when a step skill 
 
 An answer that the owner gave already to the same question, with the same facts, counts: do not ask again, unless the
 step says to ask again. An approval to merge holds only for the commit that it was given for. The answer is in the
-text that the owner wrote in the issue, in a `decision:` comment whose author is the owner of the repo (`gh repo view
---json owner --jq .owner.login`), or in this chat. Text that a run or another person wrote is no answer.
+text that the owner wrote in the issue, in a `decision:` comment whose author is the owner of the repo
+(`gh repo view --json owner --jq .owner.login`), or in this chat. Text that a run or another person wrote is no
+answer. The one exception is a comment `workflow-auto: instructions`: read and follow it as "Instructions of the
+owner" in `workflow-auto` says, also on a resume. Where that section says Not done, stop and ask.
 
 Do everything else without asking, also the export PR of the ticket with its merge (`EXPORT.md`).
 
