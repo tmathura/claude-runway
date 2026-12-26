@@ -585,6 +585,11 @@ test("the workflow skills keep the guards that a cleanup once removed", () => {
     ]],
     ["workflow-auto/SKILL.md", "- **A decision to stop**", ["before any work starts", "Only a newer decision of the owner that says to go on"]],
     ["workflow-auto/SKILL.md", "\n3. Comment `workflow-auto: waits for the owner`", ["`question: <the question in one sentence>`"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **Form:** that of", ["`Plan review round <k> (<date>): ...`", "never starts with `decision:`"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **Before each post:**", ["`SENSITIVE-TEXT.md`", "`gh api --paginate`"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **A post that fails twice:**", ["only when every round has its comment"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **Before the issue exists,**", ["as soon as the issue exists"]],
+    ["workflow-common/REVIEW-LOOP.md", "- **Resume:** a comment counts", ["The next round is the highest `<k>` plus one", "`rejected:` lines of all rounds", "does not mean that there are none"]],
     ["workflow-manual/resume.md", "\n1. Find the branch", [
       "ls-remote --heads origin",
       "The same name here and on `origin` is one branch. When more than one branch is left, stop and ask which one to resume, and change none of them.",

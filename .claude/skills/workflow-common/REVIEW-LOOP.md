@@ -81,6 +81,24 @@ Constitution Check is honest. Report only defects that matter in practice. End w
 Verdict: needs-attention.
 ```
 
+### The record of a plan review round
+
+Each round of a plan review is one comment on the issue, so that another session can go on with it. Post it after the
+findings of the round are checked and the plan is changed.
+
+- **Form:** that of "The record" in "Code review round", with `Plan review round <k> (<date>): ...` as its first line
+  and no `reviewed head:` line. It never starts with `decision:`.
+- **Before each post:** check the text ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then read the comments
+  (`gh api --paginate`), also before a second try, and post only when the owner has none for this round.
+- **A post that fails twice:** keep its text, and post it before the next one. The `Plan review:` line is added only
+  when every round has its comment. When one still cannot be posted then, stop and report.
+- **Before the issue exists,** keep each text. Post them all, one comment for each round, as soon as the issue exists,
+  also when `workflow-ticket` stopped after it made the issue.
+- **Resume:** a comment counts only when its author is the owner of the repo
+  (`gh repo view --json owner --jq .owner.login`). The next round is the highest `<k>` plus one. The `rejected:` lines
+  of all rounds go to each reviewer, with the text of "Rejected findings reach `code-review`". A read that fails twice
+  does not mean that there are none: stop and report.
+
 ### The spec review page is not reviewed
 
 `<page>` below is the path of `<folder>/review.md` from the repo root, where `<folder>` is the ticket's

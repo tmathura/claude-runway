@@ -152,8 +152,9 @@ The planning files stay untracked; `workflow-branch` moves them into the worktre
 Run the local review loop on the approved plan (`REVIEW-LOOP.md`; a spec and an assessment have their own text there).
 Before each round, read REFERENCE.md "Checking review findings". Apply confirmed findings to the plan, but ask first
 about one that changes the scope. Correct Spec Kit files by hand. In the spec flow, `/speckit-analyze` is clean before
-the loop starts and again after the fixes of each round ("The analyze passes" in REFERENCE.md). When the loop ends,
-add the `Plan review:` line (REFERENCE.md "Blind plan", point 5).
+the loop starts and again after the fixes of each round ("The analyze passes" in REFERENCE.md). Record each round
+("The record of a plan review round" in `REVIEW-LOOP.md`). When the loop ends, add the `Plan review:` line
+(REFERENCE.md "Blind plan", point 5).
 
 Draft the ticket from the plan: its title, body and one type label, as "Tickets" in `docs/development.md` says, with the `## Plan comparison` section.
 
@@ -175,11 +176,12 @@ Read the root `CLAUDE.md` in the worktree and the docs it links to, with
 
 ## Step 4. Implement
 
-- For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with
-  no branch), and add the comparison to the issue (REFERENCE.md "Blind plan"). When the issue
-  has a `## Plan comparison` already, take the plan from the planning folder, or else write it again from the
-  issue. With a `Plan review:` line, the plan review has ended: do not run it again. With no such line and no
-  commit with changes of the ticket other than its planning folder, run it until it ends.
+- For an existing issue that has not been planned yet, plan it first (see "Input", a ticket id with no branch), and
+  add the comparison to the issue (REFERENCE.md "Blind plan"). When the issue has a `## Plan comparison` already, take
+  the plan from the planning folder, or else write it again from the issue. With a `Plan review:` line, the plan
+  review has ended: do not run it again. With no such line and no commit with changes of the ticket other than its
+  planning folder, go on with the round after the last recorded one ("The record of a plan review round" in
+  `REVIEW-LOOP.md`), until it ends.
 - The code and its tests are written in an `opus` subagent ("Subagents" in REFERENCE.md), with the plan in
   its prompt. The main session writes the spec, doc and rule text, decides the scope and checks the diff.
 - With Spec Kit feature planning, work through `tasks.md` and tick each task when it is done.
