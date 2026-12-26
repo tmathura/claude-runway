@@ -64,5 +64,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v0.4.0](release-run-v0.4.0.md), PR #199.
 - 2026-12-26: [#18 Burn the 5-hour share into its new value after a prompt](ticket-018.md). Commit `9e74f86`, PR #201, released as v0.5.0 (release, release run).
 - 2026-12-26: [Release run v0.5.0](release-run-v0.5.0.md), PR #201.
+- 2026-12-26: [#19 Pulse the recent pace figure while the pace is high](ticket-019.md). Commit `c19a73f`, PR #203, released as v0.6.0 (release, release run).
+- 2026-12-26: [Release run v0.6.0](release-run-v0.6.0.md), PR #203.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
