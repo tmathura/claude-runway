@@ -12,7 +12,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #15: Save a limits reading only when the event brought a new one](issue-015.md), closed
 - [Issue #16: Show the newest saved limits reading in every open session](issue-016.md), closed
 - [Issue #17: Show the recent pace of the 5-hour limit in the band](issue-017.md), closed
-- [Issue #18: Burn the 5-hour share into its new value after a prompt](issue-018.md), open
+- [Issue #18: Burn the 5-hour share into its new value after a prompt](issue-018.md), closed
 - [Issue #19: Pulse the recent pace figure while the pace is high](issue-019.md), open
 - [Issue #20: Empty the bar in steps when a limit window resets](issue-020.md), open
 - [Issue #21: Give the calm band more colour](issue-021.md), closed

@@ -62,5 +62,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [Release run v0.3.0](release-run-v0.3.0.md), PR #197.
 - 2026-12-26: [#21 Give the calm band more colour](ticket-021.md). Commit `5807235`, PR #199, released as v0.4.0 (release, release run).
 - 2026-12-26: [Release run v0.4.0](release-run-v0.4.0.md), PR #199.
+- 2026-12-26: [#18 Burn the 5-hour share into its new value after a prompt](ticket-018.md). Commit `9e74f86`, PR #201, released as v0.5.0 (release, release run).
+- 2026-12-26: [Release run v0.5.0](release-run-v0.5.0.md), PR #201.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

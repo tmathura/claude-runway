@@ -2,14 +2,14 @@
 kind: "issue"
 number: 18
 title: "Burn the 5-hour share into its new value after a prompt"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-14T23:36:20Z"
-closed_at: null
+closed_at: "2026-12-26T10:54:18Z"
 url: "https://github.com/tmathura/claude-runway/issues/18"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Notes for the run"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Notes for the run","Plan comparison"]
 ---
 
 # Issue #18: Burn the 5-hour share into its new value after a prompt
@@ -87,3 +87,36 @@ Example of the full burn, one frame for each line:
 - 2026-11-15: scope change. This ticket first asked for a plain flash of the share at 3 points or more. The owner asked for the burn in its place, with the three steps above.
 
 Depends on #21
+
+## Plan comparison
+
+Copilot CLI wrote a plan from this issue alone, before it saw Claude's plan. The plan of Codex is missing: it is at its usage limit until 2026-12-30.
+
+- **Agreed:** a new pure file `lib/burn.ts` for the frames; the rise that the mod already has; one function in `runway.ts` that runs a short animation and cancels itself; the state of the animation in `register`, not in the view; a start only when the timer of 30 seconds runs; the end on a new answer, `/clear`, a resume and the end of the session; the same tests; release 0.5.0.
+- **Different, the old value:** Copilot CLI takes the share that the band showed just before the end of the answer. Claude's plan takes the share at the end of the prompt before. Claude Code reports each whole point while the answer runs, so the share just before its end is often the new one already.
+- **Different, a rise that does not change the shown number:** Copilot CLI starts no animation. Claude's plan starts it, because the issue sets only the limits of 1 and 3 points.
+- **Different, the characters:** Copilot CLI keeps the `%` in each frame. Claude's plan burns it too in the third and the fourth frame, as the example in this issue shows.
+- **Different, the ember:** Copilot CLI shows `░▒` and then the new value in bold. Claude's plan lets only the last digit glow, so that a cheap prompt stays quiet.
+- **Different, the colours:** Copilot CLI proposes four numbered terminal colours with an estimated contrast. Claude's plan has three colour codes with a computed contrast of 3.8 or more. The type file of Claude Code allows a colour code in a drawn text.
+- **Different, a new decision record:** Copilot CLI wants one. Records 0015 and 0017 already hold these decisions, and the research file holds the rest.
+- **Taken from Copilot CLI:** nothing new; its test cases are all in the task list.
+
+Analyze: clean after 6 passes; left: none
+
+Plan review: 1 round, Copilot CLI needs-attention, Codex not available (usage limit); exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/018-burn-five-hour-share/
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T10:21:16Z, https://github.com/tmathura/claude-runway/issues/18#issuecomment-8090663897
+
+Plan review round 1 (2026-12-26): Copilot CLI needs-attention. Codex: not available (usage limit).
+
+fixed: Copilot CLI: no scenario and no test for a report of the new share before the answer ends: medium: added as scenario 4 of story 1 and in T005; the return of the old value is accepted, and the spec says why
+
+fixed: Copilot CLI: the rise holds the use of other sessions, but a share that another session saved starts no animation: medium: the scenario now says what decides: only an answer of the main thread starts an animation
+
+rejected: Copilot CLI: no requirement asks for the release, and there is no way to turn the animation off: medium: this issue asks for a minor release and for no option. Decision record 0019 is in the repo. The tests count the redraws and the timers with the test clock, which proves SC-001 and SC-002
+
+loop ended: no finding changed a requirement or a contract
