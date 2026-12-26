@@ -28,9 +28,11 @@ whose it is. The comparison is in pure functions in `lib/view.ts`; `runway.ts` o
   - `EMPTY` has both times as `null`. `withClear` keeps both.
   - `savedAt(saved, now)`: the time of a record, or `null` when it is absent, no number, or later than now. `now` is
     the clock just after the read of the record, never the time of the event.
-  - `withSaved` (start, as today) also sets `limitsAt` from the record.
+  - `withSaved` (start, as today) also sets `limitsAt` from the record. It takes none when the last own limits of the
+    session were an empty list.
   - `withNewer(view, saved, now)` (tick): returns the same view when the record has no time, is not later than
-    `limitsAt`, or has no limit whose reset is ahead. Otherwise the limits of the record, with `limitsAt`.
+    `limitsAt` (a `limitsAt` later than now counts as none), or has no limit whose reset is ahead, and when the last
+    own limits of the session were an empty list. Otherwise the limits of the record, with `limitsAt`.
   - `withMeasure(view, reading, now)`: a measure that names `rateLimits` sets the limits and both times. Another
     one sets the limits only while `limitsAt` equals `ownAt`, and no time.
   - `withStart`: limits of the start replace those of the saved record, and set both times to `null`. This holds
@@ -38,9 +40,13 @@ whose it is. The comparison is in pure functions in `lib/view.ts`; `runway.ts` o
   - `withTurn`: a turn with token counts above zero and a usable list (one with a limit that can be read, or an empty
     one) sets the limits and both times. Any other turn is handled as a measure that does not name `rateLimits`.
 - `runway.ts`:
-  - `follow` gets the time of the event. It saves only when `ownAt` equals that time after the update, so the event
-    brought limits. It reads the record, then the clock, and does not save when `savedAt` of the record is later than
-    the event. After a save it notes that this session saved since the last tick.
+  - The end of a turn reads the clock before every other call.
+  - `follow` gets the time of the event. It takes the view before and after the change inside the update, so that two
+    events at the same time do not hide from each other that the limits left. It saves only when `ownAt` equals that
+    time after the update, so the event brought limits. It reads the record, then the clock, and does not save when
+    `savedAt` of the record is later than the event. The event that took the limits away deletes the record by the
+    same rule, also when a later event has set `ownAt` since. After a save it notes that this session saved since the
+    last tick.
   - The tick reads the record, unless the session saved since the last tick, and updates the view only when
     `withNewer` gives another view. Then it asks for a new draw, because the draw of the tick came before the read.
   - The shape tag is `view-3`.

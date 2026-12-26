@@ -49,3 +49,31 @@ A record that another session saves just before that tick shows one tick later, 
 **Decision**: a saved time later than now counts as no time. The next answer replaces such a record.
 
 **Rejected**: trust the time. A record that was saved while the clock was wrong would block each save until that time.
+
+## §7 A session with no limits (2026-12-26)
+
+**Decision**: when the last answer of a session said that its account has no limits, the session takes no record. An
+API key in one project and a subscription in another one are then both right. A later answer with limits ends this.
+
+**Rejected**: take each later record. The session would show the limits of another account, with `≈` at a real cost.
+
+## §8 The time of a turn (2026-12-26)
+
+**Decision**: the limits of a turn get the time of its end, as the owner decided. A long answer can bring them some
+time before that. When another session saves a newer reading in between, the older one wins until the next answer.
+
+**Rejected**: keep the time of an earlier measure when the figures are equal. Equal figures can also be a new reading.
+
+## §9 Shown limits with a time in the future (2026-12-26)
+
+**Decision**: on a tick, a `limitsAt` later than now counts as no time. After the clock was set back, the next record
+with a usable time is shown.
+
+**Rejected**: trust `limitsAt`. An idle session would then keep its old share until the clock passes that time again.
+
+## §10 The limits left, and a later record is there (2026-12-26)
+
+**Decision**: the record stays. Another session saved it after this event, so it is the newer reading (FR-003).
+
+**Rejected**: always delete it, as version 0.1.2 does. The reading of another session would be lost until its next
+answer.

@@ -45,7 +45,16 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
   const clock = mock.clock(on, { now: NOW });
   const store = new Map(Object.entries(saved));
   // beforeRead gets the number of the read, so a test can change the store between two reads.
-  const it = { clock, store, isReadOnly: false, reads: 0, writes: 0, deletes: 0, beforeRead: (_read: number): void | Promise<void> => {} };
+  const it = {
+    clock,
+    store,
+    isReadOnly: false,
+    reads: 0,
+    writes: 0,
+    deletes: 0,
+    beforeRead: (_read: number): void | Promise<void> => {},
+    beforeUsage: (): void | Promise<void> => {}
+  };
   on("store.get", async (_, e) => {
     await it.beforeRead(++it.reads);
     return { value: store.get(e.key) } as never;
@@ -62,7 +71,10 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     return { value: void store.delete(e.key) } as never;
   });
   let asked = 0;
-  on("session.usage", () => ({ value: readings[Math.min(asked++, readings.length - 1)] }) as never);
+  on("session.usage", async () => {
+    await it.beforeUsage();
+    return { value: readings[Math.min(asked++, readings.length - 1)] } as never;
+  });
   on("session.model", () => ({ value: "model-a" }) as never);
   on("agent.list", () => ({ value: [] }) as never);
   on("session.start", (_, e) => ({ cwd: e.cwd }) as never);
@@ -685,4 +697,86 @@ test("a saved reading with no usable time changes nothing on a tick", async ($, 
     expect(it.reads).toBe(reads + 1);
     expect(await shown($, "terminal")).toContain("39%");
   }
+});
+
+const EMPTIED = { ...usage(39, 60_000, 1.5), rateLimits: [] };
+
+test("a session whose answer brought no limits takes no later reading, and its next answer leaves that one", async ($, on) => {
+  const it = world(on, [NOTHING, EMPTIED]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  const other = record(41, NOW + 1000);
+  it.store.set("limits", other);
+  const reads = it.reads;
+  await it.clock.advance(2 * TICK);
+  expect(it.reads).toBeGreaterThan(reads);
+  expect(await shown($, "terminal")).not.toContain("5h");
+
+  await $.turn.complete(TURN as never);
+  expect(it.store.get("limits")).toEqual(other);
+  expect(it.deletes).toBe(0);
+});
+
+test("a session whose answer brought no limits takes no saved reading when it starts again", async ($, on) => {
+  const it = world(on, [NOTHING, EMPTIED]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  const other = record(41, NOW);
+  it.store.set("limits", other);
+  await $.session.start(START);
+
+  expect(await shown($, "terminal")).not.toContain("5h");
+  expect(it.store.get("limits")).toEqual(other);
+});
+
+test("limits that left the account leave a later reading of another session in the store", async ($, on) => {
+  const it = world(on, [usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  const other = record(41, NOW + 1000);
+  it.beforeRead = async () => {
+    await it.clock.set(NOW + 2000);
+    it.store.set("limits", other);
+  };
+  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+
+  expect(await shown($, "terminal")).not.toContain("5h");
+  expect(it.store.get("limits")).toEqual(other);
+  expect(it.deletes).toBe(0);
+});
+
+test("a turn that ends while a measure takes the limits away does not keep the saved reading", async ($, on) => {
+  const it = world(on, [usage(39, 60_000, 1.5), EMPTIED], { limits: record(39, NOW - 1000) });
+  let isMeasuring = false;
+  on("state.set", async (_, e, next) => {
+    const result = await next(e);
+    // The whole turn runs between the write of the measure and what the measure does next.
+    if (isMeasuring) {
+      isMeasuring = false;
+      await it.clock.set(NOW + 1000);
+      await $.turn.complete(TURN as never);
+    }
+    return result;
+  });
+  await $.session.start(START);
+  isMeasuring = true;
+  await $.session.measure({ ...EMPTIED, changed: ["rateLimits"] } as never);
+
+  expect(isMeasuring).toBe(false);
+  expect(await shown($, "terminal")).not.toContain("5h");
+  expect(it.store.has("limits")).toBe(false);
+});
+
+test("a reading that another session saves while the turn reads its figures stays", async ($, on) => {
+  const other = record(41, NOW + 1000);
+  const it = world(on, [NOTHING, usage(39, 60_000, 1.5)]);
+  await $.session.start(START);
+  it.beforeUsage = async () => {
+    await it.clock.set(NOW + 2000);
+    it.store.set("limits", other);
+  };
+  await $.turn.complete(TURN as never);
+
+  expect(await shown($, "terminal")).toContain("39%");
+  expect(it.store.get("limits")).toEqual(other);
+  expect(it.writes).toBe(0);
 });

@@ -83,8 +83,9 @@ sequenceDiagram
 - An absent or wrong context or cost figure keeps the last good one. The band can then show an
   older figure and not an empty part.
 - The view keeps two times: the time of the limits that it shows, and the time of the last limits that this session
-  got itself. When they differ, the limits came from another session. Then only an answer, or a measure that says
-  that the limits moved, replaces them with the session's own.
+  got itself. When they differ, the limits came from another session. Then only an answer, or a measure that says that
+  the limits moved, replaces them with the session's own. A session whose last answer said that the account has no
+  limits takes none from another session.
 - A subagent's turn does not count as a prompt. It changes only the agents count.
 - A function in `lib/` that gets an absent or wrong figure returns "no reading". A hook has no
   `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest.

@@ -91,9 +91,10 @@ export const register: Register = (on) => {
   on("turn.complete", async ($, e, next) => {
     // A subagent's turn is not a prompt of the main thread: it changes the agents count only.
     if (e.agentId === undefined) {
+      // Another session can save while the calls below run: its reading must be the later one.
+      const now = await $.clock.now();
       const usage = await $.session.usage();
       const model = await $.session.model();
-      const now = await $.clock.now();
       const turn = { reading: usage, tokens: e.usage ?? null, now, model };
       if (await follow($, now, (before) => withTurn(before, turn))) {
         hasSavedSinceTick = true;
@@ -166,12 +167,17 @@ async function takeNewer($: EngineInterface) {
 // saved: another session shows no other. The saved limits are deleted only when this update took
 // the view's limits away. True means that this session saved a reading.
 async function follow($: EngineInterface, at: number, change: (before: View) => View): Promise<boolean> {
-  const had = (await read($, view)).limits.length > 0;
-  await update($, view, change);
+  let isGone = false;
+  // Compared outside the update, another event at the same time could hide that the limits left.
+  await update($, view, (before) => {
+    const after = change(before);
+    isGone = before.limits.length > 0 && after.limits.length === 0;
+    return after;
+  });
   const { limits, ownAt } = await read($, view);
   const lasting = limits.filter((limit) => !Number.isNaN(Date.parse(limit.resetsAt ?? "")));
-  const isGone = limits.length === 0 && had;
-  if (ownAt !== at || (lasting.length === 0 && !isGone)) {
+  // The event that took the limits away deletes, also when a later event has set the times since.
+  if (!isGone && (ownAt !== at || lasting.length === 0)) {
     return false;
   }
 

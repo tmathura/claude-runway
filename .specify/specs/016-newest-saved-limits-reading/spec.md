@@ -25,6 +25,17 @@
 - A saved time that is later than the clock of this session counts as no time. Without this rule, a record
   that was saved while the clock was wrong would stop every later save ([research.md](research.md) §6).
 
+### Session 2026-12-26 (code review round 1)
+
+- A session whose last answer said that its account has no limits takes no record (FR-011). Before, it took each later
+  one ([research.md](research.md) §7).
+- The time of a turn is read at its end, before every other call. A long answer can bring its limits earlier, so
+  SC-002 now names its limits ([research.md](research.md) §8).
+- A time of the shown limits that is later than now counts as no time (FR-012). Before, only the saved time had this
+  rule ([research.md](research.md) §9).
+- When the limits left the account, a record with a later time stays (FR-007). Before, the record was always deleted
+  ([research.md](research.md) §10).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See the newest limits in every open session (Priority: P1)
@@ -94,8 +105,12 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
   session keeps its own limits.
 - The record is no reading (a text, no `limits`, a time that is not a number): the band does not change.
 - The time of the record is later than the clock at the moment of the read: it counts as a record with no time.
-- The limits left the account: the parts and the record go, as today. An older record that comes back later
-  is not shown.
+- The limits left the account: the parts and the record go, as today. A record with a later time stays in the store,
+  because another session saved it.
+- The last answer of this session said that its account has no limits, for example with an API key: the session takes
+  no record, also not a later one, and also not when the mod is loaded again.
+- The clock of the computer was set back, so the time of the shown limits is later than now: a record with a time that
+  is not later than now replaces them.
 - An answer with limits that have no reset time: the session shows them and saves nothing, as today. An
   older record does not replace them.
 - A new session has limits of its own at its start: it shows them and not the saved ones, as today.
@@ -116,20 +131,24 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
   and a usable list of limits (one with a limit that can be read, or an empty one), and a measure that names
   `rateLimits` in `changed`.
 - **FR-003**: The mod MUST NOT replace a saved record whose time is later than the time of the event. A record with
-  the same time or with no time counts as older. The one exception is two saves within milliseconds
-  ([research.md](research.md) §4).
+  the same time, with no time or with a time later than now counts as older. The one exception is two saves within
+  milliseconds ([research.md](research.md) §4).
 - **FR-004**: On each tick of the 30-second timer, the mod MUST read the record and show its limits when its time
   is later than the time of the limits that the session shows. The whole record replaces them, and the
   mod MUST draw the band again after that.
 - **FR-005**: The mod MUST NOT read the record on a tick when the session saved a reading of its own since the
   tick before.
 - **FR-006**: A record with no time, or with a time later than now, MUST NOT replace any reading on a tick.
-- **FR-007**: The rules of today MUST hold: a saved limit whose reset time has passed is not shown, only a
-  limit whose reset time is a date is saved, and the record is deleted when the limits left the account.
+- **FR-007**: The rules of today MUST hold: a saved limit whose reset time has passed is not shown, only a limit whose
+  reset time is a date is saved, and the record is deleted when the limits left the account, unless its time is later
+  than the time of that event.
 - **FR-008**: A record of another session MUST NOT change the cost mark, the context, the chart or the cache.
 - **FR-009**: A measure that does not name `rateLimits`, and a turn that sent nothing to the model, MUST NOT replace
   limits that came from a newer record of another session.
 - **FR-010**: The mod MUST use only `$.store`, `$.state` and the clock for this. No network, no file.
+- **FR-011**: A session whose last own limits were an empty list MUST NOT take a record, on a tick or when the session
+  starts again in the same process.
+- **FR-012**: A time of the shown limits that is later than now MUST count as no time on a tick.
 
 ### Key Entities
 
@@ -143,10 +162,11 @@ A person updates the mod. The record that version 0.1.2 saved has no time.
 
 - **SC-001**: A share that one session gets is in every other open session within 60 seconds: one tick, or two
   when the first one is skipped (FR-005).
-- **SC-002**: No session ever goes back to a reading that is older than the one it shows.
+- **SC-002**: A tick never takes a session back to a reading that is older than the one it shows. The time of a
+  reading is the time of its event ([research.md](research.md) §4 and §8 give the limits of that).
 - **SC-003**: An idle session does one read of the store every 30 seconds, and no write.
 
 ## Assumptions
 
-- All sessions on one computer use the same account. The record has no account name, as today.
+- All sessions on one computer that have limits use the same account. The record has no account name, as today.
 - The sessions use the same clock, because they run on one computer.

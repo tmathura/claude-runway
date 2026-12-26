@@ -462,3 +462,34 @@ test("a new conversation keeps a later reading of another session and both times
   assert.equal(share(cleared), 41);
   assert.deepEqual(times(cleared), [NOW + 1000, NOW]);
 });
+
+test("a session whose last own list of limits was empty takes no later saved reading until it gets limits", () => {
+  const first = withTurn(EMPTY, answer(39, NOW));
+  const later = record(41, NOW + 2000);
+  const answered = withTurn(first, { ...answer(39, NOW + 1000), reading: { rateLimits: [] } });
+  const measured = withMeasure(first, { rateLimits: [], changed: ["rateLimits"] }, NOW + 1000);
+
+  for (const view of [answered, measured]) {
+    assert.equal(withNewer(view, later, NOW + 3000), view);
+
+    const next = withTurn(view, answer(40, NOW + 1500));
+    assert.equal(share(next), 40);
+    assert.equal(share(withNewer(next, later, NOW + 3000)), 41);
+  }
+  assert.equal(share(withNewer(EMPTY, later, NOW + 3000)), 41);
+});
+
+test("a session whose last own list of limits was empty takes no saved reading when it starts again", () => {
+  const view = withTurn(EMPTY, { ...answer(39, NOW), reading: { rateLimits: [] } });
+  const started = withSaved(view, record(41, NOW + 1000), NOW + 2000);
+
+  assert.equal(started, view);
+  assert.equal(withNewer(started, record(42, NOW + 3000), NOW + 4000), view);
+});
+
+test("shown limits with a time in the future give way to a saved reading with a usable time", () => {
+  const before = withTurn(EMPTY, answer(39, NOW + 5000));
+
+  assert.deepEqual(times(withNewer(before, record(41, NOW - 1000), NOW)), [NOW - 1000, NOW + 5000]);
+  assert.equal(withNewer(before, record(41, NOW - 1000), NOW + 5000), before);
+});

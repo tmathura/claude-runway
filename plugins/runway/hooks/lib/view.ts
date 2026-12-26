@@ -172,9 +172,14 @@ export function savedAt(saved: unknown, now: number): number | null {
   return isRecord(saved) && isNumber(saved.at) && saved.at <= now ? saved.at : null;
 }
 
+// The last limits of this session were an empty list: a saved reading is then another account's.
+function hasNoLimits(view: View): boolean {
+  return view.limits.length === 0 && view.ownAt !== null && view.limitsAt === view.ownAt;
+}
+
 export function withSaved(view: View, saved: unknown, now: number): View {
   const limits = savedLimits(saved, now);
-  if (view.limits.length > 0 || limits.length === 0) {
+  if (view.limits.length > 0 || limits.length === 0 || hasNoLimits(view)) {
     return view;
   }
   return { ...view, limits, limitsAt: savedAt(saved, now) };
@@ -183,9 +188,11 @@ export function withSaved(view: View, saved: unknown, now: number): View {
 export function withNewer(view: View, saved: unknown, now: number): View {
   const at = savedAt(saved, now);
   const limits = savedLimits(saved, now);
+  // After the clock was set back, a time in the future would keep every later reading out.
+  const shownAt = view.limitsAt !== null && view.limitsAt <= now ? view.limitsAt : null;
 
   // The same object back means "nothing to write" to the caller.
-  if (at === null || (view.limitsAt !== null && at <= view.limitsAt) || limits.length === 0) {
+  if (at === null || (shownAt !== null && at <= shownAt) || limits.length === 0 || hasNoLimits(view)) {
     return view;
   }
   return { ...view, limits, limitsAt: at };
