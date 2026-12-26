@@ -56,7 +56,9 @@ Built by `npm run history`. Do not edit.
 - 2026-12-26: [#92 Post each plan review round as a comment on the issue](ticket-092.md). Commit `82519ce`, PR #189, merged, not a release.
 - 2026-12-26: [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](ticket-141.md). Commit `9ae0722`, PR #191, merged, not a release.
 - 2026-12-26: [#13 Show the save of the limits after a turn in the architecture diagram](ticket-013.md). Commit `62977bb`, PR #193, merged, not a release.
-- 2026-12-26: [#16 Show the newest saved limits reading in every open session](ticket-016.md). Commit `4885e8e`, PR #195, merged with version 0.2.0, not released (release run).
+- 2026-12-26: [#16 Show the newest saved limits reading in every open session](ticket-016.md). Commit `4885e8e`, PR #195, released as v0.2.0 (release, release run).
 - 2026-12-26: [Release run v0.2.0](release-run-v0.2.0.md), PR #195.
+- 2026-12-26: [#17 Show the recent pace of the 5-hour limit in the band](ticket-017.md). Commit `6ee4888`, PR #197, released as v0.3.0 (release, release run).
+- 2026-12-26: [Release run v0.3.0](release-run-v0.3.0.md), PR #197.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

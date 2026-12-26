@@ -114,3 +114,6 @@ Built by `npm run history`. Do not edit.
 - [PR #191: [#141] Bring the bug skills up to Spec Kit 1.2.2](pull-191.md), merged
 - [PR #193: [#13] Show the save after a turn in the diagram](pull-193.md), merged
 - [PR #195: [#16] Show the newest saved limits in every open session](pull-195.md), merged
+- [PR #197: [#17] Show the recent pace of the 5-hour limit in the band](pull-197.md), merged
+- [Release v0.2.0](release-v0.2.0.md), published
+- [Release v0.3.0](release-v0.3.0.md), published
