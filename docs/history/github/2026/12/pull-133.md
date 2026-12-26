@@ -26,17 +26,6 @@ Raw copy from GitHub. Do not edit: `npm run history -- export` rewrites this fil
 
 **Body** by `dependabot[bot]`, 2026-12-25T09:54:02Z, https://github.com/tmathura/claude-runway/pull/133
 
-[//]: # (dependabot-start)
-⚠️  **Dependabot is rebasing this PR** ⚠️ 
-
-Rebasing might not happen immediately, so don't worry if this takes some time.
-
-Note: if you make any changes to this PR yourself, they will take precedence over the rebase.
-
----
-
-[//]: # (dependabot-end)
-
 Bumps [typescript](https://github.com/microsoft/TypeScript) from 7.0.2 to 7.1.2.
 <details>
 <summary>Release notes</summary>
@@ -100,7 +89,7 @@ Bumps [typescript](https://github.com/microsoft/TypeScript) from 7.0.2 to 7.1.2.
 > - **Layers**: Organization UI
 > - **Review profile**: CHILL
 > - **Plan**: Advanced
-> - **Run ID**: `388b55da-d28b-499c-8534-302980b12e2a`
+> - **Run ID**: `06a3723c-6086-455c-b926-813825a7f518`
 > 
 > </dd>
 > </dl>
