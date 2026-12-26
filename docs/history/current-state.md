@@ -2,23 +2,22 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T10:04:07Z
-- Last release: [v0.4.0](github/2026/12/release-v0.4.0.md), published 2026-12-26
+- Newest event in the raw copies: 2026-12-26T10:55:59Z
+- Last release: [v0.5.0](github/2026/12/release-v0.5.0.md), published 2026-12-26
 - Decision records: 19 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-26: [#18 Burn the 5-hour share into its new value after a prompt](2026/12/ticket-018.md), released as v0.5.0 (release, release run)
 - 2026-12-26: [#21 Give the calm band more colour](2026/12/ticket-021.md), released as v0.4.0 (release, release run)
 - 2026-12-26: [#17 Show the recent pace of the 5-hour limit in the band](2026/12/ticket-017.md), released as v0.3.0 (release, release run)
 - 2026-12-26: [#16 Show the newest saved limits reading in every open session](2026/12/ticket-016.md), released as v0.2.0 (release, release run)
 - 2026-12-26: [#13 Show the save of the limits after a turn in the architecture diagram](2026/12/ticket-013.md), merged, not a release
-- 2026-12-26: [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](2026/12/ticket-141.md), merged, not a release
 
-## Open issues (3)
+## Open issues (2)
 
-- [#18 Burn the 5-hour share into its new value after a prompt](github/2026/11/issue-018.md) (`enhancement`)
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 
