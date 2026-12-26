@@ -501,7 +501,7 @@ Things to know:
 - Do not run `/speckit-bug-fix` again when `fix.md` exists. For a later fix, delete `test.md` first, then change
   the code, add a dated entry to `fix.md`, and run `/speckit-bug-test` again. So a `test.md` that exists always
   describes the present fix.
-- The bug folder gets a `review.html` as a spec folder does, by the same rule, just before each push
+- The bug folder gets a `review.md` as a spec folder does, by the same rule, just before each push
   (step 8 of "Ticket workflow", above).
 
 ### Keeping the spec current

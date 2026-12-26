@@ -24,7 +24,7 @@ Stop and report if one of these fails:
    would see that commit. Read `git status --porcelain --untracked-files=all`:
    - A tracked change, staged or not, or an untracked file that this ticket made: stop, and name each file.
      The caller commits it and runs a review round first. Under `workflow-auto`, the ticket is Not done.
-     When the only such file is the `review.html` of the ticket's planning folder, and it was not written by
+     When the only such file is the `review.md` of the ticket's planning folder, and it was not written by
      hand ("Spec review page" in REFERENCE.md says how to tell), a page step was cut off: check 6 fails.
    - An untracked file in the ticket's planning folder, or one that you cannot place, counts as the ticket's.
    - Any other untracked file: go on, and list it in the report ("Output"). A push sends only commits.

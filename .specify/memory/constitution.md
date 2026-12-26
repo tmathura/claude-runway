@@ -60,8 +60,8 @@ including sessions with private code.
   the least urgent first. It MUST NOT wrap to a second row or cut a part in the middle.
 - The mod MUST work the same on macOS, Linux and Windows.
 - Repo scripts MUST use Node or bash (Git Bash on Windows). They MUST NOT use PowerShell or fixed
-  paths. One exception: the builder of the spec review page is Python, kept as copied from
-  `tmathura/copilot-plugin-cc`, so that the two repos share one builder.
+  paths. One exception: the builder of the spec review page is Python. It started as a copy from
+  `tmathura/copilot-plugin-cc`, and this repo now keeps its own version.
 
 ### V. Tested, including failure paths
 
@@ -155,4 +155,4 @@ including sessions with private code.
 Why: the agent trusts the spec folder at the start of each session. Each copy of a fact can go stale, and
 reviews then find the copies one at a time.
 
-**Version**: 1.5.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-26
+**Version**: 1.5.1 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-26

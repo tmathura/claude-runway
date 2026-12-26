@@ -36,7 +36,7 @@ planning folder.
    there again, which asks when the issue is open. A closed PR counts as no PR: name it in the report.
    Having no PR is fine. Do not open an ended review loop again ("Resume" under "No requirement or contract
    change" in `REVIEW-LOOP.md`, read after point 4 when the worktree does not have that file). When
-   `git status` lists the planning folder's `review.html`, and it was not written by hand ("Spec review page"
+   `git status` lists the planning folder's `review.md`, and it was not written by hand ("Spec review page"
    in REFERENCE.md), a page step was cut off. Put the page back first:
    `git restore --staged --worktree -- <file>` when `HEAD` has it, or else
    `git rm -qf --cached --ignore-unmatch -- <file>` and `rm -f -- <file>`.
@@ -73,7 +73,7 @@ commit, push or merge, whatever the row.
 | 9 | Changes of the ticket are not committed | When the loop of Step 7 has ended and the PR is open and no draft: "Resume" in `REVIEW-LOOP.md`, its part for the PR review loop. Otherwise Step 4: compare them with the plan, finish them, then Step 5 |
 | 10 | No commit has the work, or the loop of Step 7 has not ended and a part of the work is missing: an open task in `tasks.md`, no `fix.md`, no `test.md`, or another part of the plan | Step 4, or Step 5 when only `test.md` is missing |
 | 11 | The review loop of Step 7 has not ended ("Resume" in `REVIEW-LOOP.md`) | Step 7 |
-| 12 | There is no open PR, or it is a draft, or the newest `Address review round` commit is not on `origin`, or point 3 of "Resume" put a `review.html` back | Step 8, with its page step and its draft check. Commits that are not pushed get no new review |
+| 12 | There is no open PR, or it is a draft, or the newest `Address review round` commit is not on `origin`, or point 3 of "Resume" put a `review.md` back | Step 8, with its page step and its draft check. Commits that are not pushed get no new review |
 | 13 | An open PR | "Resume" in `REVIEW-LOOP.md`, its part for the PR review loop: it says whether to push first. When that loop has ended for the head of the branch: Step 9 |
 
 ## A merged ticket
