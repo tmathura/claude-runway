@@ -166,7 +166,7 @@ test("the shared settings refuse an edit of a managed file only, and allow only 
   assert.ok(flat(read(".claude/skills/workflow-auto/SKILL.md")).includes("Never edit `.claude/settings.json`, except in a ticket whose issue asks for it"));
 });
 
-test("workflow-auto overwrites test.md in a run that the hook asks for", () => {
+test("CLAUDE.md says when a check of a subagent counts", () => {
   assert.ok(flat(read("CLAUDE.md")).includes("A check that a subagent ran counts only by the exit code and the output in its report."));
 });
 
