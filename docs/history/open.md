@@ -4,7 +4,7 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 ## Issues
 
-- [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
+None.
 
 ## PRs
 

@@ -10,4 +10,4 @@ Built by `npm run history`. Do not edit. What this folder holds and who writes i
 ## Months
 
 - [2026-11](2026/11/README.md): 10 merged changes, 3 release runs; [31 raw copies](github/2026/11/README.md)
-- [2026-12](2026/12/README.md): 59 merged changes, 5 release runs; [121 raw copies](github/2026/12/README.md)
+- [2026-12](2026/12/README.md): 60 merged changes, 6 release runs; [123 raw copies](github/2026/12/README.md)
