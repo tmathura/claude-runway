@@ -2,7 +2,7 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-26T04:10:09Z
+- Newest event in the raw copies: 2026-12-26T04:27:24Z
 - Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
 - Decision records: 18 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
@@ -10,13 +10,13 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 
 ## Last merged changes
 
+- 2026-12-26: [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](2026/12/ticket-091.md), merged, not a release
 - 2026-12-26: [#90 Build the spec review page as Markdown that GitHub shows](2026/12/ticket-090.md), merged, not a release
 - 2026-12-26: [#89 Deny force-pushes and edits of managed Spec Kit files in the shared settings](2026/12/ticket-089.md), merged, not a release
 - 2026-12-26: [#88 Keep the owner's answer to a hold when a later run meets the same question](2026/12/ticket-088.md), merged, not a release
 - 2026-12-26: [#87 Let workflow-auto start from a new task text](2026/12/ticket-087.md), merged, not a release
-- 2026-12-26: [#86 Let workflow-auto take an issue number with instructions from the owner](2026/12/ticket-086.md), merged, not a release
 
-## Open issues (10)
+## Open issues (9)
 
 - [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
 - [#16 Show the newest saved limits reading in every open session](github/2026/11/issue-016.md) (`enhancement`, `question`): waits for the owner
@@ -25,7 +25,6 @@ Built by `npm run history`. Do not edit. Read this page first, then check the fi
 - [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
 - [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
 - [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#91 Colour the changed diagram boxes and add alert boxes to the spec review page](github/2026/12/issue-091.md) (`enhancement`)
 - [#92 Post each plan review round as a comment on the issue](github/2026/12/issue-092.md) (`enhancement`)
 - [#141 Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](github/2026/12/issue-141.md) (`enhancement`)
 

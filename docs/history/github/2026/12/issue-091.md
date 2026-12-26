@@ -2,14 +2,14 @@
 kind: "issue"
 number: 91
 title: "Colour the changed diagram boxes and add alert boxes to the spec review page"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-23T20:19:03Z"
-closed_at: null
+closed_at: "2026-12-26T04:27:24Z"
 url: "https://github.com/tmathura/claude-runway/issues/91"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #91: Colour the changed diagram boxes and add alert boxes to the spec review page
@@ -49,3 +49,22 @@ A box that a change adds, removes or changes has a fixed colour. One or two aler
 - [ ] `npm run build`, `npm test` and `npm run check-version` pass.
 
 Depends on #90
+
+
+## Plan comparison
+
+Copilot CLI wrote a plan from the issue text alone. The plan of Codex is missing: its account hit the usage limit on 2026-12-25.
+
+- **Both agree:** only the skill text changes; the exact colours for a removed, a new and a changed box; the words still say what changed; no colours in a `sequenceDiagram`; the limit, the use and the form of the alert boxes; the text says what the build cannot check; "note boxes" becomes "note fields for the reviewer"; the owner looks at the page in both themes.
+- **Different:** nothing in the approach.
+- **Added by the plan:** a row in the test of the skill text, and one sample that goes through GitHub's renderer.
+
+Changed by the plan review:
+
+- The test checks each colour line in its exact form and each rule for the alert boxes (Copilot CLI).
+
+Rejected:
+
+- Copilot CLI: the skill still builds HTML: this ticket starts only after #90 is merged.
+
+Plan review: 1 round, Codex not available (usage limit), Copilot CLI needs-attention; exit: no finding changed a requirement or a contract

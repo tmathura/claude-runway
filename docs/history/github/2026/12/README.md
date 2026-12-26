@@ -46,7 +46,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #88: Keep the owner's answer to a hold when a later run meets the same question](issue-088.md), closed
 - [Issue #89: Deny force-pushes and edits of managed Spec Kit files in the shared settings](issue-089.md), closed
 - [Issue #90: Build the spec review page as Markdown that GitHub shows](issue-090.md), closed
-- [Issue #91: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-091.md), open
+- [Issue #91: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-091.md), closed
 - [Issue #92: Post each plan review round as a comment on the issue](issue-092.md), open
 - [Issue #93: Pause the macOS job in CI](issue-093.md), closed
 - [Issue #96: Build the spec review page once, just before each push](issue-096.md), closed
@@ -109,3 +109,4 @@ Built by `npm run history`. Do not edit.
 - [PR #181: [#88] Keep an owner's answer for a later hold](pull-181.md), merged
 - [PR #183: [#89] Deny risky commands in the settings](pull-183.md), merged
 - [PR #185: [#90] Build the spec review page as Markdown](pull-185.md), merged
+- [PR #187: [#91] Colour changed boxes on the review page](pull-187.md), merged
