@@ -1,13 +1,25 @@
+import type { Burn } from "./burn";
 import { cachePart } from "./cache";
 import { contextPart } from "./context";
 import { isNumber } from "./format";
 import { isLimitWindow, limitPart } from "./limits";
+import type { Drain } from "./limits";
 import { agentsPart, costPart } from "./meters";
-import type { Part, PartId, Tone, View } from "./view";
+import type { Part, PartId, ShareReading, Tone, View } from "./view";
 
 export const SEPARATOR = " │ ";
 
-export type Facts = { now: number; model: string | null; isWorking: boolean };
+export type Facts = {
+  now: number;
+  model: string | null;
+  isWorking: boolean;
+  burn: Burn | null;
+  // The pulse of the recent pace is at a dim step.
+  isDim: boolean;
+  // The bars that empty, and the frame that shows now.
+  drains: Drain[];
+  frame: number;
+};
 
 const URGENCY: Record<Tone, number> = { alert: 0, warn: 1, calm: 2 };
 
@@ -17,14 +29,19 @@ const DROP_ORDER: PartId[] = ["agents", "cost", "cache", "context", "7d", "5h"];
 export function describe(view: View, facts: Facts): Part[] {
   // Only a 5-hour or a 7-day window marks a subscription: a gateway's spend limit does not.
   const isSubscription = view.limits.some((entry) => isLimitWindow(entry.kind));
-  const limit = (kind: string) => {
+  const limit = (kind: string, recent: ShareReading[]) => {
     const reading = view.limits.find((entry) => entry.kind === kind);
-    return reading ? limitPart(reading, facts.now) : null;
+    if (!reading) {
+      return null;
+    }
+    const drain = facts.drains.find((entry) => entry.kind === kind && entry.to === reading.percentUsed);
+    const cells = drain ? drain.cells - facts.frame : 0;
+    return limitPart(reading, recent, facts.now, facts.burn, facts.isDim, cells);
   };
 
   const parts = [
-    limit("five_hour"),
-    limit("seven_day"),
+    limit("five_hour", view.recent),
+    limit("seven_day", []),
     contextPart(view.context, view.history, view.pace),
     cachePart(view.cache, view.isCompacted, {
       now: facts.now,

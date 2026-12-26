@@ -2,38 +2,26 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-22T10:04:25Z
-- Last release: [v0.1.2](github/2026/11/release-v0.1.2.md), published 2026-11-14
-- Decision records: 18 ([list](../decisions/README.md))
+- Newest event in the raw copies: 2026-12-26T12:16:53Z
+- Last release: [v0.7.0](github/2026/12/release-v0.7.0.md), published 2026-12-26
+- Decision records: 19 ([list](../decisions/README.md))
 - Gaps in the record: 2 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
-- 2026-12-22: [#50 Resume a history export after a summary of the conversation](2026/12/ticket-050.md), merged, not a release
-- 2026-12-11: [#43 Hold the run while a release waits for a fix ticket or a publish answer](2026/12/ticket-043.md), merged, not a release
-- 2026-12-10: [#42 Check the release tag again just before each publish](2026/12/ticket-042.md), merged, not a release
-- 2026-12-10: [#39 Use the singular for one find in the export message](2026/12/ticket-039.md), merged, not a release
-- 2026-12-10: [#36 Check the release tag with one tag check, also after the release is created](2026/12/ticket-036.md), merged, not a release
+- 2026-12-26: [#20 Empty the bar in steps when a limit window resets](2026/12/ticket-020.md), released as v0.7.0 (release, release run)
+- 2026-12-26: [#19 Pulse the recent pace figure while the pace is high](2026/12/ticket-019.md), released as v0.6.0 (release, release run)
+- 2026-12-26: [#18 Burn the 5-hour share into its new value after a prompt](2026/12/ticket-018.md), released as v0.5.0 (release, release run)
+- 2026-12-26: [#21 Give the calm band more colour](2026/12/ticket-021.md), released as v0.4.0 (release, release run)
+- 2026-12-26: [#17 Show the recent pace of the 5-hour limit in the band](2026/12/ticket-017.md), released as v0.3.0 (release, release run)
 
-## Open issues (14)
+## Open issues (0)
 
-- [#13 Show the save of the limits after a turn in the architecture diagram](github/2026/11/issue-013.md) (`documentation`, `question`): waits for the owner
-- [#14 Keep a feature.json file that is inside a bug folder](github/2026/11/issue-014.md) (`bug`)
-- [#16 Show the newest saved limits reading in every open session](github/2026/11/issue-016.md) (`enhancement`, `question`): waits for the owner
-- [#17 Show the recent pace of the 5-hour limit in the band](github/2026/11/issue-017.md) (`enhancement`)
-- [#18 Burn the 5-hour share into its new value after a prompt](github/2026/11/issue-018.md) (`enhancement`)
-- [#19 Pulse the recent pace figure while the pace is high](github/2026/11/issue-019.md) (`enhancement`)
-- [#20 Empty the bar in steps when a limit window resets](github/2026/11/issue-020.md) (`enhancement`)
-- [#21 Give the calm band more colour](github/2026/11/issue-021.md) (`enhancement`)
-- [#48 Create the release so that a tag on another commit cannot win](github/2026/12/issue-048.md) (`enhancement`)
-- [#49 Read every release with the tag in Setup and at the start of a run, drafts too](github/2026/12/issue-049.md) (`enhancement`)
-- [#53 Check every red CI run on main once and make at most one fix ticket](github/2026/12/issue-053.md) (`enhancement`)
-- [#58 Start the CodeQL scan of a PR when GitHub does not start it](github/2026/12/issue-058.md) (`enhancement`)
-- [#59 Count a CodeRabbit review that is carried forward in the review poll](github/2026/12/issue-059.md) (`bug`)
-- [#60 Open a new PR when the only PR of the branch is closed](github/2026/12/issue-060.md) (`bug`)
+None.
 
-## Open PRs (2)
+## Open PRs (3)
 
 - [#54 build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](github/2026/12/pull-054.md) (`dependencies`, `github_actions`)
 - [#55 build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](github/2026/12/pull-055.md) (`dependencies`, `javascript`)
+- [#133 build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](github/2026/12/pull-133.md) (`dependencies`, `javascript`)

@@ -2,6 +2,47 @@
 
 ## Runway mod
 
+### 0.7.0
+
+- When a limit window starts again, its bar empties cell by cell, in 1.2 seconds at most. This holds for
+  the 5-hour and the 7-day limit.
+- The share and the time show their new values at once, and the width of the band does not change.
+
+### 0.6.0
+
+- When the pace of the last 15 minutes ends the 5-hour limit within 30 minutes, `ends in` pulses: it
+  changes between red and dim every 1.5 seconds.
+- The pulse stops 2 minutes after the last new reading, or as soon as the pace is lower. The text and
+  the width of the band do not change.
+
+### 0.5.0
+
+- The 5-hour share burns into its new value after a prompt that took 3 points of the limit or more. After
+  1 point or more, only its last digit glows. A cheaper prompt changes the number as before.
+- The burn takes less than a second. The width of the band stays, and at any other time the band is
+  still.
+
+### 0.4.0
+
+- A calm band has more colour. The labels have the accent colour of your theme, the filled cells of a
+  calm limit bar are green, and the cost has a colour of its own.
+- Each bar of the context chart is green, yellow or red by its share of the window. The limits are
+  those of the `ctx` part: 75% and 90%.
+- In a calm limit bar, no cell is yellow any more. The text of the band is the same as before.
+
+### 0.3.0
+
+- The `5h` part also uses the pace of the last 15 minutes. When that pace reaches the limit before the
+  reset, the part shows `ends in` in yellow or red, also when the average pace is still low.
+- The part still shows one `ends in`: the sooner of the two. The `7d` part is the same as before.
+
+### 0.2.0
+
+- Every open session shows the newest limits that any session on this computer got, within a minute.
+  Before, a session showed the limits of its own last answer until its next one.
+- The saved limits have the time of the answer that brought them. An older reading never replaces a
+  newer one. Limits that an earlier version saved have no time and count as the oldest.
+
 ### 0.1.2
 
 - Saves only the limits whose reset time is a date. Before, the mod also saved a limit with no

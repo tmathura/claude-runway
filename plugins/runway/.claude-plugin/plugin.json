@@ -1,6 +1,6 @@
 {
   "name": "runway",
-  "version": "0.1.2",
+  "version": "0.7.0",
   "description": "Usage limits, context, prompt cache, cost and agents in one band above the prompt.",
   "author": {
     "name": "tmathura"

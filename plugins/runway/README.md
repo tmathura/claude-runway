@@ -26,19 +26,44 @@ dropped whole, so the band is always one row.
 The bar has 8 cells. A filled cell (`▰`) is a share that is used. The bar also knows how much of
 the window's time has passed:
 
+- A filled cell in green is use that is fine.
 - An empty cell in green is time that passed and that you did not use: your margin.
-- A filled cell in yellow or red is use ahead of the clock: you use the limit faster than time passes.
+- A filled cell in yellow or red is use ahead of the clock, while the part warns: you use the limit faster than time
+  passes.
+
+When a window starts again, its bar empties cell by cell, down to the new share. The share and the time are the new ones
+at once.
 
 When your pace would reach the limit before it resets, the part adds `ends in 40m`: the time until
-the limit ends at this pace. The forecast starts when one tenth of the window has passed and 5% is
+the limit ends at this pace. This forecast starts when one tenth of the window has passed and 5% is
 used, because an early reading gives a wild pace.
+
+The `5h` part also looks at the pace of the last 15 minutes. When you start to use the limit fast, the average since
+the start of the window stays low for some time, but the recent pace shows it at once. The part shows the sooner of the
+two ends. The recent pace needs two readings that are at least 2 minutes apart. When the share does not rise any more,
+the end moves away again.
+
+When the recent pace ends the limit within 30 minutes, `ends in` changes between red and dim every 1.5 seconds. This
+pulse stops 2 minutes after the last new reading, or as soon as the pace is lower. The text then stays red while the end
+is near.
+
+When a prompt takes 1 point of the 5-hour limit or more, the share burns into its new value for a moment. The last digit
+glows after a cheap prompt. From 3 points, the whole number burns, for less than a second:
+
+```
+38%   the old value
+3▓%
+▒▓▒
+░▒░
+41%   the new value
+```
 
 ### The states
 
 | Part | Yellow | Red |
 | --- | --- | --- |
-| `5h` | The pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 30 minutes or less |
-| `7d` | The same | The limit is reached, or it ends in 24 hours or less |
+| `5h` | The average pace or the recent pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 30 minutes or less |
+| `7d` | The average pace reaches the limit before the reset, or 90% is used | The limit is reached, or it ends in 24 hours or less |
 | `ctx` | 75% of the window, or 10 prompts left or less | 90% of the window, or 3 prompts left or less |
 | `cache` | One sixth of its life is left, or the model changed | Cold |
 
@@ -51,6 +76,9 @@ The cache part can also say:
   writes again.
 - `cache compacted`: the session was compacted. The next answer writes a new cache.
 - `· 70% read`: less than 90% of the last turn's input came from the cache.
+
+Each bar of the context chart has a colour of its own: green under 75% of the window, yellow from 75% and red from 90%.
+All colours are in the [configuration page](https://github.com/tmathura/claude-runway/blob/main/docs/configuration.md#colours).
 
 ## Install
 
@@ -77,10 +105,13 @@ It needs Claude Code 2.1.323 or later. The mod API is early access, so a later b
 - The forecasts are estimates from the present pace. `~6 left` is the mean growth of the last
   prompts divided into the room that is left in the window. Claude Code compacts the session before
   the window is full, so the compaction comes some prompts earlier.
-- A new session shows the limits that your last session saved, until its own first answer.
+- Every open session shows the newest limits that any session on this computer got. An idle session catches up within
+  a minute. A new session shows them at its start. A session whose account has no limits, for example with an API key,
+  shows none after its first answer.
+- When two sessions get an answer within milliseconds, the older one of the two can stay until the next answer.
 - `+1.5% 5h` is how far the 5-hour figure of your account moved since the end of the prompt before.
   What another session used in that time is in it, because Claude Code learns the limits only from
-  an answer.
+  an answer. So a cheap prompt can also make the share burn, when another session used a lot.
 - After `/clear` the limits stay, and the context chart, the cache time and the last prompt's cost
   start again.
 
@@ -95,7 +126,7 @@ a prompt, an answer or a tool call.
 
 It keeps the latest limits reading in the plugin's local storage, so that a new session can show
 it. It keeps the view of the present session (the figures above and the context size after each of
-the last 8 prompts) in the session's memory only.
+the last 8 prompts, and the 5-hour readings of the last 15 minutes) in the session's memory only.
 
 ## How it works
 

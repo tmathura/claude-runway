@@ -9,13 +9,52 @@ Built by `npm run history`. Do not edit.
 - [Issue #39: Use the singular for one find in the export message](issue-039.md), closed
 - [Issue #42: Check the release tag again just before each publish](issue-042.md), closed
 - [Issue #43: Hold the run while a release waits for a fix ticket or a publish answer](issue-043.md), closed
-- [Issue #48: Create the release so that a tag on another commit cannot win](issue-048.md), open
-- [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), open
+- [Issue #48: Create the release so that a tag on another commit cannot win](issue-048.md), closed
+- [Issue #49: Read every release with the tag in Setup and at the start of a run, drafts too](issue-049.md), closed
 - [Issue #50: Resume a history export after a summary of the conversation](issue-050.md), closed
-- [Issue #53: Check every red CI run on main once and make at most one fix ticket](issue-053.md), open
-- [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), open
-- [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), open
-- [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), open
+- [Issue #53: Check every red CI run on main once and make at most one fix ticket](issue-053.md), closed
+- [Issue #58: Start the CodeQL scan of a PR when GitHub does not start it](issue-058.md), closed
+- [Issue #59: Count a CodeRabbit review that is carried forward in the review poll](issue-059.md), closed
+- [Issue #60: Open a new PR when the only PR of the branch is closed](issue-060.md), closed
+- [Issue #61: End a review loop when no finding changes a requirement or a contract](issue-061.md), closed
+- [Issue #62: Print short test output in the ticket workflow](issue-062.md), closed
+- [Issue #63: Keep the spec review page out of what the local reviewers read](issue-063.md), closed
+- [Issue #64: Add the after-compaction hook and the 400k compaction window to shared settings](issue-064.md), closed
+- [Issue #65: Split the workflow reference into files read at the step that needs them](issue-065.md), closed
+- [Issue #66: Split workflow-manual into step files read at the step that needs them](issue-066.md), closed
+- [Issue #67: Keep the reviewers in one list, with one file per reviewer](issue-067.md), closed
+- [Issue #68: Run implementation, tests and finding checks in subagents that name their model](issue-068.md), closed
+- [Issue #69: Remove rules for rare cases from the workflow skills](issue-069.md), closed
+- [Issue #70: Find more kinds of secrets in the sensitive-text check](issue-070.md), closed
+- [Issue #71: Close the gaps in what the history export reads and checks](issue-071.md), closed
+- [Issue #72: Check every text before it becomes public or permanent](issue-072.md), closed
+- [Issue #73: Stop workflow-pr from committing changes that no review round saw](issue-073.md), closed
+- [Issue #74: Resume a ticket whose PR has merged, and stop on a closed issue](issue-074.md), closed
+- [Issue #75: Catch up with the remote branch when a ticket is resumed](issue-075.md), closed
+- [Issue #76: Limit the CI wait before a merge, and rerun an unrelated failed job once](issue-076.md), closed
+- [Issue #77: Report a dropped Copilot re-request, and keep polling through a short gh outage](issue-077.md), closed
+- [Issue #78: Record the reviewer and the outcome of every review finding](issue-078.md), closed
+- [Issue #79: Give the spec review and the assessment review their own focus text](issue-079.md), closed
+- [Issue #80: Leave open requirements, drift and scope changes to the owner](issue-080.md), closed
+- [Issue #81: Run speckit-analyze until it is clean, and stop to ask after three passes](issue-081.md), closed
+- [Issue #82: Give resume a table of where each ticket state goes on](issue-082.md), closed
+- [Issue #83: Add the failing test first, a way to the spec flow and the test.md order to bug triage](issue-083.md), closed
+- [Issue #84: State each spec fact in one file, and keep operating steps out of a spec](issue-084.md), closed
+- [Issue #85: Allow a refactor that a change needs, and reuse code first](issue-085.md), closed
+- [Issue #86: Let workflow-auto take an issue number with instructions from the owner](issue-086.md), closed
+- [Issue #87: Let workflow-auto start from a new task text](issue-087.md), closed
+- [Issue #88: Keep the owner's answer to a hold when a later run meets the same question](issue-088.md), closed
+- [Issue #89: Deny force-pushes and edits of managed Spec Kit files in the shared settings](issue-089.md), closed
+- [Issue #90: Build the spec review page as Markdown that GitHub shows](issue-090.md), closed
+- [Issue #91: Colour the changed diagram boxes and add alert boxes to the spec review page](issue-091.md), closed
+- [Issue #92: Post each plan review round as a comment on the issue](issue-092.md), closed
+- [Issue #93: Pause the macOS job in CI](issue-093.md), closed
+- [Issue #96: Build the spec review page once, just before each push](issue-096.md), closed
+- [Issue #101: Skip a rate-limited CodeRabbit in the review poll](issue-101.md), closed
+- [Issue #122: Find the forms of secrets that the sensitive-text check still misses](issue-122.md), closed
+- [Issue #123: Make the sensitive-text check fast on long repeated texts](issue-123.md), closed
+- [Issue #127: Find the forms of secrets that #122 left out of the sensitive-text check](issue-127.md), closed
+- [Issue #141: Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](issue-141.md), closed
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -26,3 +65,63 @@ Built by `npm run history`. Do not edit.
 - [PR #54: build(deps): Bump actions/setup-node from 7.1.0 to 7.2.0](pull-054.md), open
 - [PR #55: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.12](pull-055.md), open
 - [PR #56: [#50] Resume a history export after a summary](pull-056.md), merged
+- [PR #94: [#93] Pause the macOS job in CI](pull-094.md), merged
+- [PR #97: [#61] End a review loop when no finding changes a requirement or a contract](pull-097.md), merged
+- [PR #99: [#62] Print short test output in the ticket workflow](pull-099.md), merged
+- [PR #102: [#63] Keep the spec review page out of the local reviews](pull-102.md), merged
+- [PR #104: [#96] Build the spec review page once, just before each push](pull-104.md), merged
+- [PR #106: [#64] Add the after-compaction hook and the 400k compaction window](pull-106.md), merged
+- [PR #108: [#65] Split the workflow reference into files read at the step](pull-108.md), merged
+- [PR #110: [#66] Split workflow-manual into files read at the step](pull-110.md), merged
+- [PR #112: [#67] Keep the reviewers in one list, with one file per reviewer](pull-112.md), merged
+- [PR #114: [#68] Run heavy work in subagents that name their model](pull-114.md), merged
+- [PR #116: [#69] Remove rules for rare cases from the workflow skills](pull-116.md), merged
+- [PR #118: [#101] Skip a rate-limited CodeRabbit in the review poll](pull-118.md), merged
+- [PR #120: [#70] Find more kinds of secrets in the sensitive-text check](pull-120.md), merged
+- [PR #124: [#71] Close the gaps in what the history export reads and checks](pull-124.md), merged
+- [PR #126: [#122] Find more forms of secrets in the sensitive-text check](pull-126.md), merged
+- [PR #129: [#60] Open a new PR when the only PR of the branch is closed](pull-129.md), merged
+- [PR #131: [#73] Stop workflow-pr from committing unreviewed changes](pull-131.md), merged
+- [PR #133: build(deps-dev): Bump typescript from 7.0.2 to 7.1.2](pull-133.md), open
+- [PR #134: [#72] Check every text before it becomes public or permanent](pull-134.md), merged
+- [PR #136: [#48] Push the release tag before the release is created](pull-136.md), merged
+- [PR #138: [#49] Read every release with the tag, drafts too](pull-138.md), merged
+- [PR #140: [#14] Keep a feature.json file that is inside a bug folder](pull-140.md), merged
+- [PR #143: [#59] Count a CodeRabbit review that is carried forward](pull-143.md), merged
+- [PR #145: [#77] Report a dropped Copilot re-request and outlast a gh outage](pull-145.md), merged
+- [PR #147: [#123] Make the sensitive-text check fast on long repeated texts](pull-147.md), merged
+- [PR #149: [#127] Find more written forms of a secret in the sensitive-text check](pull-149.md), merged
+- [PR #151: [#74] Resume a merged ticket, and stop on a closed issue](pull-151.md), merged
+- [PR #153: [#75] Catch up with the remote branch when a ticket is resumed](pull-153.md), merged
+- [PR #155: [#53] Check each red CI run on main once, with one fix ticket at most](pull-155.md), merged
+- [PR #157: [#58] Start the CodeQL scan of a PR when GitHub does not start it](pull-157.md), merged
+- [PR #159: [#76] Limit the CI wait before a merge, and rerun an unrelated failed job once](pull-159.md), merged
+- [PR #161: [#80] Leave open requirements, drift and scope changes to the owner](pull-161.md), merged
+- [PR #163: [#78] Record every review round in one form](pull-163.md), merged
+- [PR #165: [#79] Give the spec review and the assessment review their own text](pull-165.md), merged
+- [PR #167: [#81] Run speckit-analyze until it is clean](pull-167.md), merged
+- [PR #169: [#82] Give resume one table for where it goes on](pull-169.md), merged
+- [PR #171: [#83] Add the failing test and the spec flow to bug triage](pull-171.md), merged
+- [PR #173: [#84] State each spec fact in one file](pull-173.md), merged
+- [PR #175: [#85] Allow a refactor that a change needs](pull-175.md), merged
+- [PR #177: [#86] Let workflow-auto take instructions of the owner](pull-177.md), merged
+- [PR #179: [#87] Let workflow-auto start from a new task text](pull-179.md), merged
+- [PR #181: [#88] Keep an owner's answer for a later hold](pull-181.md), merged
+- [PR #183: [#89] Deny risky commands in the settings](pull-183.md), merged
+- [PR #185: [#90] Build the spec review page as Markdown](pull-185.md), merged
+- [PR #187: [#91] Colour changed boxes on the review page](pull-187.md), merged
+- [PR #189: [#92] Post each plan review round on the issue](pull-189.md), merged
+- [PR #191: [#141] Bring the bug skills up to Spec Kit 1.2.2](pull-191.md), merged
+- [PR #193: [#13] Show the save after a turn in the diagram](pull-193.md), merged
+- [PR #195: [#16] Show the newest saved limits in every open session](pull-195.md), merged
+- [PR #197: [#17] Show the recent pace of the 5-hour limit in the band](pull-197.md), merged
+- [PR #199: [#21] Give the calm band more colour](pull-199.md), merged
+- [PR #201: [#18] Burn the 5-hour share into its new value after a prompt](pull-201.md), merged
+- [PR #203: [#19] Pulse the recent pace figure while the pace is high](pull-203.md), merged
+- [PR #205: [#20] Empty the bar in steps when a limit window resets](pull-205.md), merged
+- [Release v0.2.0](release-v0.2.0.md), published
+- [Release v0.3.0](release-v0.3.0.md), published
+- [Release v0.4.0](release-v0.4.0.md), published
+- [Release v0.5.0](release-v0.5.0.md), published
+- [Release v0.6.0](release-v0.6.0.md), published
+- [Release v0.7.0](release-v0.7.0.md), published

@@ -2,14 +2,14 @@
 kind: "issue"
 number: 17
 title: "Show the recent pace of the 5-hour limit in the band"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-11-14T23:33:29Z"
-closed_at: null
+closed_at: "2026-12-26T09:25:02Z"
 url: "https://github.com/tmathura/claude-runway/issues/17"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Decisions (2026-11-15)","Notes for the run","Plan comparison"]
 ---
 
 # Issue #17: Show the recent pace of the 5-hour limit in the band
@@ -80,3 +80,43 @@ These settle the points that the text above leaves to the plan. The plan may dep
 - #19 later makes this figure pulse, and #21 sets the colours of the calm band. Keep the function that says "the recent pace is what drives `ends in`, and it is in the alert range" as one pure function, so that #19 can use it.
 
 Depends on #16
+
+## Plan comparison
+
+Copilot CLI wrote a plan from this issue alone, before it saw Claude's plan. The plan of Codex is missing: it is at its usage limit until 2026-12-30.
+
+- **Agreed:** a list of 5-hour readings in the view, cut to 15 minutes; the sooner of two ends in one `ends in`; no change of the text, the width or the `7d` part; readings of other sessions with their own time; limits of the start do not count; reset times less than one minute apart are the same window; the shape tag is `view-4`, because #16 used `view-3`; release 0.3.0; one pure function for #19.
+- **Different, the span:** Copilot CLI counts the readings of the last 15 minutes before now. Claude's plan counts 15 minutes back from the newest reading, and stops when that one is older than 15 minutes. With the other rule, the example of this issue would show its figure for less than 30 seconds.
+- **Different, the pace:** Copilot CLI takes the rate between the readings. Claude's plan counts the time up to now, as the average pace does today, so the warning fades when the burst is over.
+- **Different, a late reading:** Copilot CLI sorts it into the list. Claude's plan lets a reading drop the ones that are later than it. This is simpler, and it also covers a clock that was set back.
+- **Taken from Copilot CLI:** nothing new; both plans had the same parts.
+- **Dropped:** one old reading in place of a list.
+
+- **Added by the reviews:** a lower share in the same window does not start the kept readings again. It hides the recent pace until the share is back. This departs from the issue, which reads a lower share as a reset: with two sessions at work, a slow answer brings an older figure just during a burst. A reset also has another reset time, and that starts the list again.
+- **Added by the reviews:** a new reading replaces the kept ones that are not earlier than it.
+- **Known limit:** a rise of one point in 2 minutes can already show an end. The 2 minutes are the owner's rule.
+
+Analyze: clean after 7 passes; left: none
+
+Plan review: 2 rounds, Copilot CLI needs-attention, Codex not available (usage limit); exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/017-show-recent-five-hour-pace/
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T08:59:36Z, https://github.com/tmathura/claude-runway/issues/17#issuecomment-8089206645
+
+Plan review round 1 (2026-12-26): Copilot CLI needs-attention, 4 findings. Codex: not available (usage limit).
+
+fixed: Copilot CLI: the plan drops readings that are later than a new one, and the spec does not say so. FR-002 has the rule now.
+rejected: Copilot CLI: no rule for a view with the old tag: wrong: Claude Code gives a new tag an empty view, and the plan says so now.
+rejected: Copilot CLI: record 0019 cannot set Principle V aside: other: the owner decided on 2026-12-26 to publish this backlog without the band reading; the plan marks the principle as not met, with that approval, and the record names the releases.
+rejected: Copilot CLI: 0.2.0 is not a published release: wrong: v0.2.0 was published on 2026-12-26; the history page is older.
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T09:00:18Z, https://github.com/tmathura/claude-runway/issues/17#issuecomment-8089218399
+
+Plan review round 2 (2026-12-26): Copilot CLI needs-attention, 1 finding. Codex: not available (usage limit).
+
+rejected: Copilot CLI: a rise of 1 point in 2 minutes can show an end: by design: the owner set the rule of 2 readings at least 2 minutes apart in the issue. The time counts up to now, so such a figure goes away again within minutes when no further rise comes. The research file names this limit.

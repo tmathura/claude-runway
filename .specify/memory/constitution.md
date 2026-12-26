@@ -44,6 +44,11 @@ including sessions with private code.
   repos.
 - Code from other mods MUST NOT be copied. Those repos are read for ideas only. An idea taken from
   another mod MUST be credited in `NOTICE`.
+- Code that is in the repo already MUST be used before new code is written. It MUST NOT be copied. A copy that is
+  on `main` already and that the change does not need is out of its scope.
+- A change holds one concern. It MAY hold the refactor that it needs: code that is moved or reshaped for a new
+  caller, where each present caller keeps its behaviour. The plan, the spec or the bug notes MUST name it, with
+  the callers and the reason. Any other refactor is its own ticket.
 - A new part of the band, a new option or a new layer MUST be justified in its spec. The default
   answer is no.
 
@@ -55,8 +60,8 @@ including sessions with private code.
   the least urgent first. It MUST NOT wrap to a second row or cut a part in the middle.
 - The mod MUST work the same on macOS, Linux and Windows.
 - Repo scripts MUST use Node or bash (Git Bash on Windows). They MUST NOT use PowerShell or fixed
-  paths. One exception: the builder of the spec review page is Python, kept as copied from
-  `tmathura/copilot-plugin-cc`, so that the two repos share one builder.
+  paths. One exception: the builder of the spec review page is Python. It started as a copy from
+  `tmathura/copilot-plugin-cc`, and this repo now keeps its own version.
 
 ### V. Tested, including failure paths
 
@@ -104,17 +109,17 @@ including sessions with private code.
 - Test proof is checked at merge and at release, not at plan time.
 - A PR is merged only when:
   - tests and CI pass;
-  - the Codex and Copilot review loop and the review loop of every bot reviewer on the PR have
+  - the local review loop and the review loop of every bot reviewer on the PR have
     finished, or the PR says a reviewer was not available;
   - each finding is fixed, or recorded with the reason it was rejected.
-- An export PR is merged without the Codex and Copilot review loop, because it holds no
+- An export PR is merged without the local review loop, because it holds no
   hand-written change. Tests and CI MUST still pass, the review loop of every bot reviewer on the
   PR MUST still finish, and the PR MUST say which loop did not run and why.
 - Tokens and other credentials MUST NOT appear in the repo, in a spec or bug folder, in the
-  history record, or in a PR. The same holds for private details: an email address, a phone
-  number, a home folder path that holds a user name, a machine name, and a name or data of an
-  employer, a customer or another project. A PR body is checked before it is created or edited,
-  because the squash commit keeps it for good.
+  history record, in a commit message, in an issue, or in a PR. The same holds for private details: an email
+  address, a phone number, a home folder path that holds a user name, a machine name, and a name or data of
+  an employer, a customer or another project. Each of these texts is checked before it is committed, created
+  or edited, because it is public at once, and a commit keeps it for good.
 - Pushes need the owner's approval. Starting the ticket workflow counts as approval for that
   ticket's own pushes and PR, and for the pushes and the PR of its export PR. A merge needs the
   owner's answer, or a run of `workflow-auto` that the owner started without `--ask-merge`. The
@@ -136,17 +141,18 @@ including sessions with private code.
   pushed.
 - The update MUST give the date and the reason. It MUST keep the earlier decision as the rejected
   alternative.
-- The change MUST be carried through every file that repeats it. A decision changed in `research.md`
-  also appears in `plan.md` (summary, Technical Context, Constitution Check, project structure and
-  phases), in `data-model.md`, in `contracts/`, in the `tasks.md` task that did the work, in a dated
-  entry under "Clarifications" in `spec.md`, and in `checklists/`. Files that a feature adds count
-  too.
-- A page built from the spec folder MUST be rebuilt in the same change.
+- Each number, rule, contract shape or decision MUST be stated in one file of the folder. The other files
+  link to it. A change is made in that file. A copy that is found in the change MUST be replaced by a link.
+- The dated entry in `research.md` and under "Clarifications" in `spec.md` is the record, not a copy. A
+  copy that a `speckit-*` skill needs is allowed, such as a field limit in a task or the test commands in
+  `quickstart.md`, and MUST change with its source.
+- The steps to operate the mod MUST be in `docs/operations.md`, not in a spec.
+- A page built from the spec folder MUST match the folder's Markdown at each push of the branch.
 - `/speckit-analyze` MUST run on the result.
 - A change recorded only in a PR body or a commit message is a silent change. It is not allowed.
 - Once the feature has merged, its spec folder is history. Later work does not update it.
 
-Why: the agent trusts the spec folder at the start of each session. A decision changed in one file
-only leaves stale copies in the others, and reviews then find them one at a time.
+Why: the agent trusts the spec folder at the start of each session. Each copy of a fact can go stale, and
+reviews then find the copies one at a time.
 
-**Version**: 1.2.1 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-23
+**Version**: 1.5.1 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-26

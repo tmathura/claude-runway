@@ -36,6 +36,7 @@ ports from an upstream repo were left out:
 - .claude/skills/workflow-* and .claude/skills/spec-review-page
 - tests/collect-rejected.test.mjs, tests/poll-reviews.test.mjs and
   tests/spec-review-page.test.mjs
+- .claude/settings.json and tests/shared-settings.test.mjs
 - .github/workflows/pull-request-ci.yml, .github/dependabot.yml and
   .github/ISSUE_TEMPLATE/bug_report.yml
 - docs/development.md and docs/conventions.md
@@ -43,8 +44,8 @@ ports from an upstream repo were left out:
 Spec Kit
 
 The files under .claude/skills/speckit-* and .specify/, except
-.specify/memory/constitution.md, the files under .specify/specs/ and the notes
-under .specify/bugs/, come from
+.specify/memory/constitution.md and the files under .specify/specs/ and
+.specify/bugs/, come from
 Spec Kit 1.2.2 (https://github.com/github/spec-kit), licensed under the MIT
 License:
 

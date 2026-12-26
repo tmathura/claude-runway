@@ -88,3 +88,58 @@ test("a count below the last turn's shows no forecast", () => {
   assert.equal(part?.tone, "calm");
   assert.doesNotMatch(text(part) ?? "", /left/);
 });
+
+const bars = (part: Part | null) => part?.runs.filter((run) => /^[▁-█]+$/.test(run.text)).map((run) => run.style);
+
+test("a calm context has a coloured label and one green run for each bar", () => {
+  assert.deepEqual(contextPart({ tokens: 80_000, window: 200_000 }, [60_000, 80_000])?.runs, [
+    { text: "ctx ", style: "label" },
+    { text: "80k", style: "plain" },
+    { text: " 40%", style: "dim" },
+    { text: " ", style: "plain" },
+    { text: "▁", style: "good" },
+    { text: "█", style: "good" },
+    { text: " +20k", style: "dim" }
+  ]);
+});
+
+test("a context that warns or alerts keeps its label in that colour", () => {
+  assert.deepEqual(contextPart({ tokens: 150_000, window: 200_000 }, [140_000, 150_000])?.runs, [
+    { text: "ctx 150k", style: "warn" },
+    { text: " 75%", style: "dim" },
+    { text: " ", style: "plain" },
+    { text: "▁", style: "good" },
+    { text: "█", style: "warn" },
+    { text: " +10k", style: "dim" }
+  ]);
+  assert.deepEqual(contextPart({ tokens: 180_000, window: 200_000 }, [150_000, 180_000])?.runs, [
+    { text: "ctx 180k", style: "alert" },
+    { text: " 90%", style: "dim" },
+    { text: " ", style: "plain" },
+    { text: "▁", style: "warn" },
+    { text: "█", style: "alert" },
+    { text: " +30k", style: "dim" }
+  ]);
+});
+
+test("each bar has the colour of its own share of the window", () => {
+  const history = [149_999, 150_000, 179_999, 180_000];
+
+  assert.deepEqual(bars(contextPart({ tokens: 180_000, window: 200_000 }, history)), ["good", "warn", "warn", "alert"]);
+});
+
+test("a bar larger than the window of now is red", () => {
+  const part = contextPart({ tokens: 60_000, window: 200_000 }, [400_000, 60_000]);
+
+  assert.equal(part?.tone, "calm");
+  assert.deepEqual(bars(part), ["alert", "good"]);
+});
+
+test("few prompts left warn on the figures and not on the bars", () => {
+  const part = contextPart({ tokens: 120_000, window: 200_000 }, [80_000, 100_000, 120_000]);
+
+  assert.equal(part?.tone, "warn");
+  assert.deepEqual(part?.runs[0], { text: "ctx 120k", style: "warn" });
+  assert.deepEqual(bars(part), ["good", "good", "good"]);
+  assert.deepEqual(part?.runs.at(-1), { text: " ~4 left", style: "warn" });
+});

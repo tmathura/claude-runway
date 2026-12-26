@@ -7,15 +7,15 @@ Built by `npm run history`. Do not edit.
 - [Issue #7: Delete a saved limits reading when its reset time has passed](issue-007.md), closed
 - [Issue #8: Move the spec folders to .specify/specs](issue-008.md), closed
 - [Issue #10: Do not save a limit that has no reset time](issue-010.md), closed
-- [Issue #13: Show the save of the limits after a turn in the architecture diagram](issue-013.md), open
-- [Issue #14: Keep a feature.json file that is inside a bug folder](issue-014.md), open
+- [Issue #13: Show the save of the limits after a turn in the architecture diagram](issue-013.md), closed
+- [Issue #14: Keep a feature.json file that is inside a bug folder](issue-014.md), closed
 - [Issue #15: Save a limits reading only when the event brought a new one](issue-015.md), closed
-- [Issue #16: Show the newest saved limits reading in every open session](issue-016.md), open
-- [Issue #17: Show the recent pace of the 5-hour limit in the band](issue-017.md), open
-- [Issue #18: Burn the 5-hour share into its new value after a prompt](issue-018.md), open
-- [Issue #19: Pulse the recent pace figure while the pace is high](issue-019.md), open
-- [Issue #20: Empty the bar in steps when a limit window resets](issue-020.md), open
-- [Issue #21: Give the calm band more colour](issue-021.md), open
+- [Issue #16: Show the newest saved limits reading in every open session](issue-016.md), closed
+- [Issue #17: Show the recent pace of the 5-hour limit in the band](issue-017.md), closed
+- [Issue #18: Burn the 5-hour share into its new value after a prompt](issue-018.md), closed
+- [Issue #19: Pulse the recent pace figure while the pace is high](issue-019.md), closed
+- [Issue #20: Empty the bar in steps when a limit window resets](issue-020.md), closed
+- [Issue #21: Give the calm band more colour](issue-021.md), closed
 - [Issue #22: Add an --ask-band option to workflow-auto, and open the test session for the owner](issue-022.md), closed
 - [Issue #24: Keep the history of each change in the repo, and backfill it](issue-024.md), closed
 - [Issue #25: Fill the history record from the first PC's memory and session transcripts](issue-025.md), closed

@@ -8,6 +8,8 @@ const MINUTE = 60_000;
 const LIFE_SUBSCRIPTION = 60 * MINUTE;
 const LIFE_API_KEY = 5 * MINUTE;
 
+const LABEL: Run = { text: "cache ", style: "label" };
+
 export type CacheFacts = {
   now: number;
   isSubscription: boolean;
@@ -18,14 +20,14 @@ export type CacheFacts = {
 
 export function cachePart(cache: CacheReading | null, isCompacted: boolean, facts: CacheFacts): Part | null {
   if (isCompacted) {
-    return { id: "cache", tone: "calm", runs: [{ text: "cache compacted", style: "dim" }] };
+    return { id: "cache", tone: "calm", runs: [LABEL, { text: "compacted", style: "dim" }] };
   }
   if (!cache || !isNumber(cache.at)) {
     return null;
   }
   // Each request of a running turn renews the cache.
   if (facts.isWorking) {
-    return { id: "cache", tone: "calm", runs: [{ text: "cache warm", style: "plain" }] };
+    return { id: "cache", tone: "calm", runs: [LABEL, { text: "warm", style: "plain" }] };
   }
   if (facts.model && cache.model && facts.model !== cache.model) {
     return { id: "cache", tone: "warn", runs: [{ text: "cache: model changed", style: "warn" }] };
@@ -40,7 +42,9 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
   }
 
   const isSoon = left <= life / 6;
-  const runs: Run[] = [{ text: `cache ${span(left)}`, style: isSoon ? "warn" : "plain" }];
+  const runs: Run[] = isSoon
+    ? [{ text: `cache ${span(left)}`, style: "warn" }]
+    : [LABEL, { text: span(left), style: "plain" }];
 
   const total = cache.read + cache.written + cache.fresh;
   if (total > 0 && cache.read / total < 0.9) {

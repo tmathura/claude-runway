@@ -2,14 +2,14 @@
 kind: "issue"
 number: 14
 title: "Keep a feature.json file that is inside a bug folder"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["bug"]
 author: "tmathura"
 created_at: "2026-11-14T23:02:23Z"
-closed_at: null
+closed_at: "2026-12-25T12:34:47Z"
 url: "https://github.com/tmathura/claude-runway/issues/14"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Notes for the run"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Notes for the run","Plan comparison"]
 ---
 
 # Issue #14: Keep a feature.json file that is inside a bug folder
@@ -56,3 +56,16 @@ A `feature.json` inside a bug folder is tracked like any other file of the folde
 
 - Order: no dependency. It changes no mod file, so it is not a release. Planning mode: Claude plan mode.
 - The pattern to use is the one in `.specify/specs/.gitignore`: `!*/**/feature.json`, with a comment that says why.
+
+
+## Plan comparison
+
+Blind plans by Codex and Copilot CLI, before they saw Claude's plan.
+
+- **Agree:** the root cause; a hand-written `.specify/bugs/.gitignore` with the rule of the spec folders; the sentence in "Folder names" names both files; `git check-ignore` on the four paths; the upgrade of Spec Kit in a temporary copy.
+- **Differ:** Copilot CLI leaves `NOTICE` and the sentence about managed files as they are. Both except only the bug "notes", and a `.gitignore` is not a note. Claude and Codex change both.
+- **Differ:** only Claude's plan adds a test to the repo, so that a later change of the rules cannot lose the file again.
+- **Taken from them:** nothing new; the plans are the same in the main points.
+- **From the plan review:** the test compares the rule that matches, because `git check-ignore -v` ends with exit 0 for an exception too (Codex). The upgrade runs in a clone of the commit, not in a copy of the worktree (Codex). The Constitution Check marks each principle (Copilot CLI).
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract

@@ -1,4 +1,4 @@
-// Open the owner's test session for step 3 of the release run ("Release run" in REFERENCE.md).
+// Open the owner's test session for step 3 of the release run ("Release run" in RELEASE.md).
 // Usage: node open-band-session.mjs [--print] <plugin folder>
 // Exit 0: a new terminal window was asked for, with the test session. That is not proof that the
 //   session runs: the output also gives the command to paste, for a window that did not stay open.

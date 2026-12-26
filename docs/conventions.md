@@ -13,6 +13,9 @@ How to write code, tests and docs in this repo. The
 - The types of the mod's state are written once, in `plugins/runway/types/index.d.ts`. Claude Code
   reads that file as the state contract, and it cannot hold an import.
 - Double quotes, semicolons, 2-space indent, LF line endings.
+- Use the code that is in the repo already before you write new code, and do not copy it. A refactor that the change
+  needs is part of the change (constitution, Principle III). A copy on `main` that the change does not need stays as
+  it is.
 - Small functions with named exports. Helpers stay private to their module.
 - The files under `plugins/runway/hooks/lib/` are pure: they take readings and the time as
   arguments, and return data. They do not call `$`. Only `runway.ts` calls `$`.
@@ -50,7 +53,9 @@ After:
 
 ## Docs
 
-- Each fact lives in one file. Other files link to it.
+- Each fact lives in one file. Other files link to it. This holds for the files of a spec folder too, with the
+  exceptions in the constitution ("Implementation-to-Spec Consistency").
+- The steps to operate the mod are in [operations.md](operations.md), not in a spec.
 - Change the docs in the same PR as the behaviour.
 - Write plainly, in the style of ASD-STE100: short sentences, one idea in each, everyday words. Keep
   code names exactly as they are.

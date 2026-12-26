@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
-import { makeTempDir, run } from "./helpers.mjs";
+import { git, initGitRepo, makeTempDir, run } from "./helpers.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD = path.join(ROOT, ".claude", "skills", "spec-review-page", "build.py");
@@ -12,9 +12,9 @@ const TITLE = "Revue de la spec — été";
 
 // Not uv: it can download a Python, and tests use no network. The Windows Store python3 stub fails
 // this probe, and so does a Python older than 3.9, which build.py needs.
-const PYTHON = ["python3", "python"].find(
-  (name) => run(name, ["-c", "import sys; sys.exit(sys.version_info < (3, 9))"]).status === 0
-);
+const PYTHON = ["python3", "python"]
+  .map((name) => run(name, ["-c", "import sys; sys.exit(print(sys.executable) if sys.version_info >= (3, 9) else 1)"]))
+  .find((probe) => probe.status === 0)?.stdout.trim();
 const skip = PYTHON ? false : "no Python 3.9 or later as python3 or python on the PATH";
 
 function makeSpec(files) {
@@ -24,21 +24,83 @@ function makeSpec(files) {
   for (const [name, text] of Object.entries(files)) {
     fs.writeFileSync(path.join(spec, name), text, "utf8");
   }
-  return { dir, spec, page: path.join(spec, "review.html") };
+  return { dir, spec, page: path.join(spec, "review.md") };
 }
 
 // spawnSync blocks the event loop, so a node:test timeout could not stop a build that hangs (on a
 // FIFO, say); the child gets its own limit instead.
 const BUILD_TIMEOUT = 30_000;
 
-function build({ dir, spec }, content, { snapshot = "abc1234", title = TITLE, out } = {}) {
-  const fragment = path.join(dir, "content.html");
-  fs.writeFileSync(fragment, content);
+// The build finds this file on the PATH as `gh`. It cannot run (gh.exe is no script), so the wrapper
+// below answers in its place. The search on the PATH and the call itself are the build's own code.
+const GH_NAME = process.platform === "win32" ? "gh.exe" : "gh";
+function makeGhFolder(folder) {
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, GH_NAME), "", { mode: 0o755 });
+  return folder;
+}
+const TOOLS = makeTempDir("spec-review-page-tools-");
+const GH_FOLDER = makeGhFolder(path.join(TOOLS, "bin"));
+const WRAPPER = path.join(TOOLS, "wrapper.py");
+fs.writeFileSync(WRAPPER, String.raw`
+import html, json, os, re, runpy, subprocess, sys
+real = subprocess.run
+
+def run(argv, **kw):
+    if os.path.basename(argv[0]) != "${GH_NAME}":
+        return real(argv, **kw)
+    assert os.path.isabs(argv[0]) and argv[1:] == ["api", "markdown", "--input", "-"], argv
+    assert not kw.get("shell") and kw["timeout"] == 60 and "GH_DEBUG" not in kw["env"], kw
+    body = json.loads(kw["input"])
+    assert set(body) == {"mode", "text"} and body["mode"] == "gfm", body
+    mode = os.environ["FAKE_GH"]
+    if mode == "timeout":
+        raise subprocess.TimeoutExpired(argv, 60)
+    if mode == "cannot start":
+        raise PermissionError(13, "Permission denied")
+    if mode == "no login":
+        return subprocess.CompletedProcess(argv, 4, b"", b"To get started, run gh auth login\nsecond line\n")
+    # As the real renderer: Markdown in a fence, a code span or a <summary> stays as escaped text.
+    fence = r"^(\x60{3,}|~{3,})[^\n]*\n.*?^\1$"
+    span = r"(?<!\x60)(\x60+)(?!\x60)(?:(?!\n\n).)+?(?<!\x60)\2(?!\x60)"
+    summary = r"(?<=<summary>).*?(?=</summary>)"
+    link = r"\[(?:\\.|[^\]\\])*\]\((?P<url>[^)\s]+)\)"
+
+    def answer(m):
+        return f'<a href="{html.escape(m["url"])}">x</a>' if m["url"] and mode != "no links" else html.escape(m[0])
+
+    # The real renderer drops the cells after the last column; the tables here have three columns.
+    text = re.sub(r"(?m)^(\|(?:[^|\n]*\|){3}).+$", r"\1", body["text"])
+    text = re.sub(f"(?ms){fence}|{span}|{summary}|{link}", answer, text)
+    return subprocess.CompletedProcess(argv, 0, text.encode(), b"")
+
+subprocess.run = run
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+`);
+
+function childEnv(searchPath, gh) {
+  // On Windows the variable can be named Path.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PATH"));
+  return { ...env, PATH: searchPath, FAKE_GH: gh, GH_DEBUG: "api" };
+}
+const SEARCH_PATH = [GH_FOLDER, process.env.PATH].join(path.delimiter);
+
+function build({ dir, spec }, content, options = {}) {
+  const { snapshot = "abc1234", title = TITLE, ticket = "#105", gh = "ok", searchPath = SEARCH_PATH, cwd } = options;
+  const file = options.file ?? path.join(dir, "content.md");
+  fs.writeFileSync(file, content);
   return run(PYTHON, [
-    BUILD, spec, fragment,
-    "--ticket", "#105", "--title", title, "--snapshot", snapshot, "--date", "2026-10-20",
-    ...(out ? ["--out", out] : [])
-  ], { timeout: BUILD_TIMEOUT });
+    "-B", WRAPPER, BUILD, spec, file,
+    "--ticket", ticket, "--title", title, "--snapshot", snapshot, "--date", "2026-10-20"
+  ], { cwd, env: childEnv(searchPath, gh), timeout: BUILD_TIMEOUT });
+}
+
+function assertFails(result, message) {
+  assert.equal(result.error?.code, undefined, "the build timed out");
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, message);
+  assert.ok(!result.stderr.includes("Traceback"), result.stderr);
 }
 
 function buildOk(ctx, content, options) {
@@ -49,125 +111,167 @@ function buildOk(ctx, content, options) {
 }
 
 const SPEC_MD = "# Spec\n\nCafé — the first claim.\n";
-const GOOD = '<section id="change"><p>Café — claim <a class="cite" href="#spec-md-L3">spec.md:3</a></p></section>';
-const WITH_DELTA = `${GOOD}<section id="delta"><p>Moved <a class="cite" href="#spec-md-L1">spec.md:1</a></p></section>`;
+const GOOD = "## The change\n\nCafé — claim [[cite spec.md:3]]\n";
+const WITH_DELTA = `${GOOD}\n## What moved since you last read it\n\nMoved [[cite spec.md:1]]\n`;
+const marker = (snapshot) =>
+  `<!-- spec-review-page: generated by .claude/skills/spec-review-page; snapshot: ${snapshot} -->`;
+const NO_COMMIT = 'the commit of the previous page does not exist any more: leave out "What moved"';
+
+function makeSpecWithCommit() {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  initGitRepo(ctx.dir);
+  git(ctx.dir, "add", "spec/spec.md");
+  git(ctx.dir, "commit", "-m", "Add a spec");
+  return { ...ctx, commit: git(ctx.dir, "rev-parse", "--short", "HEAD").trim() };
+}
+
+test("the skill gives the colours of a changed box and the rules of an alert box", () => {
+  const text = fs.readFileSync(path.join(path.dirname(BUILD), "SKILL.md"), "utf8").replace(/\s+/g, " ");
+  for (const part of [
+    "classDef removed fill:#ffebe9,stroke:#cf222e,color:#1f2328", "classDef new fill:#dafbe1,stroke:#1a7f37,color:#1f2328",
+    "classDef changed fill:#fff8c5,stroke:#9a6700,color:#1f2328", "Use no colours in a `sequenceDiagram`", "still says in words",
+    "At most two alert boxes on a page", "tables, lists, alert boxes,", "`WARNING` or `CAUTION` above", "`IMPORTANT` for the one decision", "`NOTE` when nothing changes for users",
+    "`TIP` for where to start", "`> [!WARNING]` alone on the first line", "never in a list, a table or `<details>`", "The build does not check the colours"
+  ]) {
+    assert.ok(text.includes(part), `missing: ${part}`);
+  }
+});
 
 test("a Python is on the PATH in CI", { skip: !process.env.CI }, () => {
   assert.ok(PYTHON, "CI must run the spec-review-page build tests");
 });
 
-test("the build writes a page with every citation found and the text unchanged", { skip }, () => {
+test("the build writes a page with the marker, the title and a link for each citation", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
-  assert.match(buildOk(ctx, GOOD).stdout, /missing anchors: 0/);
+  const result = buildOk(ctx, GOOD);
+  assert.match(result.stdout, /wrong citations: 0/);
+  assert.ok(result.stdout.includes("spec.md:   3  Café — the first claim."), result.stdout);
   const page = fs.readFileSync(ctx.page, "utf8");
-  assert.match(page, /<meta name="spec-review-snapshot" content="abc1234">/);
-  assert.ok(page.includes("Revue de la spec — été"));
-  assert.ok(page.includes('<span id="spec-md-L3">Café — the first claim.</span>'));
+  assert.equal(page, [
+    marker("abc1234"),
+    "# \\#105 Revue de la spec — été",
+    "",
+    "Snapshot `abc1234`, 2026-10-20, 1 source file.",
+    "",
+    "## The change",
+    "",
+    "Café — claim [spec.md:3](spec.md?plain=1#L3)",
+    ""
+  ].join("\n"));
+  const last = result.stdout.trimEnd().split(/\r?\n/).at(-1);
+  assert.equal(last, `wrote ${ctx.page.replaceAll(path.sep, "/")}  (${Buffer.byteLength(page).toLocaleString("en-US")} bytes)`);
+  assert.deepEqual(fs.readdirSync(ctx.spec).sort(), ["review.md", "spec.md"], "no temp file is left");
 });
 
-test("a refresh reads the previous page's snapshot and adds the What moved entry", { skip }, () => {
+test("markup in the ticket and the title is escaped, and a line break does not end the title", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD);
-  assert.ok(!fs.readFileSync(ctx.page, "utf8").includes('href="#delta"'), "no delta section, no entry");
-  assert.match(buildOk(ctx, WITH_DELTA, { snapshot: "def5678" }).stdout, /previous page snapshot: abc1234/);
+  buildOk(ctx, GOOD, { ticket: "#1<b>", title: "a_b *c* [d](e) `f` &amp; \\\n## g" });
+  const line = fs.readFileSync(ctx.page, "utf8").split("\n")[1];
+  assert.equal(line, "# \\#1\\<b\\> a\\_b \\*c\\* \\[d\\](e) \\`f\\` \\&amp; \\\\ \\#\\# g");
+});
+
+test("a citation of a file in a subfolder has its path escaped, and its label too", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  fs.mkdirSync(path.join(ctx.spec, "été 1"));
+  fs.writeFileSync(path.join(ctx.spec, "été 1", "a_(b)#[c].md"), "one\ntwo\n");
+  const result = buildOk(ctx, "[[cite été 1/a_(b)#[c].md:2]] and again [[cite été 1/a_(b)#[c].md:2]]\n");
+  const link = "[été 1/a\\_(b)\\#\\[c\\].md:2](%C3%A9t%C3%A9%201/a_%28b%29%23%5Bc%5D.md?plain=1#L2)";
+  assert.ok(fs.readFileSync(ctx.page, "utf8").includes(`${link} and again ${link}`));
+  assert.match(result.stdout, /cited lines: 1 /);
+});
+
+test("a second build reads the snapshot of the page and does not count the page as a source", { skip }, () => {
+  const ctx = makeSpecWithCommit();
+  buildOk(ctx, GOOD, { snapshot: `${ctx.commit}-wip` });
+  const result = buildOk(ctx, WITH_DELTA, { snapshot: "def5678" });
+  assert.ok(result.stdout.includes(`previous page snapshot: ${ctx.commit}-wip `), result.stdout);
+  assert.ok(!result.stdout.includes(NO_COMMIT));
+  assert.match(result.stdout, /files: 1 /);
   const page = fs.readFileSync(ctx.page, "utf8");
-  assert.match(page, /<meta name="spec-review-snapshot" content="def5678">/);
-  assert.ok(page.includes('href="#delta"'));
+  assert.ok(page.startsWith(`${marker("def5678")}\n`));
+  assert.ok(page.includes("2026-10-20, 1 source file."));
+  assertFails(build(ctx, "[[cite review.md:1]]\n"), /fix the wrong citations/);
 });
 
-test("the page is written with LF line ends and no temp file is left", { skip }, () => {
+test("a review.md in a subfolder is a source", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD);
-  assert.ok(!fs.readFileSync(ctx.page, "utf8").includes("\r"));
-  assert.deepEqual(fs.readdirSync(ctx.spec).sort(), ["review.html", "spec.md"]);
+  fs.mkdirSync(path.join(ctx.spec, "notes"));
+  fs.writeFileSync(path.join(ctx.spec, "notes", "review.md"), "one\n");
+  assert.match(buildOk(ctx, "[[cite notes/review.md:1]]\n").stdout, /files: 2 /);
 });
 
-test("a folder without spec.md builds, because the template cites no file", { skip }, () => {
-  const ctx = makeSpec({ "plan.md": "# Plan\n" });
-  buildOk(ctx, '<section id="change"><a class="cite" href="#plan-md-L1">plan.md:1</a></section>');
+test("a folder that holds only the page has no source", { skip }, () => {
+  assertFails(build(makeSpec({ "Review.MD": `${marker("abc1234")}\n` }), GOOD), /no Markdown files/);
+});
+
+test("What moved with no previous page fails", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  assertFails(build(ctx, WITH_DELTA), /there is no previous page/);
+  assert.ok(!fs.existsSync(ctx.page));
+  buildOk(ctx, "```markdown\n## What moved since you last read it\n```\n");
+});
+
+test("a previous page whose commit does not exist gives a note, and What moved fails", { skip }, () => {
+  const ctx = makeSpecWithCommit();
+  buildOk(ctx, GOOD, { snapshot: "0000000" });
+  const before = fs.readFileSync(ctx.page, "utf8");
+  const result = build(ctx, WITH_DELTA);
+  assertFails(result, /the commit of the previous page does not exist/);
+  assert.ok(result.stdout.includes(NO_COMMIT), result.stdout);
+  assert.equal(fs.readFileSync(ctx.page, "utf8"), before);
+  assert.ok(buildOk(ctx, GOOD).stdout.includes(NO_COMMIT));
+});
+
+test("a review.html of the old builder is the previous page only while there is no review.md", { skip }, () => {
+  const ctx = makeSpecWithCommit();
+  const old = path.join(ctx.spec, "review.html");
+  const html = `<!doctype html>\n<!-- spec-review-page: generated by x -->\n<meta name="spec-review-snapshot" content="${ctx.commit}">\n`;
+  fs.writeFileSync(old, html);
+  assert.ok(buildOk(ctx, WITH_DELTA, { snapshot: "def5678" }).stdout.includes(`previous page snapshot: ${ctx.commit} `));
+  assert.equal(fs.readFileSync(old, "utf8"), html);
+  assert.match(buildOk(ctx, GOOD).stdout, /previous page snapshot: def5678 /);
+});
+
+test("a review.html without the marker is no previous page", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD, "review.html": "<!doctype html><p>Written by hand.</p>\n" });
+  assertFails(build(ctx, WITH_DELTA), /there is no previous page/);
 });
 
 test("line numbers count LF as git and grep do, CRLF counts once, and a BOM is dropped", { skip }, () => {
   const ctx = makeSpec({ "spec.md": "\ufeff# Spec\r\n\r\nx\fy\u2028y\r\nz\rw\r\r\nlast\n" });
-  const result = buildOk(ctx, '<section id="change"><a class="cite" href="#spec-md-L4">spec.md:4</a> <a class="cite" href="#spec-md-L5">spec.md:5</a></section>');
-  const page = fs.readFileSync(ctx.page, "utf8");
-  assert.ok(page.includes('<span id="spec-md-L1"># Spec</span>'));
+  const { stdout } = buildOk(ctx, "\ufeff[[cite spec.md:1]]\r\n[[cite spec.md:3]]\r\n[[cite spec.md:4]] [[cite spec.md:5]]\r\n");
   // Characters that could break a line on screen are shown as symbols, so line numbers still match.
-  assert.ok(page.includes('<span id="spec-md-L3">x␌y␤y</span><span id="spec-md-L4">z␍w␍</span><span id="spec-md-L5">last</span>'));
-  assert.ok(!page.includes("\ufeff") && !page.includes("\r") && !page.includes("\u2028"));
-  assert.match(result.stdout, /spec-md:\s+4\s+z␍w␍/);
+  for (const line of ["1  # Spec", "3  x␌y␤y", "4  z␍w␍", "5  last"]) {
+    assert.ok(stdout.includes(`spec.md:   ${line}`), stdout);
+  }
+  const page = fs.readFileSync(ctx.page, "utf8");
+  assert.ok(!page.includes("\ufeff") && !page.includes("\r"));
 });
 
-test("every control and separator character in a line is shown as a symbol", { skip }, () => {
+test("every control and separator character in a cited line is shown as a symbol", { skip }, () => {
   const ch = (...codes) => String.fromCharCode(...codes);
   // NUL, ESC, backspace, VT, FS, US, DEL, C1 edges and middle, NEL, LS, PS, an RLO; a tab stays.
   const raw = `a${ch(0x00, 0x1b, 0x08, 0x0b, 0x1c, 0x1f, 0x7f, 0x80, 0x90, 0x9f, 0x85, 0x2028, 0x2029, 0x202e)}\tb`;
   const shown = `a${ch(0x2400, 0x241b, 0x2408, 0x240b, 0x241c, 0x241f, 0x2421, 0x2426, 0x2426, 0x2426, 0x2424, 0x2424, 0x2424, 0xfffd)}\tb`;
   const ctx = makeSpec({ "spec.md": `# Spec\n${raw}\n` });
-  const result = buildOk(ctx, '<section id="change"><a class="cite" href="#spec-md-L2">spec.md:2</a></section>');
-  assert.ok(fs.readFileSync(ctx.page, "utf8").includes(`<span id="spec-md-L2">${shown}</span>`));
-  assert.ok(result.stdout.includes(`spec-md:   2  ${shown}`), result.stdout);
+  const result = buildOk(ctx, "[[cite spec.md:2]]\n");
+  assert.ok(result.stdout.includes(`spec.md:   2  ${shown}`), result.stdout);
 });
 
-test("{{...}} text in the content and the title is not filled in again", { skip }, () => {
+test("the counts skip details bodies, diagram text and citations, and a tag in code is no tag", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, `${GOOD}<p>{{SOURCES}}</p>`, { title: "{{CONTENT}}" });
-  const page = fs.readFileSync(ctx.page, "utf8");
-  assert.equal(page.match(/<details id="spec-md">/g).length, 1);
-  assert.ok(page.includes("<p>{{SOURCES}}</p>"));
-  assert.ok(page.includes("<title>#105 Spec Review</title>"));
-  assert.ok(page.includes(">{{CONTENT}}</h1>"));
-});
-
-test("open words and diagrams skip details bodies, diagram text and comments, in any case or quoting", { skip }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  const content = `<section id='change'><p>one two</p>
-    <figure><PRE class='mermaid' aria-label="x">graph LR
-      a-->b</PRE></figure>
-    <DETAILS><summary>three</summary><pre class="mermaid">graph TD
-      c-->d</pre> four five</DETAILS >
-    <!-- six <section id="delta"> --><p data-id="delta">seven</p></section>`;
-  const result = buildOk(ctx, content);
-  assert.match(result.stdout, /open-section words: 3 /);
-  assert.match(result.stdout, /open diagrams: 1 /);
-  assert.ok(!fs.readFileSync(ctx.page, "utf8").includes('href="#delta"'), "a comment or data-id is no delta section");
-});
-
-test("a single-quoted delta section gets the What moved entry", { skip }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD);
-  buildOk(ctx, `${GOOD}<SECTION id='delta'><p>Moved</p></SECTION>`);
-  assert.ok(fs.readFileSync(ctx.page, "utf8").includes('href="#delta"'));
-});
-
-test("a delta section with no previous page fails", { skip }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  const result = build(ctx, WITH_DELTA);
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /no previous page to compare with/);
-  assert.ok(!fs.existsSync(ctx.page));
-});
-
-test("a delta section is allowed when the previous page has an empty snapshot", { skip }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD, { snapshot: "" });
-  buildOk(ctx, WITH_DELTA);
-  assert.ok(fs.readFileSync(ctx.page, "utf8").includes('href="#delta"'));
-});
-
-test("an --out preview compares with the spec folder's page, not with the preview file", { skip }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  const preview = path.join(ctx.dir, "preview.html");
-  const none = build(ctx, WITH_DELTA, { out: preview });
-  assert.equal(none.status, 1, none.stderr);
-  assert.match(none.stderr, /no previous page to compare with/);
-  assert.ok(!fs.existsSync(preview));
-  buildOk(ctx, GOOD, { snapshot: "page123" });
-  const page = fs.readFileSync(ctx.page, "utf8");
-  const result = buildOk(ctx, WITH_DELTA, { out: preview, snapshot: "new456" });
-  assert.match(result.stdout, /previous page snapshot: page123/);
-  assert.ok(fs.readFileSync(preview, "utf8").includes('href="#delta"'));
-  assert.equal(fs.readFileSync(ctx.page, "utf8"), page, "a preview leaves the spec folder's page alone");
+  const content = [
+    "one `<details>` three [[cite spec.md:3]]", "",
+    "```mermaid", "graph LR", "  a-->b", "```", "",
+    "```html", "<details>", "```", "",
+    "<DETAILS><summary>no</summary>", "",
+    "~~~mermaid", "graph TD", "~~~", "",
+    "not counted", "", "</DETAILS>", "",
+    "five", "", "````Mermaid", "graph TD", "```", "x", "````", ""
+  ].join("\n");
+  const { stdout } = buildOk(ctx, content);
+  assert.match(stdout, /open-section words: 5 /);
+  assert.match(stdout, /open diagrams: 2 /);
 });
 
 test("a refresh over a read-only page leaves no temp file", { skip }, () => {
@@ -178,14 +282,95 @@ test("a refresh over a read-only page leaves no temp file", { skip }, () => {
   fs.chmodSync(ctx.page, 0o644);
   // Windows refuses to replace a read-only file; POSIX replaces it. Either way nothing is left behind.
   if (process.platform === "win32") {
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, /not written: /);
+    assertFails(result, /not written: /);
   } else {
     assert.equal(result.status, 0, result.stderr);
   }
-  assert.ok(!result.stderr.includes("Traceback"), result.stderr);
-  assert.deepEqual(fs.readdirSync(ctx.spec).sort(), ["review.html", "spec.md"]);
+  assert.deepEqual(fs.readdirSync(ctx.spec).sort(), ["review.md", "spec.md"]);
 });
+
+for (const [gh, message] of [
+  ["no login", /^not written: gh api markdown ended with exit 4: To get started, run gh auth login\r?\n$/],
+  ["timeout", /took more than 60 seconds/],
+  ["cannot start", /cannot run .*: Permission denied/],
+  ["no links", /does not show each of these citations as a link: spec\.md:3\./]
+]) {
+  test(`a gh with the result "${gh}" fails and keeps the previous page`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    buildOk(ctx, GOOD);
+    const before = fs.readFileSync(ctx.page, "utf8");
+    assertFails(build(ctx, `${GOOD}\nMore.\n`, { gh }), message);
+    assert.equal(fs.readFileSync(ctx.page, "utf8"), before);
+    assert.deepEqual(fs.readdirSync(ctx.spec).sort(), ["review.md", "spec.md"]);
+  });
+}
+
+for (const [name, code] of [
+  ["a fenced code block", "```\n[[cite spec.md:3]]\n```\n"],
+  ["a ~~~ fence", "~~~\n[[cite spec.md:3]]\n~~~\n"],
+  ["a code span", "`[[cite spec.md:3]]`\n"],
+  ["a code span with two backticks", "`` ` [[cite spec.md:3]] ``\n"],
+  ["a <summary>", "<details><summary>[[cite spec.md:3]]</summary>\n\nx\n\n</details>\n"],
+  ["a table cell too many", "| a | b | c |\n| --- | --- | --- |\n| 1 | 2 | 3 | [[cite spec.md:3]] |\n"]
+]) {
+  test(`a citation in ${name} fails, also when the same citation is a link elsewhere`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    assertFails(build(ctx, `${GOOD}\n${code}`), /as a link: spec\.md:3\./);
+    assert.ok(!fs.existsSync(ctx.page));
+  });
+}
+
+test("a link written by hand does not hide a citation in a code span to the same line", { skip }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  const content = '`[[cite spec.md:3]]` <a href="spec.md?plain=1&#35;L3">x</a>\n';
+  assertFails(build(ctx, content), /as a link: spec\.md:3\./);
+  assert.ok(!fs.existsSync(ctx.page));
+});
+
+for (const [name, searchPath] of [
+  ["no gh on the PATH", () => TOOLS],
+  ["an empty PATH", () => ""],
+  ["a gh only in a relative folder of the PATH", () => ["bin", ".", ""].join(path.delimiter)],
+  ["a gh only in the current folder", (cwd) => cwd]
+]) {
+  test(`${name} fails, and nothing is written`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    makeGhFolder(ctx.dir);
+    makeGhFolder(path.join(ctx.dir, "bin"));
+    assertFails(build(ctx, GOOD, { cwd: ctx.dir, searchPath: searchPath(ctx.dir) }), /gh was not found/);
+    assert.ok(!fs.existsSync(ctx.page));
+  });
+}
+
+test("on Windows only gh.exe counts, not gh or gh.cmd", { skip: skip || (process.platform !== "win32" && "Windows program names") }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  for (const name of ["gh", "gh.cmd", "gh.bat"]) fs.writeFileSync(path.join(ctx.dir, name), "");
+  assertFails(build(ctx, GOOD, { searchPath: ctx.dir }), /gh was not found/);
+});
+
+test("a content file in the spec folder is refused, also through a link", { skip }, (t) => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  fs.mkdirSync(path.join(ctx.spec, "sub"));
+  assertFails(build(ctx, GOOD, { file: path.join(ctx.spec, "content.md") }), /keep the content file outside/);
+  assertFails(build(ctx, GOOD, { file: path.join(ctx.spec, "sub", "content.txt") }), /keep the content file outside/);
+  assert.ok(!fs.existsSync(ctx.page));
+  const linked = path.join(ctx.dir, "linked");
+  try {
+    fs.symlinkSync(ctx.spec, linked, "junction");
+  } catch {
+    t.skip("this system cannot make a folder link");
+    return;
+  }
+  assertFails(build(ctx, GOOD, { file: path.join(linked, "content.md") }), /keep the content file outside/);
+});
+
+for (const snapshot of ["", "abc 123", "abc-->", "abc\n"]) {
+  test(`the snapshot ${JSON.stringify(snapshot)} is refused`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD });
+    assertFails(build(ctx, GOOD, { snapshot }), /--snapshot can hold only/);
+    assert.ok(!fs.existsSync(ctx.page));
+  });
+}
 
 const posix = skip || (process.platform === "win32" && "POSIX file modes");
 
@@ -213,32 +398,6 @@ test("a previous page that cannot be read fails with a message", { skip: posix |
 
 const unreadable = posix || (process.getuid?.() === 0 && "root reads any file");
 
-test("a preview with no delta section builds, with a note, when the spec folder's page cannot be read", { skip: unreadable }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD);
-  const page = fs.readFileSync(ctx.page, "utf8");
-  const preview = path.join(ctx.dir, "preview.html");
-  fs.chmodSync(ctx.page, 0o000);
-  const result = build(ctx, GOOD, { out: preview });
-  fs.chmodSync(ctx.page, 0o644);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stderr, /note: cannot read the previous page/);
-  assert.ok(fs.existsSync(preview));
-  assert.equal(fs.readFileSync(ctx.page, "utf8"), page);
-});
-
-test("a preview with a delta section fails when the spec folder's page cannot be read", { skip: unreadable }, () => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  buildOk(ctx, GOOD);
-  const preview = path.join(ctx.dir, "preview.html");
-  fs.chmodSync(ctx.page, 0o000);
-  const result = build(ctx, WITH_DELTA, { out: preview });
-  fs.chmodSync(ctx.page, 0o644);
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /no previous page to compare with \(it cannot be read: /);
-  assert.ok(!fs.existsSync(preview));
-});
-
 // A file symlink on Windows needs developer mode, so such a case skips there; a folder link is made
 // as a junction on Windows, which needs no rights, so those cases run on every system.
 for (const [name, makeLink, message] of [
@@ -255,9 +414,9 @@ for (const [name, makeLink, message] of [
   ["a folder link back into the spec folder (a loop)", (ctx) => {
     fs.symlinkSync(ctx.spec, path.join(ctx.spec, "loop"), "junction");
   }, /loop is a link/],
-  ["a review.html that is a link", (ctx, secret) => {
+  ["a review.md that is a link", (ctx, secret) => {
     fs.symlinkSync(secret, ctx.page, "file");
-  }, /review\.html is a link/]
+  }, /review\.md is a link/]
 ]) {
   test(`${name} is refused`, { skip }, (t) => {
     const ctx = makeSpec({ "spec.md": SPEC_MD });
@@ -296,9 +455,7 @@ test("a spec folder that is itself a link is refused", { skip }, (t) => {
 });
 
 function buildFrom(cwd, spec, content) {
-  const fragment = path.join(cwd, "content.html");
-  fs.writeFileSync(fragment, content);
-  return run(PYTHON, [BUILD, spec, fragment, "--ticket", "#105", "--title", TITLE, "--snapshot", "abc1234", "--date", "2026-10-20"], { cwd, timeout: BUILD_TIMEOUT });
+  return build({ dir: cwd, spec }, content, { cwd });
 }
 
 test("a relative spec path through a linked parent folder (a committed .specify/specs link) is refused", { skip }, (t) => {
@@ -317,7 +474,7 @@ test("a relative spec path through a linked parent folder (a committed .specify/
   const result = buildFrom(repo, path.join(".specify", "specs", "105-x"), GOOD);
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /specs is a link/);
-  assert.ok(!fs.existsSync(path.join(outside, "105-x", "review.html")));
+  assert.ok(!fs.existsSync(path.join(outside, "105-x", "review.md")));
 });
 
 test("a spec folder under .specify/specs builds from a relative path", { skip }, () => {
@@ -327,8 +484,8 @@ test("a spec folder under .specify/specs builds from a relative path", { skip },
   fs.writeFileSync(path.join(spec, "spec.md"), SPEC_MD, "utf8");
   const result = buildFrom(repo, path.join(".specify", "specs", "105-x"), GOOD);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /missing anchors: 0/);
-  assert.ok(fs.readFileSync(path.join(spec, "review.html"), "utf8").includes('<span id="spec-md-L3">Café — the first claim.</span>'));
+  assert.match(result.stdout, /wrong citations: 0/);
+  assert.ok(fs.readFileSync(path.join(spec, "review.md"), "utf8").includes("(spec.md?plain=1#L3)"));
 });
 
 test("a relative spec path through a linked .specify folder is refused", { skip }, (t) => {
@@ -346,7 +503,7 @@ test("a relative spec path through a linked .specify folder is refused", { skip 
   const result = buildFrom(repo, path.join(".specify", "specs", "105-x"), GOOD);
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /\.specify is a link/);
-  assert.ok(!fs.existsSync(path.join(spec, "review.html")));
+  assert.ok(!fs.existsSync(path.join(spec, "review.md")));
 });
 
 test("a relative spec path with '..' and no link builds", { skip }, () => {
@@ -367,20 +524,11 @@ test("a spec path with '..' is refused, because the system resolves '..' through
   assert.match(result.stderr, /pass the spec folder without '\.\.'/);
 });
 
-for (const [name, outOf] of [
-  ["a review.html", () => undefined],
-  ["an --out", (ctx) => path.join(ctx.dir, "preview.html")]
-]) {
-  test(`${name} that is a FIFO fails with a message, without hanging`, { skip: posix }, () => {
-    const ctx = makeSpec({ "spec.md": SPEC_MD });
-    const out = outOf(ctx);
-    assert.equal(run("mkfifo", [out ?? ctx.page]).status, 0);
-    const result = build(ctx, GOOD, { out });
-    assert.equal(result.error?.code, undefined, "the build timed out on the FIFO");
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, /is not a regular file/);
-  });
-}
+test("a review.md that is a FIFO fails with a message, without hanging", { skip: posix }, () => {
+  const ctx = makeSpec({ "spec.md": SPEC_MD });
+  assert.equal(run("mkfifo", [ctx.page]).status, 0);
+  assertFails(build(ctx, GOOD), /is not a regular file/);
+});
 
 test("an absolute spec path below the current folder is checked for a linked parent", { skip }, (t) => {
   const repo = makeTempDir("spec-review-page-test-");
@@ -442,28 +590,11 @@ test("a FIFO named like a Markdown file is not read, so the build does not hang"
   assert.match(result.stdout, /files: 1 /);
 });
 
-test("an --out that is a link is refused", { skip }, (t) => {
-  const ctx = makeSpec({ "spec.md": SPEC_MD });
-  const elsewhere = path.join(ctx.dir, "elsewhere.html");
-  fs.writeFileSync(elsewhere, "<!doctype html><p>somewhere else</p>\n");
-  const out = path.join(ctx.dir, "preview.html");
-  try {
-    fs.symlinkSync(elsewhere, out, "file");
-  } catch {
-    t.skip("this system cannot make a symlink (Windows without developer mode)");
-    return;
-  }
-  const result = build(ctx, GOOD, { out });
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /refusing to use .*preview\.html: it is a link/);
-  assert.equal(fs.readFileSync(elsewhere, "utf8"), "<!doctype html><p>somewhere else</p>\n");
-});
-
 test("a folder named like a Markdown file is not read as one; an upper-case .MD file is", { skip }, () => {
   const ctx = makeSpec({ "spec.md": SPEC_MD, "UPPER.MD": "# Upper\n" });
   fs.mkdirSync(path.join(ctx.spec, "notes.md"));
   fs.writeFileSync(path.join(ctx.spec, "notes.md", "inner.md"), "# Inner\n");
-  const result = buildOk(ctx, '<section id="change"><a class="cite" href="#notes-md-inner-md-L1">inner:1</a> <a class="cite" href="#upper-md-L1">upper:1</a></section>');
+  const result = buildOk(ctx, "[[cite notes.md/inner.md:1]] [[cite UPPER.MD:1]]\n");
   assert.match(result.stdout, /files: 3 /);
 });
 
@@ -485,7 +616,7 @@ for (const [name, block, message] of [
 
 for (const [name, files, content, message] of [
   ["a Markdown file", { "spec.md": SPEC_MD, "plan.md": Buffer.from([0x23, 0x20, 0xff, 0x0a]) }, GOOD, /plan\.md is not UTF-8/],
-  ["the content fragment", { "spec.md": SPEC_MD }, Buffer.from([0x3c, 0x70, 0x3e, 0xff]), /content\.html is not UTF-8/]
+  ["the content file", { "spec.md": SPEC_MD }, Buffer.from([0x3c, 0x70, 0x3e, 0xff]), /content\.md is not UTF-8/]
 ]) {
   test(`${name} that is not UTF-8 fails with its name, not a traceback`, { skip }, () => {
     const result = build(makeSpec(files), content);
@@ -495,35 +626,27 @@ for (const [name, files, content, message] of [
   });
 }
 
-for (const [name, out, message] of [
-  ["an --out folder that does not exist", (ctx) => path.join(ctx.dir, "missing", "review.html"), /not written: .*review\.html/],
-  ["an --out that is a folder", (ctx) => ctx.dir, /is a folder; pass a file path/]
+for (const [name, citation, named] of [
+  ["a line past the end", "[[cite spec.md:99]]", "spec.md:99"],
+  ["line zero", "[[cite spec.md:0]]", "spec.md:0"],
+  ["a zero-padded line number", "[[cite spec.md:03]]", "spec.md:03"],
+  ["a file that does not exist", "[[cite plan.md:1]]", "plan.md:1"],
+  ["a file in another letter case", "[[cite Spec.md:3]]", "Spec.md:3"],
+  ["a file that is not Markdown", "[[cite notes.txt:1]]", "notes.txt:1"],
+  ["a file outside the folder", "[[cite ../content.md:1]]", "../content.md:1"],
+  ["the page itself", "[[cite review.md:1]]", "review.md:1"],
+  ["no line", "[[cite spec.md]]", "[[cite spec.md]]"],
+  ["a line range", "[[cite spec.md:1-3]]", "[[cite spec.md:1-3]]"],
+  ["no end", "[[cite spec.md:3", "[[cite spec.md:3"]
 ]) {
-  test(`${name} fails with a message, not a traceback`, { skip }, () => {
-    const ctx = makeSpec({ "spec.md": SPEC_MD });
-    const result = build(ctx, GOOD, { out: out(ctx) });
-    assert.equal(result.status, 1, result.stderr);
-    assert.match(result.stderr, message);
-    assert.ok(!result.stderr.includes("Traceback"), result.stderr);
-    assert.deepEqual(fs.readdirSync(ctx.spec), ["spec.md"]);
-  });
-}
-
-for (const [name, target] of [
-  ["a line past the end", "spec-md-L99"],
-  ["line zero", "spec-md-L0"],
-  ["a file that does not exist", "plan-md-L1"],
-  ["a malformed target", "spec_md-L3"],
-  ["a zero-padded line number", "spec-md-L03"]
-]) {
-  test(`a citation to ${name} fails and keeps the previous page`, { skip }, () => {
-    const ctx = makeSpec({ "spec.md": SPEC_MD });
+  test(`a citation with ${name} fails, is named with the others, and keeps the previous page`, { skip }, () => {
+    const ctx = makeSpec({ "spec.md": SPEC_MD, "notes.txt": "one\n" });
     buildOk(ctx, GOOD);
     const before = fs.readFileSync(ctx.page, "utf8");
-    const result = build(ctx, GOOD.replace("#spec-md-L3", `#${target}`));
-    assert.equal(result.status, 1, result.stderr);
-    assert.ok(result.stdout.includes(`MISSING ${target}`), result.stdout);
-    assert.match(result.stderr, /not written: fix the missing anchors first/);
+    const result = build(ctx, `${GOOD}\n[[cite gone.md:7]]\n\n${citation}\n`);
+    assertFails(result, /not written: fix the wrong citations first/);
+    assert.ok(result.stdout.includes(`WRONG ${named}  (`), result.stdout);
+    assert.ok(result.stdout.includes("WRONG gone.md:7  ("), result.stdout);
     assert.equal(fs.readFileSync(ctx.page, "utf8"), before);
   });
 }
@@ -538,14 +661,14 @@ function generatedPage() {
   return cachedPage;
 }
 
-const HAND_WRITTEN = "<!doctype html><p>Written by hand.</p>\n";
+// The marker counts only at the start: a page written by hand can quote it.
+const HAND_WRITTEN = `# Written by hand\n\n${marker("abc1234")}\n`;
 
 for (const [name, files, existing, message] of [
-  ["a hand-written review.html", { "spec.md": SPEC_MD }, () => HAND_WRITTEN, /refusing to overwrite/],
-  ["a folder with no Markdown", {}, generatedPage, /no Markdown files/],
-  ["two files with the same anchor name", { "a-b.md": "one\n", "a_b.md": "two\n" }, generatedPage, /slug collision/]
+  ["a hand-written review.md", { "spec.md": SPEC_MD }, () => HAND_WRITTEN, /refusing to overwrite/],
+  ["a folder with no Markdown", {}, generatedPage, /no Markdown files/]
 ]) {
-  test(`${name} fails and leaves review.html unchanged`, { skip }, () => {
+  test(`${name} fails and leaves review.md unchanged`, { skip }, () => {
     const ctx = makeSpec(files);
     const before = existing();
     fs.writeFileSync(ctx.page, before, "utf8");

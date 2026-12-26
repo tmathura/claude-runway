@@ -12,13 +12,16 @@ const NOW = Date.parse("2026-11-13T10:00:00Z");
 
 const at = (ms: number) => new Date(NOW + ms).toISOString();
 const ids = (parts: Part[]) => parts.map((part) => part.id);
-const facts = { now: NOW, model: "model-a", isWorking: false };
+const facts = { now: NOW, model: "model-a", isWorking: false, burn: null, isDim: false, drains: [], frame: 0 };
 
 const FULL: View = {
   limits: [
     { kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) },
     { kind: "seven_day", percentUsed: 20, resetsAt: at(5 * DAY) }
   ],
+  limitsAt: NOW,
+  ownAt: NOW,
+  recent: [],
   context: { tokens: 60_000, window: 200_000 },
   history: [60_000],
   pace: [60_000],
@@ -110,4 +113,96 @@ test("the width counts the separators between the parts", () => {
 
   assert.equal(width(parts), 8);
   assert.equal(width([]), 0);
+});
+
+test("the recent pace of the 5-hour limit shows in one row at 80 columns", () => {
+  const resetsAt = at(4 * HOUR + 32 * MINUTE);
+  const view: View = {
+    ...FULL,
+    limits: [{ kind: "five_hour", percentUsed: 41, resetsAt }, ...FULL.limits.slice(1)],
+    recent: [
+      { at: NOW - 15 * MINUTE, percentUsed: 35, resetsAt },
+      { at: NOW, percentUsed: 41, resetsAt }
+    ]
+  };
+  const row = arrange(describe(view, facts), 80);
+
+  assert.ok(width(row) <= 80);
+  assert.equal(row[0]?.id, "5h");
+  assert.equal(row[0]?.runs.at(-1)?.text, " ends in 2h27m");
+});
+
+test("the 7-day part does not use the 5-hour readings", () => {
+  // The two windows end together here, so only the kind of the limit keeps the readings out.
+  const resetsAt = at(4 * HOUR);
+  const limits = ["five_hour", "seven_day"].map((kind) => ({ kind, percentUsed: 41, resetsAt }));
+  const recent = [
+    { at: NOW - 15 * MINUTE, percentUsed: 20, resetsAt },
+    { at: NOW, percentUsed: 41, resetsAt }
+  ];
+  const parts = (view: View) => describe(view, facts).slice(0, 2);
+  const [before, after] = [parts({ ...FULL, limits }), parts({ ...FULL, limits, recent })];
+
+  assert.notDeepEqual(after[0], before[0]);
+  assert.deepEqual(after[1], before[1]);
+});
+
+test("a burn shows in the 5-hour part only, and the band stays as wide", () => {
+  const limits = FULL.limits.map((limit) => ({ ...limit, percentUsed: 34 }));
+  const parts = describe({ ...FULL, limits }, facts);
+  const burnt = describe({ ...FULL, limits }, { ...facts, burn: { from: 9, to: 34, frames: 6, frame: 2 } });
+
+  assert.notDeepEqual(burnt[0], parts[0]);
+  assert.deepEqual(burnt.slice(1), parts.slice(1));
+  assert.equal(width(burnt), width(parts));
+});
+
+test("a dim step shows in the 5-hour part only, and the band keeps its order and its width", () => {
+  const resetsAt = at(2.5 * HOUR);
+  const view: View = {
+    ...FULL,
+    limits: [
+      { kind: "seven_day", percentUsed: 90, resetsAt: at(5 * DAY) },
+      { kind: "five_hour", percentUsed: 85, resetsAt }
+    ],
+    recent: [
+      { at: NOW - 15 * MINUTE, percentUsed: 70, resetsAt },
+      { at: NOW, percentUsed: 85, resetsAt }
+    ]
+  };
+  const still = arrange(describe(view, facts));
+  const dim = arrange(describe(view, { ...facts, isDim: true }));
+
+  assert.deepEqual(still.slice(0, 2).map((part) => [part.id, part.tone]), [["5h", "alert"], ["7d", "alert"]]);
+  assert.match(still[1]?.runs.at(-1)?.text ?? "", /ends in/);
+  assert.equal(dim[0]?.runs.at(-1)?.style, "dim");
+  assert.deepEqual(dim.slice(1), still.slice(1));
+  assert.deepEqual(ids(dim), ids(still));
+  assert.equal(width(dim), width(still));
+});
+
+test("each bar empties by one cell for each frame, and the shorter one is still first", () => {
+  const drains = [
+    { kind: "five_hour", to: 34, cells: 7 },
+    { kind: "seven_day", to: 20, cells: 4 }
+  ];
+  const still = describe(FULL, facts);
+  const filled = (parts: Part[]) =>
+    parts.slice(0, 2).map((part) => part.runs.map((run) => run.text).join("").replace(/[^▰]/g, "").length);
+  const words = (parts: Part[]) =>
+    parts.map((part) => part.runs.map((run) => run.text).join("").replace(/[▰▱]/g, "-"));
+
+  for (const [frame, cells] of [[7, 4], [6, 3], [5, 2], [4, 2], [3, 2]].entries()) {
+    const parts = describe(FULL, { ...facts, drains, frame });
+    assert.deepEqual(filled(parts), cells);
+    assert.deepEqual(words(parts), words(still));
+    assert.deepEqual(parts.slice(2), still.slice(2));
+  }
+  assert.deepEqual(describe(FULL, { ...facts, drains, frame: 4 }), still);
+});
+
+test("a bar does not empty for another share than the one that shows", () => {
+  const drains = [{ kind: "five_hour", to: 35, cells: 7 }];
+
+  assert.deepEqual(describe(FULL, { ...facts, drains }), describe(FULL, facts));
 });

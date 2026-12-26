@@ -1,6 +1,6 @@
 {
   "name": "claude-runway",
-  "version": "0.1.2",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "A Claude Code mod: usage limits, context, prompt cache, cost and agents in one band above the prompt.",
@@ -13,6 +13,7 @@
     "check-version": "node scripts/bump-version.mjs --check",
     "history": "node scripts/history.mjs",
     "test": "node --import ./tests/resolve-ts.mjs --test tests/*.test.mjs tests/*.test.ts",
+    "test:short": "node --import ./tests/resolve-ts.mjs --test --test-reporter=dot tests/*.test.mjs tests/*.test.ts",
     "build": "tsc -p tsconfig.json"
   },
   "devDependencies": {
