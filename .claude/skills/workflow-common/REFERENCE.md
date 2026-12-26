@@ -373,14 +373,14 @@ acceptance criterion, a decision, the scope, or a published contract: a setting 
 types in `plugins/runway/types/index.d.ts`, a file format, or what the band shows. A finding that shows that
 the code breaks one of these counts too. A fix that only adds a test or corrects wording does not.
 
-**A finding that is not applied.** In the reviews that end condition 3 covers ("No requirement or
-contract change" in `REVIEW-LOOP.md`), a confirmed or unclear finding that is skipped gets the line
-`not applied: <reviewer>: <finding>: <reason>` in the record of the round, with a blank line after
-it. In a plan review, the record is the `## Plan comparison` section. In the PR review loop, the line
-goes in the **State** section of the PR body at once. The finding is still open. Each later round,
-also after a resume, first reads the lines in the newest record, checks each finding again, and
-repeats its line until it is fixed or rejected with a reason. Then the same edit of the issue or the PR body
-takes the line out and says what happened.
+**A finding that is not applied.** In the reviews that end condition 3 covers ("No requirement or contract change" in
+`REVIEW-LOOP.md`), a confirmed or unclear finding that is skipped gets the line
+`not applied: <reviewer>: <finding>: <reason>` in the record of the round, with a blank line after it. In a plan
+review, the record is the comment of the round ("The record of a plan review round" there). In the PR review loop, the
+line goes in the **State** section of the PR body at once. The finding is still open. Each later round, also after a
+resume, first reads the lines in the newest record, checks each finding again, and repeats its line until it is fixed
+or rejected with a reason. Then the comment of that round says what happened, or the same edit of the PR body takes
+the line out and says it.
 
 **Spec review page.** Do this page step just before each push of the ticket branch, after the last
 other commit: at the start of `workflow-manual` Step 8, and in step 7 of the PR review loop. A commit or a
@@ -463,14 +463,14 @@ see Claude's plan. Run it once per ticket, in every planning mode.
    For an issue that exists, edit the body as for the folder line ("Planning mode"), but put the section above the
    folder line. `workflow-pr` copies it into the PR body. Its first line names the instructions of the owner, when
    there are any ("The plan follows them" in `workflow-auto`).
-5. When the plan review loop ends, first add to that section each decision that the review added or
-   changed. Check the whole body before this edit too ("Each outgoing text" in `SENSITIVE-TEXT.md`). Then add
-   the record of the review as its last line:
-   `Plan review: <n> rounds, <reviewer> <verdict>, ...; exit: <reason>`. The verdict is the last one of each
-   reviewer, or `not available`. The reason is the end condition that ended the loop ("Local review loop" in
-   `REVIEW-LOOP.md`), `the owner rejected the open findings`, or `no reviewer was ready`. A plan review that
-   has not ended has no such line, and a resume goes on with it. When the ticket is planned again, take the
-   old line out first.
+5. When the plan review loop ends, first add to that section each decision that the review added or changed (with no
+   issue yet: in the draft). Check the whole body before this edit too ("Each outgoing text" in `SENSITIVE-TEXT.md`).
+   Then add the record of the review as its last line (with no issue yet: after the issue and the comments of the
+   rounds are made): `Plan review: <n> rounds, <reviewer> <verdict>, ...; exit: <reason>`. The verdict is the last one
+   of each reviewer, or `not available`. The reason is the end condition that ended the loop ("Local review loop" in
+   `REVIEW-LOOP.md`), `the owner rejected the open findings`, or `no reviewer was ready`. A plan review that has not
+   ended has no such line, and a resume goes on with it. When the ticket is planned again, take the old line out
+   first.
 
 ## A missing CodeQL scan
 

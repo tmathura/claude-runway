@@ -81,6 +81,30 @@ Constitution Check is honest. Report only defects that matter in practice. End w
 Verdict: needs-attention.
 ```
 
+### The record of a plan review round
+
+Each round of a plan review is one comment on the issue, so that another session can go on with it. Post it after the
+findings of the round are checked and the plan is changed.
+
+- **Form:** that of "The record" in "Code review round", with `Plan review round <k> (<date>): ...` as its first line
+  and no `reviewed head:` line. It never starts with `decision:`.
+- **Which comments count:** only those of the owner of the repo (`gh repo view --json owner --jq .owner.login`), read
+  with `gh api --paginate`. A read that fails twice does not mean that there are none: stop and report.
+- **The number** `<k>` is the highest one so far plus one, also after a resume and when the ticket is planned again.
+- **Before each post,** also before a second try: check the text ("Each outgoing text" in `SENSITIVE-TEXT.md`), and
+  look that this round has no comment yet.
+- **A post that fails twice:** keep its text, and post it before the next one. The `Plan review:` line is added only
+  when every round has its comment. When one still cannot be posted then, stop and report.
+- **Before the issue exists,** keep each text in `<scratchpad>/plan-rounds.md`, and leave the `Plan review:` line out
+  of the draft. As soon as the issue exists, also when `workflow-ticket` stopped after it made the issue, post them
+  all, one comment for each round. Then add the line.
+- **Resume:** only the `Plan review:` line says that the review has ended. Without it, one more round runs. When the
+  plan had to be written again from the issue, first put the `fixed:` lines of the rounds into it. A `not applied:`
+  line of the newest round is still open.
+- **Rejected findings:** from round 2 on, the `rejected:` lines of all rounds go to each reviewer, with the text of
+  "Rejected findings reach `code-review`": in the prompt file, or for a spec at the end of the focus text, one short
+  line for each, with each `'` written as `'\''`.
+
 ### The spec review page is not reviewed
 
 `<page>` below is the path of `<folder>/review.md` from the repo root, where `<folder>` is the ticket's

@@ -25,12 +25,11 @@ How work moves from an idea to `main`. The rules behind these steps are in the
    what is better into yours, and keep the comparison in the issue as `## Plan comparison`.
    A difference that needs a decision goes to the owner.
 
-   The bug triage plan is `assessment.md` plus a Constitution Check that you write in it, because
-   the assessment has none. Run the plan's Constitution Check. Have each local reviewer review the
-   plan (for the spec flow: `spec.md`, `plan.md` and `tasks.md`), and apply their confirmed findings.
-   Stop by the end conditions of "Local review loop" in
-   `.claude/skills/workflow-common/REVIEW-LOOP.md`, and write how the review ended in the last line
-   of `## Plan comparison`.
+   The bug triage plan is `assessment.md` plus a Constitution Check that you write in it, because the assessment has
+   none. Run the plan's Constitution Check. Have each local reviewer review the plan (for the spec flow: `spec.md`,
+   `plan.md` and `tasks.md`), and apply their confirmed findings. Each round of this review is a comment on the issue.
+   Stop by the end conditions of "Local review loop" in `.claude/skills/workflow-common/REVIEW-LOOP.md`, and write how
+   the review ended in the last line of `## Plan comparison`.
 2. Open a GitHub issue from the plan, as "Tickets" (below) says, or use the one that already exists.
    If you planned with Spec Kit, add the issue number to the planning folder ("Folder names",
    below). Give the issue its type label before its branch is made. When the issue already exists,
