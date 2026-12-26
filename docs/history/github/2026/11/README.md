@@ -15,7 +15,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #18: Burn the 5-hour share into its new value after a prompt](issue-018.md), open
 - [Issue #19: Pulse the recent pace figure while the pace is high](issue-019.md), open
 - [Issue #20: Empty the bar in steps when a limit window resets](issue-020.md), open
-- [Issue #21: Give the calm band more colour](issue-021.md), open
+- [Issue #21: Give the calm band more colour](issue-021.md), closed
 - [Issue #22: Add an --ask-band option to workflow-auto, and open the test session for the owner](issue-022.md), closed
 - [Issue #24: Keep the history of each change in the repo, and backfill it](issue-024.md), closed
 - [Issue #25: Fill the history record from the first PC's memory and session transcripts](issue-025.md), closed
