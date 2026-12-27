@@ -1,6 +1,6 @@
 import { burnRuns } from "./burn";
 import type { Burn } from "./burn";
-import { clamp, isNumber, shownShare, span } from "./format";
+import { clamp, clock, isNumber, shownShare, span } from "./format";
 import type { Limit, Part, PartId, Run, ShareReading, Style, Tone } from "./view";
 import { afterWorkdayTime, workdayTime } from "./workdays";
 
@@ -242,8 +242,14 @@ export function limitPart(
     }
   }
 
+  const part: Part = { id: window.id, tone, runs };
+  const details = left === null ? [] : [`Resets ${clock(now + left, now)}`];
   const atReset = end ? null : shareAtReset(usage);
-  return atReset === null
-    ? { id: window.id, tone, runs }
-    : { id: window.id, tone, runs, extra: { text: ` ~${shownShare(atReset)}% at reset`, style: "dim" } };
+  if (end) {
+    details.push(`At this pace it ends at ${clock(now + end.endsIn, now)}, before the reset`);
+  } else if (atReset !== null) {
+    part.extra = { text: ` ~${shownShare(atReset)}% at reset`, style: "dim" };
+    details.push(`At this pace about ${shownShare(atReset)}% is used at the reset`);
+  }
+  return details.length > 0 ? { ...part, details } : part;
 }

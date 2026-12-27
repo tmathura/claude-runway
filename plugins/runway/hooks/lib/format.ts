@@ -31,6 +31,14 @@ export function span(ms: number): string {
   return `${minutes}m`;
 }
 
+export function clock(at: number, now: number): string {
+  // The reset times of one window can differ by some seconds.
+  const time = new Date(Math.round(at / MINUTE) * MINUTE);
+  const text = [time.getHours(), time.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+  const day = time.toDateString();
+  return day === new Date(now).toDateString() ? text : `${day.slice(0, 3)} ${text}`;
+}
+
 export function count(tokens: number): string {
   const n = isNumber(tokens) ? Math.max(0, Math.round(tokens)) : 0;
 

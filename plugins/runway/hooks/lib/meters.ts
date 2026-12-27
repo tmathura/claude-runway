@@ -10,17 +10,23 @@ export function costPart(usd: number | null, last: LastTurn | null, isSubscripti
   const runs: Run[] = [{ text: `${isSubscription ? "≈ " : ""}${money(usd)}`, style: "quiet" }];
 
   const added: string[] = [];
+  const details: string[] = [];
   if (last && isNumber(last.usd) && last.usd >= 0.005) {
-    added.push(`+${money(last.usd)}`);
+    const figure = `+${money(last.usd)}`;
+    added.push(figure);
+    details.push(`${figure}: ${isSubscription ? "what the API would charge for" : "the cost of"} the last prompt`);
   }
   if (last && isNumber(last.fiveHourPoints) && last.fiveHourPoints >= 0.1) {
-    added.push(`+${last.fiveHourPoints.toFixed(1)}% 5h`);
+    const figure = `+${last.fiveHourPoints.toFixed(1)}% 5h`;
+    added.push(figure);
+    details.push(`${figure}: how far the 5-hour limit moved since an earlier reading, with the use of other sessions`);
   }
-  if (added.length > 0) {
-    runs.push({ text: ` (${added.join(" · ")})`, style: "dim" });
+  if (added.length === 0) {
+    return { id: "cost", tone: "calm", runs };
   }
 
-  return { id: "cost", tone: "calm", runs };
+  runs.push({ text: ` (${added.join(" · ")})`, style: "dim" });
+  return { id: "cost", tone: "calm", runs, details };
 }
 
 export function agentsPart(agents: Agents): Part | null {

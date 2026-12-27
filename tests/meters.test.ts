@@ -57,3 +57,25 @@ test("the agents have no colour", () => {
     { text: " · 7 total", style: "dim" }
   ]);
 });
+
+test("the details of the cost say what each figure in the brackets means", () => {
+  const points = "+1.5% 5h: how far the 5-hour limit moved since an earlier reading, with the use of other sessions";
+  const details = (usd: number | null, fiveHourPoints: number | null, isSubscription: boolean) =>
+    costPart(41.07, { usd, fiveHourPoints }, isSubscription)?.details;
+
+  assert.deepEqual(details(0.58, 1.5, true), ["+$0.58: what the API would charge for the last prompt", points]);
+  assert.deepEqual(details(0.58, null, false), ["+$0.58: the cost of the last prompt"]);
+  assert.deepEqual(details(null, 1.5, true), [points]);
+});
+
+test("a cost with no brackets has no details", () => {
+  for (const last of [null, { usd: null, fiveHourPoints: null }, { usd: 0.001, fiveHourPoints: 0.04 }]) {
+    const part = costPart(3.2, last, true);
+    assert.ok(part && !("details" in part));
+  }
+});
+
+test("the agents have no details", () => {
+  const part = agentsPart({ running: 2, total: 7 });
+  assert.ok(part && !("details" in part));
+});

@@ -96,6 +96,22 @@ The cache part can also say:
 Each bar of the context chart has a colour of its own: green under 75% of the window, yellow from 75% and red from 90%.
 All colours are in the [configuration page](https://github.com/tmathura/claude-runway/blob/main/docs/configuration.md#colours).
 
+## The details of a part
+
+In the desktop app, put the pointer on a part. A small card above it shows the details:
+
+| Part | The card says |
+| --- | --- |
+| `5h`, `7d` | The clock time of the reset. With a forecast: the clock time at which the limit ends, or for `7d` the share that is used at the reset |
+| `cache` | The clock time at which the cache goes cold, and how much came from the cache at the last count |
+| Cost | What each figure in the brackets means |
+
+You miss no warning and no cost without the card: those are in the band itself. The terminal and VS Code show no card,
+because a terminal cuts off what is above the band and VS Code does not support it. The band is the same there.
+
+Nobody has seen the card in the desktop app yet: only its tests ran. If it is cut off or hard to read, please open an
+issue.
+
 ## The messages
 
 When the `5h`, `7d` or `ctx` part turns red, the mod also shows one short message, such as `5-hour limit: 92% used, ends in
@@ -137,8 +153,8 @@ It needs Claude Code 2.1.323 or later. The mod API is early access, so a later b
   a minute. A new session shows them at its start. A session whose account has no limits, for example with an API key,
   shows none after its first answer.
 - When two sessions get an answer within milliseconds, the older one of the two can stay until the next answer.
-- `+1.5% 5h` is how far the 5-hour figure of your account moved since the end of the prompt before.
-  What another session used in that time is in it, because Claude Code learns the limits only from
+- `+1.5% 5h` is how far the 5-hour figure of your account moved since the end of the prompt before, or since
+  the start of the session. What another session used in that time is in it, because Claude Code learns the limits only from
   an answer. So a cheap prompt can also make the share burn, when another session used a lot.
 - After `/clear` the limits stay, and the context chart, the cache time and the last prompt's cost
   start again.

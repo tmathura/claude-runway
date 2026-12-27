@@ -60,10 +60,22 @@ export function describe(view: View, facts: Facts): Part[] {
   return parts.filter((part): part is Part => part !== null);
 }
 
-export function width(parts: Part[]): number {
-  const text = parts.map((part) => part.runs.map((run) => run.text).join("")).join(SEPARATOR);
-  // Every character the band draws takes one cell, so the count of characters is the width.
+// Every character the band draws takes one cell, so the count of characters is the width.
+function columnsOf(text: string): number {
   return [...text].length;
+}
+
+export function width(parts: Part[]): number {
+  return columnsOf(parts.map((part) => part.runs.map((run) => run.text).join("")).join(SEPARATOR));
+}
+
+// The width of the card of a part in the row, and how far it moves from the left edge of its part.
+export function placeCard(row: Part[], index: number, columns?: number): { width: number; left: number } {
+  const room = isNumber(columns) ? columns : Infinity;
+  const start = index === 0 ? 0 : width(row.slice(0, index)) + columnsOf(SEPARATOR);
+  const card = Math.min(room, Math.max(...(row[index]?.details ?? []).map(columnsOf)));
+  // The surface cuts a card off at the edge of the band.
+  return { width: card, left: Math.min(0, room - card - start) };
 }
 
 export function arrange(parts: Part[], columns?: number): Part[] {

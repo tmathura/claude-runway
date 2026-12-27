@@ -32,6 +32,9 @@ Change an option in `/config`. Claude Code then loads the mod again.
 The band draws in the terminal, the desktop app and VS Code. A run with no person at the prompt
 (`claude -p`) has no band, and the mod starts no timer in it.
 
+The card with the details of a part shows in the desktop app only. The times in it are those of the computer, with 24
+hours.
+
 ## Accounts
 
 | Account | Parts |

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { arrange, describe, width } from "../plugins/runway/hooks/lib/layout";
+import { arrange, describe, placeCard, width } from "../plugins/runway/hooks/lib/layout";
 import { EMPTY } from "../plugins/runway/hooks/lib/view";
 import type { Part, View } from "../plugins/runway/hooks/lib/view";
 
@@ -335,4 +335,37 @@ test("a bar does not empty for another share than the one that shows", () => {
   const drains = [{ kind: "five_hour", to: 35, cells: 7 }];
 
   assert.deepEqual(describe(FULL, { ...facts, drains }), describe(FULL, facts));
+});
+
+test("the details change neither the width nor the row, at every width", () => {
+  const parts = describe({ ...COLD, last: { usd: 0.58, fiveHourPoints: 1.5 } }, facts);
+  const bare = (list: Part[]) => list.map(({ details, ...part }): Part => part);
+  assert.deepEqual(ids(parts.filter((part) => part.details)), ["5h", "7d", "cache", "cost"]);
+
+  for (let columns = 1; columns <= 200; columns += 1) {
+    const row = arrange(parts, columns);
+    assert.deepEqual(bare(row), arrange(bare(parts), columns));
+    assert.equal(width(row), width(bare(row)));
+  }
+});
+
+test("a card is as wide as its longest line and stays inside the band", async (t) => {
+  const part = (id: Part["id"], text: string, ...details: string[]): Part => ({ id, tone: "calm", runs: [{ text, style: "plain" }], details });
+  // The second part starts at column 7: four characters and the separator.
+  const row = [part("5h", "≈▰▱a", "12345", "≈▰▱"), part("cost", "bc", "1", "1234567890")];
+  const cases: [string, number, number | undefined, { width: number; left: number }][] = [
+    ["the first part", 0, 40, { width: 5, left: 0 }],
+    ["a part with room to its right", 1, 40, { width: 10, left: 0 }],
+    ["a card that ends at the right edge", 1, 17, { width: 10, left: 0 }],
+    ["a card that would pass the right edge", 1, 16, { width: 10, left: -1 }],
+    ["a card as wide as the band", 1, 10, { width: 10, left: -7 }],
+    ["a line longer than the band", 1, 9, { width: 9, left: -7 }],
+    ["a line longer than the band, at the first part", 0, 4, { width: 4, left: 0 }],
+    ["no width given", 1, undefined, { width: 10, left: 0 }],
+    ["a width that is not a number", 1, Number.NaN, { width: 10, left: 0 }]
+  ];
+
+  for (const [name, index, columns, place] of cases) {
+    await t.test(name, () => assert.deepEqual(placeCard(row, index, columns), place));
+  }
 });

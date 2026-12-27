@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.15.0
+
+- In the desktop app, put the pointer on the `5h`, `7d`, `cache` or cost part: a small card shows its details, such as
+  the clock time of the reset and what the figures in the brackets mean. The band itself does not change.
+- The terminal and VS Code show no card.
+
 ### 0.14.0
 
 - A new option, `Count only workdays`, for a workweek from Monday to Friday. The pace of the `7d` part then stands still

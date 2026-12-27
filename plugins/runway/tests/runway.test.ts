@@ -119,9 +119,24 @@ const END = { sessionId: "s1", resume: {} };
 
 const START = { cwd: "/", surface: "terminal", isInteractive: true } as never;
 
+type Drawing = Awaited<ReturnType<Engine["ui"]["mount"]>>;
+type Drawn = { type: string; props?: Record<string, unknown>; hover?: unknown; children?: unknown[] };
+
+// The texts of the row, without those of the hidden cards.
+async function rowTexts(ui: Drawing) {
+  const flow = (element: Drawn): { text: string; props: Record<string, unknown> }[] => {
+    const { type, props = {}, children = [] } = element;
+    if (type === "Text") {
+      return [{ text: children.join(""), props }];
+    }
+    return props.display === "none" ? [] : (children as Drawn[]).flatMap(flow);
+  };
+  return flow((await ui.drawn()) as Drawn);
+}
+
 async function shown($: Engine, surface: (typeof SURFACES)[number], bodyColumns = 120) {
   const ui = await $.ui.mount({ ...band(bodyColumns), surface } as never);
-  const texts = await ui.findAll({ type: "Text" });
+  const texts = await rowTexts(ui);
   await ui.unmount();
 
   return texts.map((text) => text.text).join("");
@@ -510,7 +525,7 @@ test("a running turn shows the cache as warm", async ($, on) => {
   await $.turn.complete(TURN as never);
 
   const ui = await $.ui.mount({ ...band(120, true), surface: "terminal" } as never);
-  const texts = await ui.findAll({ type: "Text" });
+  const texts = await rowTexts(ui);
   expect(texts.map((text) => text.text).join("").split(" │ ")).toContain("cache warm");
   await ui.unmount();
 });
@@ -983,7 +998,7 @@ test("a full calm band has its colours on every surface, and none of them warns"
 
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...band(200), surface } as never);
-    const texts = await ui.findAll({ type: "Text" });
+    const texts = await rowTexts(ui);
     await ui.unmount();
 
     const looks = texts.map(({ text, props }) => [text, props.color ?? (props.dimColor ? "dim" : "none")]);
@@ -1078,7 +1093,7 @@ const EMBER = [
 // The runs of the 5-hour share: they stand between the bar and the time to the reset.
 async function shareRuns($: Engine, surface: (typeof SURFACES)[number] = "terminal") {
   const ui = await $.ui.mount({ ...band(120), surface } as never);
-  const texts = await ui.findAll({ type: "Text" });
+  const texts = await rowTexts(ui);
   await ui.unmount();
 
   const start = texts.findLastIndex((text) => /[▰▱]/.test(text.text)) + 1;
@@ -2540,3 +2555,87 @@ for (const [name, options, expected] of [
     expect(textsOf(said)).toEqual(expected.said);
   });
 }
+
+test("each part with details has a hidden card above it, on every surface", async ($, on) => {
+  const seven = { kind: "seven_day", percentUsed: 30, resetsAt: new Date(NOW + 84 * HOUR).toISOString() };
+  const both = (percentUsed: number, tokens: number, usd: number) => {
+    const reading = usage(percentUsed, tokens, usd);
+    return { ...reading, rateLimits: [...reading.rateLimits, seven] };
+  };
+  const it = world(on, [both(34, 60_000, 1), both(35, 60_000, 1.5), both(36.5, 80_000, 2.08)]);
+  it.agents = [{ status: "running" }];
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await $.turn.complete(TURN as never);
+  // The burn of the 5-hour share ends.
+  await it.clock.advance(1000);
+
+  const parts = [
+    "5h ▰▰▰▱▱▱▱▱ 37% 2h29m",
+    "7d ▰▰▱▱▱▱▱▱ 30% 3d11h",
+    "ctx 80k 40% ▁█ +20k",
+    "cache 59m",
+    "≈ $2.08 (+$0.58 · +1.5% 5h)",
+    "1 agent running"
+  ];
+  // The clock times are those of the computer.
+  const cards: [string, string, RegExp[]][] = [
+    ["5h", parts[0]!, [/^Resets (\w{3} )?\d\d:\d\d$/]],
+    ["7d", parts[1]!, [/^Resets \w{3} \d\d:\d\d$/, /^At this pace about 60% is used at the reset$/]],
+    ["cache", parts[3]!, [/^Goes cold at (\w{3} )?\d\d:\d\d$/, /^At the last count, 95% came from the cache$/]],
+    ["cost", parts[4]!, [/^\+\$0\.58: what the API would charge for the last prompt$/, /^\+1\.5% 5h: how far .* other sessions$/]]
+  ];
+  const row = parts.join(" │ ");
+  const columns = row.length;
+
+  for (const surface of SURFACES) {
+    expect(await shown($, surface, columns)).toBe(row);
+    const ui = await $.ui.mount({ ...band(columns), surface } as never);
+    const boxes = await ui.findAll({ type: "Box" });
+    expect(boxes.filter((box) => box.props.display === "none")).toHaveLength(cards.length);
+    // The separators and the parts with no details stand in the row itself.
+    const root = (await ui.drawn()) as unknown as Drawn;
+    const loose = (root.children as Drawn[]).filter((child) => child.type === "Text");
+    expect(loose.map((child) => child.children?.join("")).join("")).toBe(` │  │ ${parts[2]} │  │  │ ${parts[5]}`);
+
+    for (const [id, text, details] of cards) {
+      const [part, ...others] = await ui.findAll({ type: "Box", key: id });
+      expect(others).toEqual([]);
+      const card = part?.children.at(-1) as Drawn;
+      const texts = part?.children.slice(0, -1) as Drawn[];
+      expect(texts.map((child) => child.children?.join("")).join("")).toBe(text);
+
+      const lines = (card.children as Drawn[]).map((line) => line.children?.join("") ?? "");
+      expect((card.children as Drawn[]).every((line) => line.type === "Text")).toBe(true);
+      expect(lines).toHaveLength(details.length);
+      for (const [index, line] of lines.entries()) {
+        expect(line).toMatch(details[index]!);
+      }
+      const width = Math.max(...lines.map((line) => line.length));
+      expect(card.type).toBe("Box");
+      expect(card.props).toEqual({
+        position: "absolute",
+        bottom: 1,
+        left: Math.min(0, columns - row.indexOf(text) - width),
+        width,
+        flexDirection: "column",
+        backgroundColor: "userMessageBackground",
+        display: "none"
+      });
+      expect(card.hover).toEqual({ display: "flex" });
+    }
+    await ui.unmount();
+  }
+});
+
+test("a band whose parts have no details has no card, on every surface", async ($, on) => {
+  world(on, [bare]);
+  await $.session.start(START);
+
+  for (const surface of SURFACES) {
+    expect(await shown($, surface)).toBe("5h ▰▰▰▱▱▱▱▱ 34% │ ctx 60k 30% │ ≈ $1.50");
+    const ui = await $.ui.mount({ ...band(120), surface } as never);
+    expect(await ui.findAll({ type: "Box" })).toHaveLength(1);
+    await ui.unmount();
+  }
+});

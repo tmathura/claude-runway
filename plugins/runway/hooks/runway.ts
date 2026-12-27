@@ -5,7 +5,7 @@ import { alertsOf, untold, withTold } from "./lib/alerts";
 import type { Alert } from "./lib/alerts";
 import { burnOf } from "./lib/burn";
 import type { Burn } from "./lib/burn";
-import { SEPARATOR, arrange, describe } from "./lib/layout";
+import { SEPARATOR, arrange, describe, placeCard } from "./lib/layout";
 import { PULSE_MS, cellsOf, drainsOf, goesOn, pulseSteps } from "./lib/limits";
 import type { Drain } from "./lib/limits";
 import {
@@ -245,10 +245,26 @@ export const register: Register = (on, options) => {
     }
 
     const { Box, Text } = $.ui.resolve(e);
-    const row = parts.flatMap((part, index) => [
-      ...(index > 0 ? [Text({ dimColor: true, children: SEPARATOR })] : []),
-      ...part.runs.map((run) => Text({ ...LOOKS[run.style], children: run.text }))
-    ]);
+    const row = parts.flatMap((part, index) => {
+      const separator = index > 0 ? [Text({ dimColor: true, children: SEPARATOR })] : [];
+      const texts = part.runs.map((run) => Text({ ...LOOKS[run.style], children: run.text }));
+      if (!part.details) {
+        return [...separator, ...texts];
+      }
+
+      // The surface shows the card while the pointer is on the Box with the key.
+      const card = Box({
+        position: "absolute",
+        bottom: 1,
+        ...placeCard(parts, index, e.props.bodyColumns),
+        flexDirection: "column",
+        backgroundColor: "userMessageBackground",
+        display: "none",
+        hover: { display: "flex" },
+        children: part.details.map((line) => Text({ children: line }))
+      });
+      return [...separator, Box({ key: part.id, children: [...texts, card] })];
+    });
 
     return Box({ children: row });
   });

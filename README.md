@@ -15,6 +15,7 @@ usage limits, the context window and the prompt cache, with the session cost and
 - The time before the prompt cache goes cold.
 - The session cost, what the last prompt added, and the agents that run.
 - The most urgent part comes first: an alert, then a warning, then the rest. A narrow window drops the least urgent parts.
+- In the desktop app, a small card with the details of a part when the pointer is on it.
 - It only watches: it changes nothing, sends nothing and reads no text of your session.
 
 ## Requirements
