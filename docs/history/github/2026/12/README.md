@@ -63,7 +63,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #214: Show where the 7-day limit ends at the present pace](issue-214.md), closed
 - [Issue #215: Add an option to count only workdays in the 7-day pace](issue-215.md), open
 - [Issue #216: Show a short message when a limit is about to run out](issue-216.md), open
-- [Issue #217: Say what to do when the cache is cold and the context is large](issue-217.md), open
+- [Issue #217: Say what to do when the cache is cold and the context is large](issue-217.md), closed
 - [Issue #218: Show the details of a part when the pointer is on it](issue-218.md), open
 - [Issue #219: Keep the band still for people who asked for less motion](issue-219.md), open
 - [Issue #220: Write the rules for a wisp in the band](issue-220.md), closed
@@ -141,8 +141,10 @@ Built by `npm run history`. Do not edit.
 - [PR #229: [#211] Take the cache life from the reported figures](pull-229.md), merged
 - [PR #231: [#212] Show the size of the rewrite after a model change](pull-231.md), merged
 - [PR #233: [#214] Show the share that the 7-day limit reaches at its reset](pull-233.md), merged
+- [PR #235: [#217] Say what to do when the cache is cold and the context is large](pull-235.md), merged
 - [Release v0.10.0](release-v0.10.0.md), published
 - [Release v0.11.0](release-v0.11.0.md), published
+- [Release v0.12.0](release-v0.12.0.md), published
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published
