@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.11.0
+
+- When your average pace does not reach the 7-day limit, the `7d` part shows the share that is used at
+  the reset, in dim text: `~70% at reset`. It starts when one full day has passed and 15% is used.
+- The text takes only room that is left in the band. It never pushes out another part.
+
 ### 0.10.0
 
 - After you change the model, the `cache` part shows how many tokens the next message writes again:

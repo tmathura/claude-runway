@@ -121,6 +121,55 @@ test("a row with no width given keeps every part", () => {
   assert.equal(arrange(describe(FULL, facts), Number.NaN).length, 6);
 });
 
+const FIGURE = " ~70% at reset";
+const withoutFigure = (parts: Part[]) => parts.map(({ id, tone, runs }): Part => ({ id, tone, runs }));
+const hasFigure = (parts: Part[]) => parts.some((part) => part.runs.some((run) => run.text === FIGURE));
+
+test("the share at the reset takes only room that is left, at every width", () => {
+  const cold: View = {
+    ...FULL,
+    cache: { at: NOW - 61 * MINUTE, read: 9500, written: 300, fresh: 200, model: "model-a" }
+  };
+
+  for (const view of [FULL, cold]) {
+    const parts = describe(view, facts);
+    for (let columns = 1; columns <= 200; columns += 1) {
+      const row = arrange(parts, columns);
+      const plain = arrange(withoutFigure(parts), columns);
+      const isShown = ids(plain).includes("7d") && width(plain) + FIGURE.length <= columns;
+
+      assert.deepEqual(ids(row), ids(plain));
+      assert.ok(width(row) <= columns);
+      assert.equal(hasFigure(row), isShown, `${columns} columns`);
+      if (!isShown) {
+        assert.deepEqual(withoutFigure(row), plain);
+      }
+    }
+  }
+});
+
+test("the share at the reset shows at the end of its part from the width where it fits", () => {
+  const parts = describe(FULL, facts);
+  const fits = width(parts) + FIGURE.length;
+
+  assert.deepEqual(arrange(parts, fits)[1]?.runs.at(-1), { text: FIGURE, style: "dim" });
+  assert.equal(width(arrange(parts, fits)), fits);
+  assert.deepEqual(arrange(parts, fits - 1), parts);
+});
+
+test("the share at the reset shows in the room of a part that went", () => {
+  const parts = describe(FULL, facts);
+  const row = arrange(parts, width(parts) - 1);
+
+  assert.deepEqual(ids(row), ["5h", "7d", "context", "cache", "cost"]);
+  assert.ok(hasFigure(row));
+});
+
+test("the share at the reset shows with no width given", () => {
+  assert.ok(hasFigure(arrange(describe(FULL, facts))));
+  assert.ok(hasFigure(arrange(describe(FULL, facts), Number.NaN)));
+});
+
 test("the width counts the separators between the parts", () => {
   const parts: Part[] = [
     { id: "5h", tone: "calm", runs: [{ text: "ab", style: "plain" }] },

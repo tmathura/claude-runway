@@ -22,3 +22,7 @@ Apache-2.0): one band above the prompt with the context, the usage limits
 against the clock, the prompt cache, the session cost and the running agents.
 The time at which the forecast of the 7-day limit starts also follows it. No
 code was copied from it.
+
+The share that the 7-day limit reaches at its reset follows an idea of
+token-weather-usage and of claude-deck by nvr0x5
+(https://github.com/nvr0x5/claude-deck, MIT). No code was copied from them.

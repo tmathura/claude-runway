@@ -1020,6 +1020,23 @@ test("a full calm band has its colours on every surface, and none of them warns"
   }
 });
 
+test("the share that the 7-day limit reaches at its reset is dim, on every surface", async ($, on) => {
+  const seven = { kind: "seven_day", percentUsed: 30, resetsAt: new Date(NOW + 84 * HOUR).toISOString() };
+  world(on, [{ ...usage(34, 60_000, 1.5), rateLimits: [seven] }]);
+  await $.session.start(START);
+
+  for (const surface of SURFACES) {
+    expect(await shown($, surface)).toBe("7d ▰▰▱▱▱▱▱▱ 30% 3d12h ~60% at reset │ ctx 60k 30% │ ≈ $1.50");
+    expect(await shown($, surface, 50)).toBe("7d ▰▰▱▱▱▱▱▱ 30% 3d12h │ ctx 60k 30% │ ≈ $1.50");
+    const ui = await $.ui.mount({ ...band(120), surface } as never);
+    const figure = await ui.find({ type: "Text", text: /at reset/ });
+    await ui.unmount();
+    expect(figure?.text).toBe(" ~60% at reset");
+    expect(figure?.props.dimColor).toBe(true);
+    expect(figure?.props.color).toBe(undefined);
+  }
+});
+
 const FRAME = 150;
 const share = (percentUsed: number) => usage(percentUsed, 60_000, 1);
 const STILL = [[" 41%", "none"]];

@@ -133,6 +133,8 @@ sequenceDiagram
   cost, agents.
 - A row that is too wide loses whole parts: the calm ones first, and inside one state agents, cost,
   `cache`, `ctx`, `7d`, `5h`.
+- A part can have an extra text (`~70% at reset`). It is added after the parts are chosen, and only when
+  the whole row then still fits. So it never pushes out a part.
 - The row uses `Box` and `Text` only, so one tree draws in the terminal, the desktop app and
   VS Code.
 

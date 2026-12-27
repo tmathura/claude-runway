@@ -67,11 +67,9 @@ export function width(parts: Part[]): number {
 export function arrange(parts: Part[], columns?: number): Part[] {
   // The sort is stable: parts of one urgency keep the order they came in.
   const row = [...parts].sort((a, b) => URGENCY[a.tone] - URGENCY[b.tone]);
-  if (!isNumber(columns)) {
-    return row;
-  }
+  const room = isNumber(columns) ? columns : Infinity;
 
-  while (row.length > 0 && width(row) > columns) {
+  while (row.length > 0 && width(row) > room) {
     const calmest = Math.max(...row.map((part) => URGENCY[part.tone]));
     const candidates = row.filter((part) => URGENCY[part.tone] === calmest);
     const drop = DROP_ORDER.map((id) => candidates.find((part) => part.id === id)).find((part) => part);
@@ -80,5 +78,7 @@ export function arrange(parts: Part[], columns?: number): Part[] {
     }
     row.splice(row.indexOf(drop), 1);
   }
-  return row;
+
+  const full = row.map((part) => (part.extra ? { ...part, runs: [...part.runs, part.extra] } : part));
+  return width(full) <= room ? full : row;
 }

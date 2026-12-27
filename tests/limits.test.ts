@@ -89,6 +89,45 @@ test("the 7-day forecast waits for a full day and 15% used, unless the limit end
   }
 });
 
+test("the 7-day part says which share the average pace reaches at the reset", async (t) => {
+  const cases: [string, number, number, string, string | null][] = [
+    ["half of the week with 30% used", 3.5 * DAY, 30, "calm", "~60% at reset"],
+    ["14.9% used", 3 * DAY, 14.9, "calm", null],
+    ["15% used", 3 * DAY, 15, "calm", "~35% at reset"],
+    ["15% just before a full day", DAY - 1, 15, "calm", null],
+    ["15% at a full day, which ends before the reset", DAY, 15, "warn", null],
+    ["a pace over 100% before the start", DAY - 1, 30, "calm", null],
+    ["a pace over 100%", 3.5 * DAY, 60, "warn", null],
+    ["a share just under 100%", 3.5 * DAY, 49.9, "calm", "~99% at reset"],
+    ["90% used with an end after the reset", 6.5 * DAY, 90, "warn", "~97% at reset"],
+    ["a limit that is reached", 6.5 * DAY, 100, "alert", null]
+  ];
+
+  for (const [name, passed, percentUsed, tone, figure] of cases) {
+    await t.test(name, () => {
+      const part = limitPart({ kind: "seven_day", percentUsed, resetsAt: at(7 * DAY - passed) }, [], NOW);
+
+      assert.equal(part?.tone, tone);
+      assert.deepEqual(part?.extra, figure === null ? undefined : { text: ` ${figure}`, style: "dim" });
+      assert.doesNotMatch(text(part) ?? "", /at reset/);
+    });
+  }
+});
+
+test("a limit with no reset time and the 5-hour limit have no share at the reset", () => {
+  assert.equal(limitPart({ kind: "seven_day", percentUsed: 30 }, [], NOW)?.extra, undefined);
+  assert.equal(limitPart({ kind: "five_hour", percentUsed: 30, resetsAt: at(2.5 * HOUR) }, [], NOW)?.extra, undefined);
+});
+
+test("the share at the reset and the end never show together", () => {
+  for (let passed = 0; passed < 7 * DAY; passed += HOUR) {
+    for (let percentUsed = 0; percentUsed <= 100; percentUsed += 1) {
+      const part = limitPart({ kind: "seven_day", percentUsed, resetsAt: at(7 * DAY - passed) }, [], NOW);
+      assert.ok(!part?.extra || !text(part)?.includes("ends in"), `${percentUsed}% after ${passed / HOUR}h`);
+    }
+  }
+});
+
 test("a limit that is reached says so and when it resets", () => {
   const part = limitPart({ kind: "five_hour", percentUsed: 100, resetsAt: at(40 * MINUTE) }, [], NOW);
 

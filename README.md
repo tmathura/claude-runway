@@ -4,12 +4,13 @@ A Claude Code mod that shows, in one band above the prompt, how much runway a se
 usage limits, the context window and the prompt cache, with the session cost and the running agents.
 
 ```
-5h ▰▰▰▱▱▱▱▱ 36% 2h30m │ 7d ▰▰▱▱▱▱▱▱ 20% 5d │ ctx 80k 40% ▁▃▅▆█ +20k ~6 left │ cache 52m │ ≈ $2.08 (+$0.58 · +1.5% 5h)
+5h ▰▰▰▱▱▱▱▱ 36% 2h30m │ 7d ▰▰▱▱▱▱▱▱ 20% 5d ~70% at reset │ ctx 80k 40% ▁▃▅▆█ +20k ~6 left │ cache 52m │ ≈ $2.08 (+$0.58 · +1.5% 5h)
 ```
 
 ## What you get
 
 - The 5-hour and 7-day usage limits against the clock, and when a limit ends at your present pace.
+- The share of the 7-day limit that you reach at its reset, when your average pace leaves some of it.
 - The context window, a chart of the last prompts, and how many prompts fit before it is full.
 - The time before the prompt cache goes cold.
 - The session cost, what the last prompt added, and the agents that run.
