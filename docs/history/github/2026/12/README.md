@@ -66,7 +66,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #217: Say what to do when the cache is cold and the context is large](issue-217.md), open
 - [Issue #218: Show the details of a part when the pointer is on it](issue-218.md), open
 - [Issue #219: Keep the band still for people who asked for less motion](issue-219.md), open
-- [Issue #220: Write the rules for a wisp in the band](issue-220.md), open
+- [Issue #220: Write the rules for a wisp in the band](issue-220.md), closed
 - [Issue #221: Set the drawing standard and draw the wisp](issue-221.md), open
 - [Issue #222: Show the wisp at the right edge of the band](issue-222.md), open
 - [Issue #223: Let the wisp act out the state of the session](issue-223.md), open
@@ -137,6 +137,7 @@ Built by `npm run history`. Do not edit.
 - [PR #205: [#20] Empty the bar in steps when a limit window resets](pull-205.md), merged
 - [PR #209: [#208] Keep the Node types at the minimum Node version](pull-209.md), merged
 - [PR #225: [#213] Wait longer before the 7-day forecast warns](pull-225.md), merged
+- [PR #227: [#220] Write the rules for a wisp in the band](pull-227.md), merged
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published

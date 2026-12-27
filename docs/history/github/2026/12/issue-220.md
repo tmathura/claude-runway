@@ -2,14 +2,14 @@
 kind: "issue"
 number: 220
 title: "Write the rules for a wisp in the band"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["documentation"]
 author: "tmathura"
 created_at: "2026-12-26T19:36:22Z"
-closed_at: null
+closed_at: "2026-12-27T00:13:25Z"
 url: "https://github.com/tmathura/claude-runway/issues/220"
-headings: ["Problem","Expected behaviour","Decision","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Decision","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #220: Write the rules for a wisp in the band
@@ -63,3 +63,61 @@ The owner agreed to these answers on 2026-12-26, after a live trial in a termina
 - [ ] The constitution has a new version.
 - [ ] The decision record holds the dropped options with their reasons, and record 0017 links to it.
 - [ ] Without the wisp, the rules for the band are the same as before.
+
+
+## Plan comparison
+
+- **All three plans agree:** version 1.6.0 of the constitution, a new record 0021 with the nine answers and the dropped options, a link from record 0017, the built pages, and no file of the mod.
+- **Where the rules go:** Copilot CLI puts all wisp rules in a section of their own. Codex puts the exception in Principles III and IV and the rest in the constitution too. Taken: a section "The wisp", with one short line in Principle III and one in Principle IV, so that a reader of these principles sees the exception.
+- **The reasons for two dropped options:** the issue gives no reason for rows of their own above the band and for the left edge. Codex wants to mark the reasons as a guess. Not needed: the owner gave the choice in the chat of 2026-12-26, and the record says that.
+- **`NOTICE`:** Codex leaves it to #221, with the drawings. Taken.
+- **Dropped:** only a decision record and no change of the constitution, because its rule of one row would then still forbid the wisp.
+- **Changed in the plan review:** one rule says when the wisp is shown (it is on, three rows or more, every part with a reading fits). In every other case it goes away before a part of the band does. "Today" in answer 6 is version 0.7.0, the version of that day. The limit of 2 seconds is for every animation other than the one that crosses the band.
+
+Plan review: 3 rounds, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
+
+***
+
+**Comment** by `tmathura`, 2026-12-26T23:59:27Z, https://github.com/tmathura/claude-runway/issues/220#issuecomment-8106931724
+
+Plan review round 1 (2026-12-27): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 3 findings
+
+fixed: Codex: the exception for three rows and the rule for a narrow width can be read in two orders. Both texts now say that the wisp goes away first.
+
+fixed: Codex: the constitution text left out "today" of answer 6. The wisp may use only what the mod had before the wisp was added.
+
+fixed: Codex, Copilot CLI: the constitution text left out the new ticket for a change of a drawing (answer 8).
+
+fixed: Codex: answers 4 and 5 in the decision record were not complete.
+
+fixed: Codex, Copilot CLI: the Constitution Check called the new part justified in the decision record. The spec of #222 still has to give the reason, and the new line in Principle III says so.
+
+rejected: Copilot CLI: `NOTICE` must credit claude-deck in this ticket: by design: #221 has this as a requirement, together with the drawings that the idea leads to, and record 0021 names claude-deck now.
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T00:01:15Z, https://github.com/tmathura/claude-runway/issues/220#issuecomment-8106965066
+
+Plan review round 2 (2026-12-27): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 1 finding
+
+fixed: Codex: the exception in Principle IV named the width and not the height. It names both now.
+
+fixed: Codex: the limit of 2 seconds also held for the animation that crosses the band. Now every other animation has 2 seconds.
+
+fixed: Copilot CLI: "today" had no fixed point, and the two texts used other words for it. Both now say version 0.7.0, the version of the day of the decision.
+
+rejected: Codex: the plan must say how #219 gets the choice for less motion under Principle I: out of scope: the plan of #219 decides that and checks it against Principle I. The Constitution Check here now says so.
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T00:03:50Z, https://github.com/tmathura/claude-runway/issues/220#issuecomment-8107015694
+
+Plan review round 3 (2026-12-27): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 1 finding
+
+fixed: Codex: the place of the wisp and the fallback to one row were two rules that could be read against each other. One rule now says when the wisp is shown, and Principle IV points to it.
+
+fixed: Codex: the limit to version 0.7.0 was on what the wisp shows. It is now on what it uses.
+
+rejected: Codex: Principle I does not name the state "a turn runs", which #223 needs: out of scope: the mod reads that state already for the cache, and answer 6 says that Principle I does not change. The plan of #223 checks it.
+
+rejected: Copilot CLI: an accepted record gets only a new status line, so record 0017 may get no link: by design: this issue asks for the link. The text of the record stays the same, and one line is added.

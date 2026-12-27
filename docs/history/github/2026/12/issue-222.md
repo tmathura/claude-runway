@@ -42,6 +42,7 @@ A person who turns the wisp on sees it at the right edge of the band, on every s
 - This ticket draws the still calm pose only. #223 adds the states and the motion.
 - Read no file while drawing, start no process and use no network.
 - Update `docs/architecture.md`, `docs/configuration.md` and the mod's README.
+- Step 3 of the release run in `.claude/skills/workflow-common/RELEASE.md` says that the band is one row. Say there that this holds with the wisp off, and what the owner sees with the wisp on (found in the review of #220).
 
 ## Acceptance criteria
 

@@ -4,7 +4,7 @@ number: 219
 title: "Keep the band still for people who asked for less motion"
 state: "open"
 state_reason: null
-labels: ["accessibility","enhancement"]
+labels: ["accessibility","enhancement","question"]
 author: "tmathura"
 created_at: "2026-12-26T19:36:19Z"
 closed_at: null
@@ -47,3 +47,29 @@ A person who asked for less motion sees a band that changes only when a figure c
 - [ ] With less motion, the band shows the new figures and the red `ends in` at once.
 - [ ] With no such choice, the present animation tests still pass.
 - [ ] The change is a release, with its `CHANGELOG.md` entry.
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T00:14:14Z, https://github.com/tmathura/claude-runway/issues/219#issuecomment-8107220111
+
+workflow-auto: waits for the owner
+
+No branch and no code yet. The plan stopped at the Constitution Check.
+
+question: May the mod read the "Reduce motion" setting, and how?
+
+Facts:
+
+- This issue asks for `$.config.list()`. Principle I of the constitution says that the mod must read only the figures that Claude Code gives it (token counts, limits, cost, the model id, the agents). A setting is no such figure. The principle also says that a feature that needs more must change the principle first, in its own ticket.
+- `$.config.list()` has no filter. It returns every row of the settings menu with its value, also the option values of other plugins, which can be free text. The mod would use one row, but it would get all of them. Options that a plugin marks as secret are not in the menu.
+- Principle I is what makes the mod safe to leave on in every session, so a run does not change it without the owner.
+
+Options:
+
+1. **An option of the mod itself (recommended).** The mod gets an option for less motion, off by default. The mod then reads only its own option and no other setting. A person must set it once more, next to the setting of Claude Code. This issue then changes its first requirement, and Principle I gets a line that allows the mod's own options.
+2. **Change Principle I to allow one more reading.** A ticket adds this rule: the mod may call `$.config.list()`, may use only the row `reduceMotion`, and may not keep or show any other row. This issue then stays as it is.
+3. **Leave the band as it is.** This issue is closed, and #223 needs another way to know who asked for less motion, or loses that rule.
+
+#223 depends on this issue, and #224 depends on #223, so both wait too.
+
+To answer: write a comment that starts with `decision:`, then remove the `question` label. Only a comment of the owner counts.
