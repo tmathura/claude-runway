@@ -9,7 +9,7 @@ that run.
 ```
 
 The most urgent part comes first: an alert, then a warning, then the rest. When the window is narrow, the least urgent parts are
-dropped whole, so the band is always one row.
+dropped whole, so the band is always one row. Only with [the wisp](#the-wisp) it has three.
 
 ## The parts
 
@@ -109,8 +109,21 @@ In the desktop app, put the pointer on a part. A small card above it shows the d
 You miss no warning and no cost without the card: those are in the band itself. The terminal and VS Code show no card,
 because a terminal cuts off what is above the band and VS Code does not support it. The band is the same there.
 
+With [the wisp](#the-wisp), a full-screen terminal has room for the card, so it shows there too. The card then
+has one line when that fits. When it does not fit, the terminal shows only its last words. A wider window helps.
+
 Nobody has seen the card in the desktop app yet: only its tests ran. If it is cut off or hard to read, please open an
 issue.
+
+## The wisp
+
+The wisp is a small blue flame with two eyes, at the right edge of the band. It is off until you turn it on: pick
+`water` for `Wisp` of this mod in `/config`.
+
+- With the wisp, the band has 3 rows, and the text is in the middle one.
+- It shows only when there is room: 3 rows, and enough columns for every part of the band and the wisp side by side,
+  with 4 free columns more to appear. Otherwise it goes away, and the band is one row as before. It never pushes out a part.
+- It stands still in this version.
 
 ## The messages
 
@@ -180,7 +193,7 @@ flowchart LR
   C[30-second tick] --> B
   B --> D[parts<br>pure functions]
   D --> E[order by urgency<br>fit to the width]
-  E --> F[one row<br>above the prompt]
+  E --> F[one row, or 3 with the wisp,<br>above the prompt]
 ```
 
 The files under `hooks/lib/` are pure functions, tested with `node --test` from the repo root.

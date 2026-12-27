@@ -14,6 +14,7 @@ The drawings are in `plugins/runway/hooks/lib/wisp.ts`, as rows of dots. The pic
   `▘▝▀▖▌▞▛▗▚▐▜▄▙▟█`. A cell is about twice as high as it is wide, and so is a dot.
 - The wisp is 14 dots wide and 6 dots high: 7 columns and 3 rows.
 - The ember is 10 dots wide and 2 dots high. The small flame is 6 dots wide and 2 dots high. Both are one row.
+- In the band, the wisp has the last 10 columns: 2 empty, the 7 of the drawing, and 1 empty at the edge.
 - The wisp moves by whole columns. A step of one dot gives other cells, and these can break the rule below.
 
 ## Two colours in a cell

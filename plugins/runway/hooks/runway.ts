@@ -5,7 +5,9 @@ import { alertsOf, untold, withTold } from "./lib/alerts";
 import type { Alert } from "./lib/alerts";
 import { burnOf } from "./lib/burn";
 import type { Burn } from "./lib/burn";
-import { SEPARATOR, arrange, describe, placeCard } from "./lib/layout";
+import { WISP_COLUMNS, gridOf, groupsOf, hasRoom, inOneLine } from "./lib/grid";
+import type { GridRun } from "./lib/grid";
+import { SEPARATOR, arrange, columnsOf, describe, placeCard } from "./lib/layout";
 import { PULSE_MS, cellsOf, drainsOf, goesOn, pulseSteps } from "./lib/limits";
 import type { Drain } from "./lib/limits";
 import {
@@ -20,7 +22,8 @@ import {
   withStart,
   withTurn
 } from "./lib/view";
-import type { Style, View } from "./lib/view";
+import type { Part, Run, Style, View } from "./lib/view";
+import { drawings } from "./lib/wisp";
 
 // Change the tag when the view's fields change: it declines what an earlier version stored.
 const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-5" });
@@ -64,6 +67,8 @@ export const register: Register = (on, options) => {
   // Counts the starts and the ends, so that an event from before one leaves the animations alone.
   let era = 0;
   const workdays = options.workdays === true;
+  // The surfaces whose last draw had the wisp.
+  const wisps = new Set<string>();
   const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0, workdays };
 
   const endBurn = () => {
@@ -232,6 +237,7 @@ export const register: Register = (on, options) => {
 
   on("ui.render", { component: "AbovePrompt" }, async ($, e, next) => {
     if (e.props.hasSurvey) {
+      wisps.delete(e.surface);
       return next(e);
     }
 
@@ -239,33 +245,72 @@ export const register: Register = (on, options) => {
     const model = await $.session.model().catch(() => null);
     const { drains, frame } = emptying;
     const facts = { now, model, isWorking: e.props.isWorking, burn, isDim: pulse.isDim, drains, frame, workdays };
-    const parts = arrange(describe(await read($, view), facts), e.props.bodyColumns);
+    const { bodyColumns: columns, maxRows, isCollapsed } = e.props;
+    const all = describe(await read($, view), facts);
+    // No wait may come between this and the draw: another draw of the surface would see no wisp.
+    const hadWisp = wisps.delete(e.surface);
+    const parts = arrange(all, columns);
     if (parts.length === 0) {
       return next(e);
     }
 
     const { Box, Text } = $.ui.resolve(e);
-    const row = parts.flatMap((part, index) => {
-      const separator = index > 0 ? [Text({ dimColor: true, children: SEPARATOR })] : [];
-      const texts = part.runs.map((run) => Text({ ...LOOKS[run.style], children: run.text }));
-      if (!part.details) {
-        return [...separator, ...texts];
+    const textsOf = (runs: Run[]) => runs.map((run) => Text({ ...LOOKS[run.style], children: run.text }));
+    const partOf = (row: Part[], index: number, runs: Run[], room?: number) => {
+      const part = row[index];
+      if (!part?.details) {
+        return textsOf(runs);
       }
 
       // The surface shows the card while the pointer is on the Box with the key.
       const card = Box({
         position: "absolute",
         bottom: 1,
-        ...placeCard(parts, index, e.props.bodyColumns),
+        ...placeCard(row, index, room),
         flexDirection: "column",
         backgroundColor: "userMessageBackground",
         display: "none",
         hover: { display: "flex" },
         children: part.details.map((line) => Text({ children: line }))
       });
-      return [...separator, Box({ key: part.id, children: [...texts, card] })];
-    });
+      return [Box({ key: part.id, children: [...textsOf(runs), card] })];
+    };
 
+    try {
+      if (options.wisp === "water" && !isCollapsed && hasRoom(all, columns, maxRows, hadWisp)) {
+        const room = columns - WISP_COLUMNS;
+        const row = inOneLine(arrange(all, room), columns);
+        // A letter that the font does not have can be wider than its cell. In these boxes it does not
+        // move the drawing.
+        const boxesOf = ([first, ...more]: [GridRun, ...GridRun[]]) => {
+          const { text, color, backgroundColor } = first;
+          if (color) {
+            return [...text].map((dots) =>
+              Box({ width: 1, flexShrink: 0, children: Text({ color, backgroundColor, children: dots }) })
+            );
+          }
+          const runs = [first, ...more];
+          const children = groupsOf(runs, (a, b) => a.part === b.part).flatMap((group) => {
+            const texts = group.flatMap(({ style, text }) => (style ? [{ style, text }] : []));
+            return partOf(row, group[0].part ?? -1, texts, room);
+          });
+          return [Box({ width: columnsOf(runs.map((run) => run.text).join("")), flexShrink: 0, children })];
+        };
+        const rows = gridOf(row, columns, drawings.calm).map((runs) =>
+          Box({ minHeight: 1, children: groupsOf(runs, (a, b) => !a.color && !b.color).flatMap(boxesOf) })
+        );
+        const band = Box({ mono: true, flexDirection: "column", children: rows });
+        wisps.add(e.surface);
+        return band;
+      }
+    } catch {
+      // The band goes on without the wisp.
+    }
+
+    const row = parts.flatMap((part, index) => [
+      ...(index > 0 ? [Text({ dimColor: true, children: SEPARATOR })] : []),
+      ...partOf(parts, index, part.runs, columns)
+    ]);
     return Box({ children: row });
   });
 };

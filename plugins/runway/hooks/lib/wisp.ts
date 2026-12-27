@@ -1,4 +1,4 @@
-interface Cell {
+export interface Cell {
   character: string;
   color?: string;
   backgroundColor?: string;

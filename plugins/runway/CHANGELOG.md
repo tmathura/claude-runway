@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.16.0
+
+- A new option, `Wisp`: pick `water` in `/config`, and a small blue flame with two eyes sits at the right edge of the
+  band. The band then has 3 rows. It is off by default.
+- The wisp never takes room from the band. In a small window it goes away, and the band is one row as before.
+
 ### 0.15.1
 
 - The mod now holds the drawings of the wisp, a small flame with two eyes. The band does not show it yet, so nothing

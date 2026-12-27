@@ -11,7 +11,7 @@ Claude Code loads one hooks module, `hooks/runway.ts`. Its hooks only watch: eac
 event on unchanged, except the draw hook, which returns the band's row when the band has a part.
 The hooks keep one value, the view of the session, in the state that Claude Code
 gives a mod. When Claude Code draws the row above the prompt, the render hook reads the view and
-the time, and pure functions turn them into the parts of one row.
+the time, and pure functions turn them into the parts of one row, or of 3 rows with the wisp.
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
   DRAW --> HOOKS
   VIEW --> PARTS["lib: one function per part"]
   PARTS --> LAYOUT["lib/layout.ts<br>order and fit"]
-  LAYOUT --> ROW["Box and Text<br>one row"]
+  LAYOUT --> ROW["Box and Text<br>one row,<br>or 3 with the wisp"]
 ```
 
 ## Modules
@@ -46,7 +46,8 @@ flowchart LR
 | `hooks/lib/meters.ts` | The cost part and the agents part. |
 | `hooks/lib/layout.ts` | Builds every part, orders them by urgency, and drops whole parts until the row fits the width. |
 | `hooks/lib/alerts.ts` | The short messages: which parts are red, the most urgent one, and the windows that had their message. |
-| `hooks/lib/wisp.ts` | The drawings of the wisp, and the function that changes dots into characters with colours. The standard is in [wisp.md](wisp.md). Nothing draws the wisp yet. |
+| `hooks/lib/wisp.ts` | The drawings of the wisp, and the function that changes dots into characters with colours. The standard is in [wisp.md](wisp.md). |
+| `hooks/lib/grid.ts` | The band with the wisp: if the wisp has room, and the 3 rows of cells with the text and the drawing. |
 | `hooks/lib/format.ts` | Text for spans of time, clock times, token counts and money, and the shown number of a share. |
 | `tests/runway.test.ts` | The hooks tests, run by `claude plugin test`. |
 
@@ -121,6 +122,7 @@ sequenceDiagram
 - A function in `lib/` that gets an absent or wrong figure returns "no reading". A hook has no
   `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest. The start of an animation and
   the look for a message have one, so that they can never stop the hook that saves the limits.
+  The code of the wisp has one too, so that the band stays.
 
 ## One draw
 
@@ -142,9 +144,16 @@ sequenceDiagram
   cost, agents.
 - A row that is too wide loses whole parts: the calm ones first, and inside one state agents, cost,
   `cache`, `ctx`, `7d`, `5h`.
+- With the wisp on, the draw hook first asks `lib/grid.ts` if there is room for it. If there is, the band is one grid of
+  cells with 3 rows, and a dot of the wisp wins over the text in its cell. If there is not, or when that code fails, the
+  hook draws the one row as without the wisp.
+- The wisp needs 4 free columns more to come than to stay, so that a figure that gets longer and shorter does not change
+  the height of the band again and again. `runway.ts` remembers for each surface if the wisp shows.
 - A part can have lines of details. The draw hook puts them in a hidden `Box` in the `Box` of the part, and the surface
-  shows it while the pointer is on the part. No hook runs for it. The width and the order of the row do not count it. `layout.ts`
-  gives its width and its place, so that it stays inside the columns of the band.
+  shows it while the pointer is on the part. No hook runs for it. The width and the order of the row do not count it.
+  `layout.ts` gives its width and its place, so that it stays inside the columns of the band. With the wisp, it stays in
+  the columns beside the wisp, and its lines are in one line when that fits, because only one row of the band is above
+  the text.
 - A part can have an extra text (`~70% at reset`, `new task? /clear`). It is added after the parts are chosen, and only
   when the whole row then still fits. So it never pushes out a part. When two parts have one, the `7d` part gets the room
   first, and then the `cache` part: the reverse of the order above, whatever the state of the parts.

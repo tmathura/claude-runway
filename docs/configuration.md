@@ -26,14 +26,15 @@ Change an option in `/config`. Claude Code then loads the mod again.
 | --- | --- | --- |
 | `Limit messages` (`alerts`) | On | Shows one short message when the `5h`, `7d` or `ctx` part turns red. When it is off, there is no message, and nothing new is saved for it |
 | `Count only workdays` (`workdays`) | Off | The pace of the `7d` part counts Monday to Friday only, as whole days in the time zone of the computer |
+| `Wisp` (`wisp`) | `off` | `water` shows the blue wisp at the right edge of the band. The band then has 3 rows. Any other value counts as `off` |
 
 ## Surfaces
 
 The band draws in the terminal, the desktop app and VS Code. A run with no person at the prompt
 (`claude -p`) has no band, and the mod starts no timer in it.
 
-The card with the details of a part shows in the desktop app only. The times in it are those of the computer, with 24
-hours.
+The card with the details of a part shows in the desktop app, and with the wisp also in a full-screen terminal. The
+times in it are those of the computer, with 24 hours.
 
 ## Accounts
 
@@ -74,6 +75,7 @@ no network request.
 | Start of `~70% at reset`, for the 7-day limit only | One full day has passed and 15% is used. With `Count only workdays` on: 24 hours of workdays and 15% |
 | Start of `new task? /clear`, for a cold cache only | The context has 100,000 tokens |
 | Pulse of `ends in` while the recent pace is high | One change every 1.5 seconds, until 2 minutes after the newest reading at most |
+| Room for the wisp | 3 rows, and 10 columns next to every part that has a reading. To appear, also the first time, it needs 4 free columns more |
 | A message when a part turns red | Stays for 8 seconds. Two reset times that are less than one minute apart are the same window |
 | Emptying bar when a limit window started again | One cell every 150 milliseconds, down to the new share. The window started again when its reset time is one minute or more later and its share is lower |
 
@@ -81,6 +83,7 @@ no network request.
 
 The mod uses the colour names of the Claude Code theme, so the band follows your theme. Claude Code calls them
 `suggestion`, `success`, `merged`, `warning` and `error`. There is no option for them.
+The wisp has fixed colours ([wisp.md](wisp.md)).
 
 | Colour | Where | What it means |
 | --- | --- | --- |
