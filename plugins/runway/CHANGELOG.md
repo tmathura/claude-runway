@@ -4,8 +4,9 @@
 
 ### 0.9.0
 
-- The countdown of the `cache` part now uses the life of the cache that your last answer wrote: 5 minutes
-  or 1 hour. Before, the mod guessed it from the kind of your account, and the guess could be wrong.
+- The countdown of the `cache` part now uses the life that Claude Code reports, from the last answer that
+  wrote cache: 5 minutes or 1 hour. Before, the mod guessed it from the kind of your account, and the
+  guess could be wrong.
 - Until an answer says the life, the guess stays. So with an older Claude Code that does not report it,
   nothing changes.
 
