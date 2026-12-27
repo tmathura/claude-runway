@@ -3147,10 +3147,26 @@ test("another number of agents changes the flames with no move, in a move and at
   await it.clock.advance(3 * FRAME);
   expect(await flames()).toBe(1);
 
+  // One flame is the still pose of one agent, so the move of two agents ends here.
   await runAgents($, it, 1);
-  expect(await flames()).toBe(1);
+  expect(await pose($)).toEqual(POSES.agents);
   await it.clock.advance(3 * FRAME);
-  expect(it.draws).toBe(6);
+  expect(it.draws).toBe(3);
+  await expectNoTimer(it);
+
+  await runAgents($, it, 0);
+  await pose($);
+  await it.clock.advance(8 * FRAME);
+  await runAgents($, it, 1);
+  expect(await flames()).toBe(0);
+  it.draws = 0;
+  await it.clock.advance(2 * FRAME);
+  await runAgents($, it, 3);
+  expect(await flames()).toBe(0);
+  await it.clock.advance(FRAME);
+  expect(await pose($)).not.toEqual(POSES.calm);
+  await it.clock.advance(3 * FRAME);
+  expect(it.draws).toBe(3);
   for (const [agents, count] of [[3, 3], [7, 3], [1, 1], [2, 2]] as const) {
     await runAgents($, it, agents);
     // The third flame stands left of the 20 columns of a pose.

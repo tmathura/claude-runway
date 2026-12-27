@@ -539,6 +539,10 @@ function showState($: EngineInterface, { shown, event }: Wisps, surface: string,
   const wisp = shown.get(surface) ?? { timer: null, state: null, frame: null };
   shown.set(surface, wisp);
   if (wisp.state === state) {
+    // With fewer agents the move is shorter, and can be over already.
+    if (wisp.frame !== null && wisp.frame >= frames) {
+      endMove(wisp);
+    }
     return;
   }
 

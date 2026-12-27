@@ -143,8 +143,8 @@ The wisp shows the state of the session. When more than one of these holds, it s
 Two things play once, and then the wisp shows the state again:
 
 - **A prompt took 1 point of the 5-hour limit or more:** the wisp turns orange, and sparks fly out.
-- **A limit window started again:** it races along the band and back, with a trail of colours. Only then it goes over
-  the text, for 4 seconds at most, and never over a yellow or red part.
+- **A limit window started again and its bar empties:** it races along the band and back, with a trail of colours. Only
+  then it goes over the text, for 4 seconds at most, and never over a yellow or red part.
 
 It moves for 2 seconds at most when a state starts, and then stands still. With `Less motion` on, it never moves and
 only changes its look.
