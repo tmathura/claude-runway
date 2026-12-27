@@ -5,7 +5,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 ## Issues
 
 - [#207 Decide in April 2027 whether to raise the minimum Node version](github/2026/12/issue-207.md) (`enhancement`, `question`): waits for the owner
-- [#215 Add an option to count only workdays in the 7-day pace](github/2026/12/issue-215.md) (`enhancement`)
 - [#218 Show the details of a part when the pointer is on it](github/2026/12/issue-218.md) (`enhancement`)
 - [#219 Keep the band still for people who asked for less motion](github/2026/12/issue-219.md) (`accessibility`, `enhancement`, `question`): waits for the owner
 - [#221 Set the drawing standard and draw the wisp](github/2026/12/issue-221.md) (`enhancement`)
