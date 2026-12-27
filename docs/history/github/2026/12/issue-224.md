@@ -2,14 +2,14 @@
 kind: "issue"
 number: 224
 title: "Add three more wisps and let the person pick one"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-26T19:36:37Z"
-closed_at: null
+closed_at: "2026-12-27T12:06:02Z"
 url: "https://github.com/tmathura/claude-runway/issues/224"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #224: Add three more wisps and let the person pick one
@@ -55,3 +55,39 @@ A person picks a wisp in `/config`: water, fire, earth or air. Water is the blue
 - [ ] The change is a minor release, with its `CHANGELOG.md` entry.
 
 Depends on #223
+
+## Plan comparison
+
+Codex and Copilot CLI each wrote a plan from the task alone. Both agree with the merged plan on one shared set of poses with the tip and the colours of each element, on the same drawings for the states with their own colours, on a new picture, on the tests and on the version 0.19.0.
+
+- **From Codex:** the race and the look up use the picked wisp too, not only the calm pose.
+- **From Copilot CLI:** a new picture, `docs/wisps.svg`, and the line about the pictures in `CLAUDE.md`.
+- **Dropped by Copilot CLI and here:** all drawings four times. They could differ by mistake.
+- **Added by Claude:** the small flames of the agents and the three dots of a running turn have the colours of the picked wisp. The leaf of earth turns to the other side in place of a move by one dot, because a cell has room for two colours only.
+- **Test changed on purpose:** "with a wrong option there is no wisp, on every surface" in `plugins/runway/tests/runway.test.ts`. It uses `fire` as the wrong value, and `fire` is a choice now. It gets another wrong value.
+- **Added by the plan review:** a test for the list of choices in the manifest, and the moving scenes tested in the band for each choice. The spec names each drawing that has the colours of the element.
+- **Dropped in the planning:** a leaf with no stalk. Without colour, it looked too much like the water wisp.
+
+Analyze: clean after 6 passes; left: none
+
+Plan review: 1 round, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/224-add-three-more-wisps/
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T11:26:29Z, https://github.com/tmathura/claude-runway/issues/224#issuecomment-8119179876
+
+Plan review round 1 (2026-12-27): Codex needs-attention, 4 findings; Copilot CLI needs-attention, 2 findings
+
+fixed: Codex: no test looked at the list of choices in the manifest, so a missing choice could stay unseen: a test checks the five choices and the default
+
+fixed: Codex: the scenario of the calm wisp did not say that the wisp needs room: the four go away by the same rules as water today, with tests for the new choices
+
+fixed: Codex: it was not exact which frames and small drawings have the colours of the element: FR-004 now names them all, with the two calm poses at the start of asleep and the shared trail of the race
+
+fixed: Codex: the look in the terminal could be read as the band reading of the release: the task now says that it uses a test copy with made-up figures, and that the band reading stays unsure
+
+fixed: Copilot CLI: the moving scenes were to be tested in the band for one new element only: now for each choice
+
+rejected: Copilot CLI: the owner must accept the drawings by eye on each surface before the release: by design: the issue says that the merge does not wait for the look of the owner, and decision record 0020 lets the release go without a band reading. The PR says what nobody has seen

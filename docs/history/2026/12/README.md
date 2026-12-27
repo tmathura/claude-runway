@@ -97,5 +97,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v0.17.0](release-run-v0.17.0.md), PR #247.
 - 2026-12-27: [#223 Let the wisp act out the state of the session](ticket-223.md). Commit `0e40850`, PR #249, released as v0.18.0 (release, release run).
 - 2026-12-27: [Release run v0.18.0](release-run-v0.18.0.md), PR #249.
+- 2026-12-27: [#224 Add three more wisps and let the person pick one](ticket-224.md). Commit `f5f2e03`, PR #251, released as v0.19.0 (release, release run).
+- 2026-12-27: [Release run v0.19.0](release-run-v0.19.0.md), PR #251.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

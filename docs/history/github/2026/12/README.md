@@ -70,7 +70,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #221: Set the drawing standard and draw the wisp](issue-221.md), closed
 - [Issue #222: Show the wisp at the right edge of the band](issue-222.md), closed
 - [Issue #223: Let the wisp act out the state of the session](issue-223.md), closed
-- [Issue #224: Add three more wisps and let the person pick one](issue-224.md), open
+- [Issue #224: Add three more wisps and let the person pick one](issue-224.md), closed
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -149,6 +149,7 @@ Built by `npm run history`. Do not edit.
 - [PR #245: [#222] Show the wisp at the right edge of the band](pull-245.md), merged
 - [PR #247: [#219] Add an option for less motion](pull-247.md), merged
 - [PR #249: [#223] Let the wisp act out the state of the session](pull-249.md), merged
+- [PR #251: [#224] Add fire, earth and air wisps](pull-251.md), merged
 - [Release v0.10.0](release-v0.10.0.md), published
 - [Release v0.11.0](release-v0.11.0.md), published
 - [Release v0.12.0](release-v0.12.0.md), published
@@ -159,6 +160,7 @@ Built by `npm run history`. Do not edit.
 - [Release v0.16.0](release-v0.16.0.md), published
 - [Release v0.17.0](release-v0.17.0.md), published
 - [Release v0.18.0](release-v0.18.0.md), published
+- [Release v0.19.0](release-v0.19.0.md), published
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published
