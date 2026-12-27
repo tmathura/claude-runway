@@ -87,5 +87,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v0.13.0](release-run-v0.13.0.md), PR #237.
 - 2026-12-27: [#215 Add an option to count only workdays in the 7-day pace](ticket-215.md). Commit `9f99a49`, PR #239, released as v0.14.0 (release, release run).
 - 2026-12-27: [Release run v0.14.0](release-run-v0.14.0.md), PR #239.
+- 2026-12-27: [#218 Show the details of a part when the pointer is on it](ticket-218.md). Commit `cac345c`, PR #241, released as v0.15.0 (release, release run).
+- 2026-12-27: [Release run v0.15.0](release-run-v0.15.0.md), PR #241.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

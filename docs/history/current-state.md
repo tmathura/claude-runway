@@ -2,24 +2,23 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-27T04:40:26Z
-- Last release: [v0.14.0](github/2026/12/release-v0.14.0.md), published 2026-12-27
+- Newest event in the raw copies: 2026-12-27T05:28:31Z
+- Last release: [v0.15.0](github/2026/12/release-v0.15.0.md), published 2026-12-27
 - Decision records: 22 ([list](../decisions/README.md))
 - Gaps in the record: 14 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-27: [#218 Show the details of a part when the pointer is on it](2026/12/ticket-218.md), released as v0.15.0 (release, release run)
 - 2026-12-27: [#215 Add an option to count only workdays in the 7-day pace](2026/12/ticket-215.md), released as v0.14.0 (release, release run)
 - 2026-12-27: [#216 Show a short message when a limit is about to run out](2026/12/ticket-216.md), released as v0.13.0 (release, release run)
 - 2026-12-27: [#217 Say what to do when the cache is cold and the context is large](2026/12/ticket-217.md), released as v0.12.0 (release, release run)
 - 2026-12-27: [#214 Show where the 7-day limit ends at the present pace](2026/12/ticket-214.md), released as v0.11.0 (release, release run)
-- 2026-12-27: [#212 Show how much the next message writes again after a model change](2026/12/ticket-212.md), released as v0.10.0 (release, release run)
 
-## Open issues (7)
+## Open issues (6)
 
 - [#207 Decide in April 2027 whether to raise the minimum Node version](github/2026/12/issue-207.md) (`enhancement`, `question`): waits for the owner
-- [#218 Show the details of a part when the pointer is on it](github/2026/12/issue-218.md) (`enhancement`)
 - [#219 Keep the band still for people who asked for less motion](github/2026/12/issue-219.md) (`accessibility`, `enhancement`, `question`): waits for the owner
 - [#221 Set the drawing standard and draw the wisp](github/2026/12/issue-221.md) (`enhancement`)
 - [#222 Show the wisp at the right edge of the band](github/2026/12/issue-222.md) (`enhancement`)
