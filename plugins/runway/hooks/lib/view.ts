@@ -17,7 +17,8 @@ type Fire = "red" | "orange" | "yellow";
 export type Style = "plain" | "dim" | "label" | "quiet" | "good" | "warn" | "alert" | Fire | "bold";
 export type Run = { text: string; style: Style };
 export type PartId = "5h" | "7d" | "context" | "cache" | "cost" | "agents";
-export type Part = { id: PartId; tone: Tone; runs: Run[] };
+// The extra text shows only when the row has room left for it.
+export type Part = { id: PartId; tone: Tone; runs: Run[]; extra?: Run };
 
 // The view is the mod's state contract, which Claude Code reads from one file with no imports.
 export type { Agents, CacheReading, ContextReading, CostMark, LastTurn, Limit, ShareReading, View };

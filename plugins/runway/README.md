@@ -5,7 +5,7 @@ One band above the Claude Code prompt that shows how much runway a session has l
 that run.
 
 ```
-5h ▰▰▰▱▱▱▱▱ 36% 2h30m │ 7d ▰▰▱▱▱▱▱▱ 20% 5d │ ctx 80k 40% ▁▃▅▆█ +20k ~6 left │ cache 52m │ ≈ $2.08 (+$0.58 · +1.5% 5h) │ 2 agents running
+5h ▰▰▰▱▱▱▱▱ 36% 2h30m │ 7d ▰▰▱▱▱▱▱▱ 20% 5d ~70% at reset │ ctx 80k 40% ▁▃▅▆█ +20k ~6 left │ cache 52m │ ≈ $2.08 (+$0.58 · +1.5% 5h) │ 2 agents running
 ```
 
 The most urgent part comes first: an alert, then a warning, then the rest. When the window is narrow, the least urgent parts are
@@ -39,6 +39,10 @@ the limit ends at this pace. An early reading gives a wild pace, so this forecas
 `5h` it starts when 30 minutes have passed and 5% is used. For `7d` it starts when one full day has passed and 15% is
 used, because one busy day says little about the week. When the 7-day limit would end within 24 hours, the forecast
 starts sooner: after 16 hours 48 minutes.
+
+When your average pace does not reach the 7-day limit, the `7d` part adds `~70% at reset`: the share that is used when
+the limit resets, at that pace. It starts when one full day has passed and 15% is used. The text is dim, and the part
+never shows it together with `ends in`. It takes only room that is left in the band, so a narrow band can leave it out.
 
 The `5h` part also looks at the pace of the last 15 minutes. When you start to use the limit fast, the average since
 the start of the window stays low for some time, but the recent pace shows it at once. The part shows the sooner of the

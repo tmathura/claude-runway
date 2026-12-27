@@ -41,6 +41,15 @@ function averageEnd({ window, used, left, elapsed }: Usage): number | null {
   return counts && endsIn < left ? endsIn : null;
 }
 
+function shareAtReset({ window, used, elapsed }: Usage): number | null {
+  if (window.id !== "7d" || elapsed === null || elapsed < window.minElapsed || used < window.minUsed) {
+    return null;
+  }
+
+  const share = used / elapsed;
+  return share < 100 ? share : null;
+}
+
 export function isSameReset(one: string, other: string): boolean {
   return Math.abs(Date.parse(one) - Date.parse(other)) < MINUTE;
 }
@@ -214,5 +223,8 @@ export function limitPart(
     }
   }
 
-  return { id: window.id, tone, runs };
+  const atReset = end ? null : shareAtReset(usage);
+  return atReset === null
+    ? { id: window.id, tone, runs }
+    : { id: window.id, tone, runs, extra: { text: ` ~${shownShare(atReset)}% at reset`, style: "dim" } };
 }
