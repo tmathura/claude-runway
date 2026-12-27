@@ -1,0 +1,198 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { COSTLY, RACE_FRAMES, actOf, raceScene, stateOf } from "../plugins/runway/hooks/lib/acts";
+import type { Scene, WispState } from "../plugins/runway/hooks/lib/acts";
+import { describe } from "../plugins/runway/hooks/lib/layout";
+import { EMPTY } from "../plugins/runway/hooks/lib/view";
+import type { View } from "../plugins/runway/hooks/lib/view";
+import { drawings } from "../plugins/runway/hooks/lib/wisp";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const NOW = Date.parse("2026-11-13T10:00:00Z");
+const FRAME_MS = 150;
+
+const at = (ms: number) => new Date(NOW + ms).toISOString();
+const cache = (age: number) => ({ at: NOW - age, read: 9500, written: 300, fresh: 200, model: "model-a" });
+
+const CALM: View = {
+  ...EMPTY,
+  limits: [
+    { kind: "five_hour", percentUsed: 34, resetsAt: at(2.5 * HOUR) },
+    { kind: "seven_day", percentUsed: 20, resetsAt: at(84 * HOUR) }
+  ],
+  context: { tokens: 60_000, window: 200_000 },
+  cache: cache(8 * MINUTE),
+  usd: 1.5
+};
+
+const look = (view: View, isWorking = false) => {
+  const facts = { now: NOW, model: "model-a", isWorking, burn: null, isDim: false, drains: [], frame: 0 };
+  return stateOf(describe(view, facts), view, isWorking, NOW);
+};
+
+const RED_CONTEXT = { tokens: 196_000, window: 200_000 };
+const REACHED = { kind: "five_hour", percentUsed: 100, resetsAt: at(HOUR) };
+// 95% one hour before the reset: near the end, and it lasts.
+const NEAR_END = { kind: "seven_day", percentUsed: 95, resetsAt: at(HOUR) };
+
+type Sign = "reached" | "cold" | "red" | "yellow" | "agents" | "works";
+
+const SIGNS: Record<Sign, (view: View) => View> = {
+  reached: (view) => ({ ...view, limits: [REACHED, ...view.limits.slice(1)] }),
+  cold: (view) => ({ ...view, cache: cache(2 * HOUR) }),
+  red: (view) => ({ ...view, context: RED_CONTEXT }),
+  yellow: (view) => ({ ...view, limits: [...view.limits.slice(0, 1), NEAR_END] }),
+  agents: (view) => ({ ...view, agents: { running: 2, total: 3 } }),
+  works: (view) => view
+};
+
+const PAIRS: [Sign, Sign, WispState][] = [
+  ["reached", "cold", "reached"],
+  ["reached", "red", "reached"],
+  ["reached", "yellow", "reached"],
+  ["reached", "agents", "reached"],
+  ["reached", "works", "reached"],
+  ["cold", "red", "red"],
+  ["cold", "yellow", "asleep"],
+  ["cold", "agents", "asleep"],
+  ["red", "yellow", "red"],
+  ["red", "agents", "red"],
+  ["red", "works", "red"],
+  ["yellow", "agents", "yellow"],
+  ["yellow", "works", "yellow"],
+  ["agents", "works", "agents"]
+];
+
+test("each sign of the session gives its state", () => {
+  assert.equal(look(CALM), "calm");
+  for (const [sign, state] of [
+    ["reached", "reached"],
+    ["cold", "asleep"],
+    ["red", "red"],
+    ["yellow", "yellow"],
+    ["agents", "agents"],
+    ["works", "works"]
+  ] as const) {
+    assert.equal(look(SIGNS[sign](CALM), sign === "works"), state, sign);
+  }
+});
+
+test("of two signs, the first one in the table gives the state", () => {
+  for (const [one, other, state] of PAIRS) {
+    const view = SIGNS[other](SIGNS[one](CALM));
+    assert.equal(look(view, one === "works" || other === "works"), state, `${one} and ${other}`);
+  }
+});
+
+test("a running turn never has a cold cache, so the wisp is awake", () => {
+  assert.equal(look(SIGNS.cold(CALM), true), "works");
+});
+
+test("a view with no reading is calm, and a missing reading counts for no state", () => {
+  assert.equal(look(EMPTY), "calm");
+  assert.equal(look({ ...EMPTY, context: RED_CONTEXT }), "red");
+  assert.equal(look({ ...EMPTY, limits: [{ kind: "five_hour", percentUsed: Number.NaN }], context: RED_CONTEXT }), "red");
+  assert.equal(look({ ...EMPTY, cache: cache(2 * HOUR) }), "asleep");
+});
+
+test("a running turn shows also with no cache reading, and after a compaction", () => {
+  assert.equal(look(EMPTY, true), "works");
+  assert.equal(look({ ...CALM, cache: null, isCompacted: true }, true), "works");
+});
+
+test("a reached limit whose reset time has passed is no state", () => {
+  assert.equal(look({ ...CALM, limits: [{ ...REACHED, resetsAt: at(-MINUTE) }] }), "calm");
+});
+
+const STATES: WispState[] = ["reached", "asleep", "red", "yellow", "agents", "works", "calm"];
+const nameOf = (scene: Scene) =>
+  Object.entries(drawings).find(([, { rows, body }]) => rows === scene.rows && body === scene.body)?.[0] ?? "other";
+const besideOf = (scene: Scene) => (scene.beside ?? []).map(({ rows, x, y }) => {
+  const name = Object.entries(drawings).find(([, drawing]) => drawing.rows === rows)?.[0];
+  return `${name} ${x} ${y}`;
+});
+// The scenes with no repeats, and the still pose at the end.
+const story = (state: WispState, agents = 0) => {
+  const { moves, still } = actOf(state, agents);
+  const told = [...moves, still].map((scene) => [nameOf(scene), scene.x ?? 0, scene.y ?? 0, ...besideOf(scene)].join(" "));
+  return told.filter((line, index) => line !== told[index - 1]);
+};
+
+test("each state has the move and the still pose of the table", () => {
+  assert.deepEqual(story("reached"), ["red 0 0", "other 2 2", "ember 1 2"]);
+  assert.deepEqual(story("asleep"), ["calm 0 0", "eyesClosed 0 0", "asleep 0 0", "asleep 0 0 z -2 1", "asleep 0 0 z -2 0"]);
+  assert.deepEqual(story("red"), ["red -1 0", "red 0 0", "red -1 0", "red 0 0", "red -1 0", "red 0 0", "red -1 0", "red 0 0"]);
+  assert.deepEqual(story("yellow"), [
+    "yellow 0 0",
+    "yellow 0 0 drop -1 0",
+    "yellow 0 0 drop -1 1",
+    "yellow 0 0 drop -1 2",
+    "yellow 0 0 drop -1 0"
+  ]);
+  assert.deepEqual(story("works"), [
+    "looksUp 0 0",
+    "looksUp 0 0 dot -3 0",
+    "looksUp 0 0 dot -3 0 dot -5 0",
+    "looksUp 0 0 dot -3 0 dot -5 0 dot -7 0"
+  ]);
+  assert.deepEqual(story("calm"), ["calmTipLeft 0 0", "calm 0 0", "calmTipRight 0 0", "calm 0 0", "eyesClosed 0 0", "calm 0 0"]);
+});
+
+test("the reached limit shrinks in red", () => {
+  const { body, light } = drawings.red;
+  assert.ok(actOf("reached", 0).moves.every((scene) => scene.body === body && scene.light === light));
+});
+
+test("each agent has a small flame, three at most, and they come one after the other", () => {
+  const flames = ["smallFlame -4 2", "smallFlame -8 2", "smallFlame -12 2"];
+  for (const [agents, count] of [[1, 1], [2, 2], [3, 3], [4, 3], [50, 3]] as const) {
+    const expected = Array.from({ length: count + 1 }, (_, shown) => ["calm 0 0", ...flames.slice(0, shown)].join(" "));
+    assert.deepEqual(story("agents", agents), expected, `${agents} agents`);
+  }
+});
+
+test("a move takes 2 seconds at most, and the race 4", () => {
+  for (const state of STATES) {
+    const { moves } = actOf(state, 3);
+    assert.ok(moves.length > 0 && moves.length * FRAME_MS <= 2000, state);
+  }
+  assert.ok(COSTLY.length > 0 && COSTLY.length * FRAME_MS <= 2000);
+  assert.ok(RACE_FRAMES * FRAME_MS <= 4000);
+});
+
+test("a costly prompt is orange, and its sparks fly out above and below the text", () => {
+  const places = COSTLY.map((scene) => (scene.beside ?? []).map(({ x = 0 }) => x));
+  assert.ok(COSTLY.every((scene) => nameOf(scene) === "costlyPrompt" && (scene.x ?? 0) === 0));
+  assert.deepEqual([places[0], places[1], places[2], places[11]], [[-2], [-3], [-4, -2], [-13, -11, -9, -7]]);
+  assert.deepEqual([...new Set(COSTLY.flatMap((scene) => (scene.beside ?? []).map(({ y }) => y)))].sort(), [0, 2]);
+});
+
+test("the race goes to the end of its way and back, by whole columns", () => {
+  const places = Array.from({ length: RACE_FRAMES }, (_, frame) => raceScene(frame, 60).x);
+
+  assert.deepEqual(places.slice(0, 13), [0, -5, -10, -15, -20, -25, -30, -35, -40, -45, -50, -55, -60]);
+  assert.deepEqual(places.slice(13), places.slice(0, 13).reverse());
+  for (let way = 3; way <= 70; way += 1) {
+    const all = Array.from({ length: RACE_FRAMES }, (_, frame) => raceScene(frame, way).x ?? 0);
+    assert.ok(all.every(Number.isInteger));
+    assert.equal(Math.min(...all), -way);
+    assert.deepEqual([all.at(0), all.at(-1)], [0, 0]);
+  }
+});
+
+test("the trail has four colours behind the wisp, and does not go farther than the wisp may", () => {
+  const trail = (frame: number, way: number) => (raceScene(frame, way).beside ?? []).map(({ body, x, y }) => [body, x, y]);
+
+  assert.deepEqual(trail(6, 60), [["#ff8f8a", -22, 1], ["#ffc832", -20, 1], ["#5dcaa5", -18, 1], ["#c9a0ff", -16, 1]]);
+  assert.deepEqual(trail(19, 60), [["#ff8f8a", -32, 1], ["#ffc832", -34, 1], ["#5dcaa5", -36, 1], ["#c9a0ff", -38, 1]]);
+  assert.deepEqual(trail(14, 60), [["#ff8f8a", -57, 1], ["#ffc832", -59, 1]]);
+});
+
+test("with no way for a race the wisp stays in its place, with no trail", () => {
+  for (let frame = 0; frame < RACE_FRAMES; frame += 1) {
+    const { x, beside, rows } = raceScene(frame, 0);
+    assert.deepEqual([x, beside, rows], [0, [], drawings.calm.rows]);
+  }
+});

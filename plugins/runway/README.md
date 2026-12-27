@@ -127,7 +127,31 @@ The wisp is a small blue flame with two eyes, at the right edge of the band. It 
 - With the wisp, the band has 3 rows, and the text is in the middle one.
 - It shows only when there is room: 3 rows, and enough columns for every part of the band and the wisp side by side,
   with 4 free columns more to appear. Otherwise it goes away, and the band is one row as before. It never pushes out a part.
-- It stands still in this version.
+
+The wisp shows the state of the session. When more than one of these holds, it shows the first one:
+
+| The session | The wisp |
+| --- | --- |
+| A limit is reached | A small ember, until the reset |
+| The cache is cold, and no other part is red | Grey and asleep, with a `z` |
+| A part is red | Red, with wide eyes. It shakes for a moment |
+| A part is yellow | Yellow, with wide eyes and a drop of sweat |
+| Agents run | Small flames beside it, one for each agent, three at most |
+| Claude works | It looks up toward the text, with three dots beside it |
+| Claude waits for you | Calm |
+
+Two things play once, and then the wisp shows the state again:
+
+- **A prompt took 1 point of the 5-hour limit or more:** the wisp turns orange, and sparks fly out.
+- **A limit window started again:** it races along the band and back, with a trail of colours. Only then it goes over
+  the text, for 4 seconds at most, and never over a yellow or red part.
+
+It moves for 2 seconds at most when a state starts, and then stands still. With `Less motion` on, it never moves and
+only changes its look.
+[This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisp-states.svg) shows each state.
+
+The wisp is an extra sign: the band says the same as text. One exception: before the first answer, and after a
+compaction, the band has no text for a running turn, and only Claude Code itself says that it works.
 
 ## The messages
 

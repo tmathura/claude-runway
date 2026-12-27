@@ -47,7 +47,8 @@ flowchart LR
 | `hooks/lib/layout.ts` | Builds every part, orders them by urgency, and drops whole parts until the row fits the width. |
 | `hooks/lib/alerts.ts` | The short messages: which parts are red, the most urgent one, and the windows that had their message. |
 | `hooks/lib/wisp.ts` | The drawings of the wisp, and the function that changes dots into characters with colours. The standard is in [wisp.md](wisp.md). |
-| `hooks/lib/grid.ts` | The band with the wisp: if the wisp has room, and the 3 rows of cells with the text and the drawing. |
+| `hooks/lib/acts.ts` | The state that the wisp shows, and the scenes of each state, of a costly prompt and of the race. |
+| `hooks/lib/grid.ts` | The band with the wisp: if the wisp has room, how far the race can go, and the 3 rows of cells with the text and the scene. |
 | `hooks/lib/format.ts` | Text for spans of time, clock times, token counts and money, and the shown number of a share. |
 | `tests/runway.test.ts` | The hooks tests, run by `claude plugin test`. |
 
@@ -150,6 +151,16 @@ sequenceDiagram
   hook draws the one row as without the wisp.
 - The wisp needs 4 free columns more to come than to stay, so that a figure that gets longer and shorter does not change
   the height of the band again and again. `runway.ts` remembers for each surface if the wisp shows.
+- The state of the wisp comes from the parts of the band and from `isWorking`. No event tells that a turn starts or that
+  a cache gets cold, so the draw finds a new state: it compares the state with the last one of the same surface, and
+  starts the move. Each surface has its own move. The first state of a surface, and the first one after a start,
+  `/clear` or a resume, comes with no move.
+- A costly prompt and a window that started again are events of the wisp. They start where the burn and the emptying bar
+  start, on every surface that shows the wisp then. An event ends the moves, and a surface that draws without the wisp
+  leaves it. No timer of the wisp runs when none is left.
+- A draw that began before `/clear` can end after it. It notes `talk.contexts` when it begins, and leaves the wisp alone
+  when that count is higher at the end.
+- While the race runs, the parts have no card, because the wisp can cut the text of a part in two.
 - A part can have lines of details. The draw hook puts them in a hidden `Box` in the `Box` of the part, and the surface
   shows it while the pointer is on the part. No hook runs for it. The width and the order of the row do not count it.
   `layout.ts` gives its width and its place, so that it stays inside the columns of the band. With the wisp, it stays in

@@ -4,6 +4,12 @@ export interface Cell {
   backgroundColor?: string;
 }
 
+export interface Drawing {
+  rows: string[];
+  body: string;
+  light: string;
+}
+
 // The place of a character is the sum of its dots: 1 top left, 2 top right, 4 bottom left, 8 bottom right.
 const CHARACTERS = " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█";
 
@@ -23,12 +29,19 @@ export const drawings = {
   calmTipRight: { rows: [".......AA.....", "....AAAAAA....", ...open], ...blue },
   eyesClosed: { rows: ["......AA......", "....AAAAAA....", ...closed], ...blue },
   eyesWide: { rows: ["......AA......", "....AAAAAA....", ...wide], ...blue },
+  looksUp: {
+    rows: ["......AA......", "....AAAAAA....", "..AEEBBEEBAA..", ".AAEEBBEEBBAA.", ".AAABBBBBBAAA.", "...ABBBBBBA..."],
+    ...blue
+  },
   yellow: { rows: ["........AA....", "....AAAAAAA...", ...wide], body: "#e08a10", light: "#ffd34d" },
   red: { rows: ["..............", "...AA.AA.AA...", ...wide], body: "#d93636", light: "#ff9a66" },
   costlyPrompt: { rows: ["...AA.AA.AA...", "...AAAAAAAA...", ...wide], body: "#f76707", light: "#ffe066" },
   asleep: { rows: ["..............", "....AAAAAA....", ...closed], body: "#6a7390", light: "#98a2bd" },
   ember: { rows: ["....BB....", ".AAABBAAA."], body: "#6a7390", light: "#ff9a66" },
-  smallFlame: { rows: ["..AA..", "AABBAA"], ...blue }
+  smallFlame: { rows: ["..AA..", "AABBAA"], ...blue },
+  dot: { rows: ["AA", ".."], ...blue },
+  drop: { rows: ["A.", "AA"], ...blue, body: "#78c8ff" },
+  z: { rows: ["AAAA", "..AA", "AA..", "AAAA"], body: "#6a7390", light: "#98a2bd" }
 };
 
 export function cellsOf(rows: string[], body: string, light: string): Cell[][] {

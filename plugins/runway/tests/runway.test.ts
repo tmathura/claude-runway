@@ -2989,7 +2989,9 @@ for (const wisp of ["off", "water"]) {
 
       expect([columns, lines.length]).toEqual([columns, isShown ? 3 : 1]);
       if (isShown) {
-        expect(lines).toEqual(withWisp(lines[1]!.slice(0, columns - 8).trimEnd(), columns));
+        const [top, middle, bottom] = withWisp(lines[1]!.slice(0, columns - 8).trimEnd(), columns);
+        // The small flame of the agent that runs.
+        expect(lines).toEqual([top, middle, `${bottom!.slice(0, columns - 12)}▄▀▄${bottom!.slice(columns - 9)}`]);
       }
       const text = isShown ? lines[1]!.slice(0, columns - 8).trimEnd() : lines[0]!;
       expect([columns, text.replace(EXTRA, "")]).toEqual([columns, expected]);
@@ -2997,3 +2999,550 @@ for (const wisp of ["off", "water"]) {
     }
   });
 }
+
+type Surface = (typeof SURFACES)[number];
+const WIDE = 200;
+const WORKING = { isWorking: true };
+
+// The still pose of each state: the last 20 columns of the three rows.
+const POSES = {
+  calm: ["              ▄█▄   ", "            ▗▛▀█▀▜▖ ", "            ▝▜▀█▀▛▘ "],
+  works: ["     ▀ ▀ ▀    ▄█▄   ", "            ▗▌▌▌▌▜▖ ", "            ▝▜███▛▘ "],
+  agents: ["              ▄█▄   ", "            ▗▛▀█▀▜▖ ", "        ▄▀▄ ▝▜▀█▀▛▘ "],
+  yellow: ["           ▙  ▄▄█▖  ", "            ▗▛███▜▖ ", "            ▝▜▀█▀▛▘ "],
+  red: ["             ▗▖▄▗▖  ", "            ▗▛███▜▖ ", "            ▝▜▀█▀▛▘ "],
+  asleep: ["          ▀█  ▄▄▄   ", "          █▄▗▛███▜▖ ", "            ▝▜▀█▀▛▘ "],
+  reached: ["                    ", "                    ", "             ▗▄█▄▖  "]
+};
+const poseOf = (root: Drawn) => linesOf(root).map((line) => line.slice(-20));
+const coloursOf = (element: Drawn): unknown[] => [
+  element.props?.color,
+  ...elementsOf(element).flatMap((child) => (child.type === "Text" || child.type === "Box" ? coloursOf(child) : []))
+];
+
+const pose = async ($: Engine, surface: Surface = "terminal", props = {}) => poseOf(await drawn($, surface, WIDE, props));
+
+const reading = (tokens: number, percentUsed = 34) => ({
+  ...bare,
+  context: { tokens, window: 200_000 },
+  rateLimits: [{ kind: "five_hour", percentUsed }],
+  changed: ["context", "rateLimits"]
+});
+const measure = ($: Engine, tokens: number, percentUsed?: number) =>
+  $.session.measure(reading(tokens, percentUsed) as never);
+// The end of a subagent's turn counts the agents, and changes nothing else.
+const runAgents = async ($: Engine, it: World, count: number) => {
+  it.agents = Array.from({ length: count }, () => ({ status: "running" }));
+  await $.turn.complete({ ...TURN, agentId: "a1" } as never);
+};
+
+// How each state comes, the props of its draws, and the frames of its move.
+const COMES: Record<string, { run: ($: Engine, it: World) => unknown; props?: object; frames: number }> = {
+  reached: { run: ($) => measure($, 60_000, 100), frames: 8 },
+  asleep: { run: (_, it) => it.clock.advance(61 * MINUTE), frames: 12 },
+  red: { run: ($) => measure($, 196_000), frames: 8 },
+  yellow: { run: ($) => measure($, 160_000), frames: 10 },
+  agents: { run: ($, it) => runAgents($, it, 1), frames: 3 },
+  works: { run: () => {}, props: WORKING, frames: 9 }
+};
+
+// A calm session whose wisp shows on these surfaces.
+async function calmWorld($: Engine, on: On, surfaces: readonly Surface[] = SURFACES) {
+  const it = drawWorld(on, [bare]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  for (const surface of surfaces) {
+    expect(await pose($, surface)).toEqual(POSES.calm);
+  }
+  it.draws = 0;
+  return it;
+}
+
+// Only the slow timer is left: it draws once in each of its steps.
+async function expectNoTimer(it: World) {
+  it.draws = 0;
+  await it.clock.advance(TICK);
+  expect(it.draws).toBe(1);
+}
+
+for (const [state, { run, props, frames }] of Object.entries(COMES)) {
+  const still = POSES[state as keyof typeof POSES];
+
+  test(`the start of ${state} plays once and leaves its still pose, on every surface`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on);
+    await run($, it);
+    it.draws = 0;
+
+    const first = [];
+    for (const surface of SURFACES) {
+      first.push(await pose($, surface, props));
+    }
+    expect(first.every((shown) => shown.length === 3)).toBe(true);
+    expect(first).not.toContainEqual(still);
+    await it.clock.advance((frames - 1) * FRAME);
+    expect(await pose($, "terminal", props)).toHaveLength(3);
+    expect(it.draws).toBe((frames - 1) * SURFACES.length);
+
+    await it.clock.advance(FRAME);
+    expect(it.draws).toBe(frames * SURFACES.length);
+    expect(frames * FRAME <= 2000).toBe(true);
+    for (const surface of SURFACES) {
+      expect(await pose($, surface, props)).toEqual(still);
+    }
+    await expectNoTimer(it);
+    expect(await pose($, "terminal", props)).toEqual(still);
+  });
+
+  test(`with less motion ${state} shows its still pose at once, on every surface`, { options: { ...WISP_ON.options, lessMotion: true } }, async ($, on) => {
+    const it = await calmWorld($, on);
+    await run($, it);
+    for (const surface of SURFACES) {
+      expect(await pose($, surface, props)).toEqual(still);
+    }
+    await expectNoTimer(it);
+  });
+
+  test(`a wisp that comes while the session is in ${state} does not move`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, []);
+    await run($, it);
+    expect(await pose($, "terminal", props)).toEqual(still);
+    await expectNoTimer(it);
+  });
+}
+
+test("a state that ends goes back to calm with a move", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on);
+  await pose($, "terminal", WORKING);
+  await it.clock.advance(9 * FRAME);
+  it.draws = 0;
+
+  expect((await pose($))[0]).toBe("              ▟▙▄   ");
+  await it.clock.advance(8 * FRAME);
+  expect(it.draws).toBe(8);
+  expect(await pose($)).toEqual(POSES.calm);
+  await expectNoTimer(it);
+});
+
+test("a compaction that changes the state shows the new one with a move", WISP_ON, async ($, on) => {
+  const messages = [{ role: "user", text: "summary", toolUses: [] }];
+  on("session.compact", () => ({ messages }) as never);
+  const it = await calmWorld($, on);
+  await it.clock.advance(61 * MINUTE);
+  await pose($);
+  await it.clock.advance(2000);
+  expect(await pose($)).toEqual(POSES.asleep);
+
+  await $.session.compact({ trigger: "manual", messages } as never);
+  expect((await pose($))[0]).toBe("              ▟▙▄   ");
+  await it.clock.advance(8 * FRAME);
+  expect(await pose($)).toEqual(POSES.calm);
+  await expectNoTimer(it);
+});
+
+test("another number of agents changes the flames with no move, in a move and at rest", WISP_ON, async ($, on) => {
+  const flames = async () => (await pose($))[2]!.match(/▄▀▄/g)?.length ?? 0;
+  const it = await calmWorld($, on);
+  await runAgents($, it, 2);
+  expect(await flames()).toBe(0);
+  await it.clock.advance(3 * FRAME);
+  expect(await flames()).toBe(1);
+
+  await runAgents($, it, 1);
+  expect(await flames()).toBe(1);
+  await it.clock.advance(3 * FRAME);
+  expect(it.draws).toBe(6);
+  for (const [agents, count] of [[3, 3], [7, 3], [1, 1], [2, 2]] as const) {
+    await runAgents($, it, agents);
+    // The third flame stands left of the 20 columns of a pose.
+    const line = linesOf(await drawn($, "terminal", WIDE))[2]!;
+    expect(line.match(/▄▀▄/g)).toHaveLength(count);
+  }
+  await expectNoTimer(it);
+});
+
+test("a new state during the start of another one plays from its first frame", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on);
+  await pose($, "terminal", WORKING);
+  await it.clock.advance(4 * FRAME);
+  await measure($, 196_000);
+  it.draws = 0;
+
+  const shifted = POSES.red.map((line) => `${line.slice(1)} `);
+  expect(await pose($, "terminal", WORKING)).toEqual(shifted);
+  await it.clock.advance(8 * FRAME);
+  expect(it.draws).toBe(8);
+  expect(await pose($, "terminal", WORKING)).toEqual(POSES.red);
+  await expectNoTimer(it);
+});
+
+test("the pulse of the end goes on beside the move of the wisp", WISP_ON, async ($, on) => {
+  const it = await paceWorld($, on);
+  await pose($);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  it.draws = 0;
+  expect(await pose($)).not.toEqual(POSES.red);
+  expect(await endLook($)).toBe("error");
+
+  await it.clock.advance(STEP);
+  expect(it.draws).toBe(8 + 1);
+  expect(await endLook($)).toBe("dim");
+  expect(await pose($)).toEqual(POSES.red);
+  await it.clock.advance(STEP);
+  expect(it.draws).toBe(8 + 2);
+  expect(await endLook($)).toBe("error");
+});
+
+const ORANGE = "#f76707";
+const TRAIL = ["#ff8f8a", "#ffc832", "#5dcaa5", "#c9a0ff"];
+const acts = async ($: Engine, surface: Surface = "terminal", props = {}) => {
+  const colours = coloursOf(await drawn($, surface, WIDE, props));
+  return colours.includes(ORANGE) ? "costly" : TRAIL.some((colour) => colours.includes(colour)) ? "race" : "none";
+};
+
+// A session whose wisp shows on these surfaces, and whose next answer is a costly prompt.
+async function costlyWorld($: Engine, on: On, surfaces: readonly Surface[] = SURFACES, ...more: number[]) {
+  const it = burnWorld(on, 38, 41, ...more);
+  await $.session.start(START);
+  for (const surface of surfaces) {
+    await pose($, surface);
+  }
+  it.draws = 0;
+  return it;
+}
+
+// A session whose 5-hour window is over, and whose wisp shows on these surfaces.
+async function raceWorld($: Engine, on: On, surfaces: readonly Surface[] = SURFACES, first = windows(OVER, 80)) {
+  const it = await overWorld($, on, first);
+  for (const surface of surfaces) {
+    await pose($, surface);
+  }
+  return it;
+}
+const startRace = ($: Engine) => $.session.measure(named(windows(NEXT, 4)));
+
+test("a costly prompt turns the wisp orange once, on every surface at the same time", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on);
+  await $.turn.complete(TURN as never);
+
+  for (let frame = 0; frame < 12; frame += 1) {
+    for (const surface of SURFACES) {
+      expect([frame, await acts($, surface)]).toEqual([frame, "costly"]);
+    }
+    await it.clock.advance(FRAME);
+  }
+  // 6 frames of the burn, and 12 of the wisp.
+  expect(it.draws).toBe(18);
+  for (const surface of SURFACES) {
+    expect(await pose($, surface)).toEqual(POSES.calm);
+  }
+  await expectNoTimer(it);
+});
+
+test("a prompt that is not costly does not move the wisp", WISP_ON, async ($, on) => {
+  const it = burnWorld(on, 38, 38.9);
+  await $.session.start(START);
+  await pose($);
+  await $.turn.complete(TURN as never);
+
+  expect(await pose($)).toEqual(POSES.calm);
+  await expectNoTimer(it);
+});
+
+test("a window that starts again makes the wisp race once, and the text is whole after it, on every surface", WISP_ON, async ($, on) => {
+  const it = await raceWorld($, on);
+  await startRace($);
+
+  const seen = new Set<string>();
+  for (let frame = 0; frame < 26; frame += 1) {
+    for (const surface of SURFACES) {
+      const ui = await $.ui.mount({ ...band(70), surface } as never);
+      const root = (await ui.drawn()) as unknown as Drawn;
+      expect(await ui.findAll({ type: "Box", key: "5h" })).toEqual([]);
+      expect(await ui.findAll({ type: "Box", key: "context" })).toEqual([]);
+      await ui.unmount();
+      expect(linesOf(root).map((line) => line.length)).toEqual([70, 70, 70]);
+      seen.add(linesOf(root)[1]!);
+    }
+    await it.clock.advance(FRAME);
+  }
+  expect(seen.size > 12).toBe(true);
+  expect([...seen].some((line) => !line.includes("ctx 60k 30%"))).toBe(true);
+  // 5 frames of the bar, and 26 of the wisp.
+  expect(it.draws).toBe(31);
+
+  for (const surface of SURFACES) {
+    const root = await drawn($, surface, 70);
+    expect(linesOf(root)).toEqual(withWisp("5h ▰▱▱▱▱▱▱▱ 4% 4h59m │ ctx 60k 30% │ ≈ $1.50", 70));
+    const ui = await $.ui.mount({ ...band(70), surface } as never);
+    expect(await ui.findAll({ type: "Box", key: "5h" })).toHaveLength(1);
+    await ui.unmount();
+  }
+  await expectNoTimer(it);
+});
+
+test("the race turns before a red part", WISP_ON, async ($, on) => {
+  const it = await raceWorld($, on, ["terminal"], { ...windows(OVER, 80), context: { tokens: 196_000, window: 200_000, percent: 98 } });
+  await $.session.measure(named({ ...windows(NEXT, 4), context: { tokens: 196_000, window: 200_000, percent: 98 } }));
+
+  let covered = 0;
+  for (let frame = 0; frame < 26; frame += 1) {
+    const line = linesOf(await drawn($, "terminal", 60))[1]!;
+    expect(line.startsWith("ctx 196k 98% │ ")).toBe(true);
+    covered += line.includes("4% 4h59m") ? 0 : 1;
+    await it.clock.advance(FRAME);
+  }
+  expect(covered > 0).toBe(true);
+  expect(linesOf(await drawn($, "terminal", 60))[1]).toContain("4% 4h59m │ ≈ $1.50");
+});
+
+test("a costly prompt and a reset at once give the race only", WISP_ON, async ($, on) => {
+  const it = await togetherWorld($, on);
+  await pose($);
+  await $.turn.complete(TURN as never);
+
+  const seen = new Set<string>();
+  for (let frame = 0; frame < 26; frame += 1) {
+    seen.add(await acts($));
+    await it.clock.advance(FRAME);
+  }
+  expect(seen.has("race")).toBe(true);
+  expect(seen.has("costly")).toBe(false);
+  expect(await pose($)).toEqual(POSES.red);
+});
+
+test("a new event ends the move that runs, and starts its own", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on, ["terminal"], 45);
+  await pose($, "terminal", WORKING);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(6 * FRAME);
+  // No frame is left of the start of the turn.
+  expect(it.draws).toBe(12);
+  await $.turn.complete(TURN as never);
+  it.draws = 0;
+  await it.clock.advance(11 * FRAME);
+  expect(await acts($, "terminal", WORKING)).toBe("costly");
+  await it.clock.advance(FRAME);
+  expect(await acts($, "terminal", WORKING)).toBe("none");
+  expect(it.draws).toBe(6 + 12);
+  await expectNoTimer(it);
+});
+
+test("a new state during an event waits for its end, and then stands still", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(3 * FRAME);
+  await $.session.measure({ ...measured(41, ["context"]) as object, context: { tokens: 196_000, window: 200_000, percent: 98 } } as never);
+
+  for (let frame = 3; frame < 12; frame += 1) {
+    expect(await acts($)).toBe("costly");
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(18);
+  expect(await pose($)).toEqual(POSES.red);
+  await expectNoTimer(it);
+  expect(await pose($)).toEqual(POSES.red);
+});
+
+test("a change of the view that runs again leaves one timer of the wisp", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on);
+  it.beforeWrite = async () => void (await $.session.measure(measured(41, ["cost"])));
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(12 * FRAME);
+
+  expect(it.draws).toBe(18);
+  await expectNoTimer(it);
+});
+
+test("with less motion no event moves the wisp", { options: { ...WISP_ON.options, lessMotion: true } }, async ($, on) => {
+  const it = await togetherWorld($, on);
+  await pose($);
+  await $.turn.complete(TURN as never);
+
+  for (const surface of SURFACES) {
+    expect(await pose($, surface)).toEqual(POSES.red);
+  }
+  await expectNoTimer(it);
+});
+
+test("an event while no wisp shows does not play later", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on, []);
+  await $.turn.complete(TURN as never);
+  expect(await acts($)).toBe("none");
+  await it.clock.advance(12 * FRAME);
+
+  // Only the burn.
+  expect(it.draws).toBe(6);
+  await expectNoTimer(it);
+});
+
+for (const [name, leaveBand] of Object.entries(LEAVE)) {
+  test(`${name} ends the move of the wisp at once`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on);
+    await measure($, 196_000);
+    for (const surface of SURFACES) {
+      await pose($, surface);
+    }
+    await it.clock.advance(FRAME);
+    await leaveBand($);
+    for (const surface of SURFACES) {
+      expect(await pose($, surface)).toEqual(POSES.calm);
+    }
+    await expectNoTimer(it);
+
+    // The next state of the new conversation moves again.
+    await measure($, 60_000, 100);
+    expect(await pose($)).not.toEqual(POSES.reached);
+    await it.clock.advance(8 * FRAME);
+    expect(await pose($)).toEqual(POSES.reached);
+  });
+
+  test(`${name} ends an event of the wisp at once`, WISP_ON, async ($, on) => {
+    const it = await costlyWorld($, on);
+    await $.turn.complete(TURN as never);
+    await it.clock.advance(2 * FRAME);
+    expect(await acts($)).toBe("costly");
+    await leaveBand($);
+
+    for (const surface of SURFACES) {
+      expect(await pose($, surface)).toEqual(POSES.calm);
+    }
+    await expectNoTimer(it);
+  });
+
+  test(`after ${name} the wisp stays with 10 free columns`, WISP_ON, async ($, on) => {
+    await calmWorld($, on);
+    await leaveBand($);
+    const row = linesOf(await drawn($, "terminal", WIDE))[1]!.slice(0, -10).trimEnd();
+    await leaveBand($);
+
+    expect(linesOf(await drawn($, "terminal", row.length + 10))).toHaveLength(3);
+  });
+
+  test(`a draw that starts before ${name} and ends after it leaves the new state alone`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal"]);
+    const pause = hold();
+    it.beforeNow = pause.wait;
+    const old = drawn($, "terminal", WIDE, WORKING);
+    await pause.reached;
+    await leaveBand($);
+    expect(await pose($)).toEqual(POSES.calm);
+    pause.release();
+    await old;
+
+    expect(await pose($)).toEqual(POSES.calm);
+    await expectNoTimer(it);
+  });
+
+  for (const step of ["beforeWrite", "afterWrite"] as const) {
+    test(`a draw ${step === "beforeWrite" ? "before" : "after"} the write of ${name} starts no move that stays`, WISP_ON, async ($, on) => {
+      const it = await calmWorld($, on, ["terminal"]);
+      it[step] = async () => void (await drawn($, "terminal", WIDE, WORKING));
+      await leaveBand($);
+      // The first frame of that move is drawn again.
+      expect(it.draws).toBe(1);
+
+      expect(await pose($, "terminal", WORKING)).toEqual(POSES.works);
+      await expectNoTimer(it);
+    });
+  }
+}
+
+test("the end of the session ends the move and the event of the wisp, and no timer is left", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on);
+  await $.turn.complete(TURN as never);
+  await it.clock.advance(FRAME);
+  await $.session.end({ ...END, reason: "other" } as never);
+  expect(await pose($)).toEqual(POSES.calm);
+  expect(await pose($, "terminal", WORKING)).toEqual(POSES.works);
+
+  it.draws = 0;
+  await it.clock.advance(MINUTE);
+  expect(it.draws).toBe(0);
+});
+
+for (const [name, columns, props] of [
+  ["a survey", WIDE, { hasSurvey: true }],
+  ["too little room", 50, {}],
+  ["a collapsed band", WIDE, { isCollapsed: true }],
+  ["no room for a part", 5, {}],
+  ["an error", Number.MAX_SAFE_INTEGER, {}]
+] as const) {
+  test(`${name} during a move ends it, and the wisp comes back still`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal"]);
+    await measure($, 196_000);
+    await pose($);
+    await it.clock.advance(FRAME);
+    await drawn($, "terminal", columns, props);
+    await expectNoTimer(it);
+    expect(await pose($)).toEqual(POSES.red);
+    await expectNoTimer(it);
+  });
+
+  test(`${name} takes a surface out of the event, and the last one ends it`, WISP_ON, async ($, on) => {
+    const it = await costlyWorld($, on, ["terminal", "desktop"]);
+    await $.turn.complete(TURN as never);
+    await it.clock.advance(6 * FRAME);
+    await drawn($, "desktop", columns, props);
+    expect(await acts($, "desktop")).toBe("none");
+    expect(await acts($, "terminal")).toBe("costly");
+
+    await drawn($, "terminal", columns, props);
+    expect(await acts($, "terminal")).toBe("none");
+    await expectNoTimer(it);
+  });
+}
+
+test("a surface with a survey does not join the event that starts without it", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on, ["terminal", "desktop"]);
+  await drawn($, "desktop", WIDE, { hasSurvey: true });
+  await $.turn.complete(TURN as never);
+
+  for (let frame = 0; frame < 12; frame += 1) {
+    expect(await acts($, "terminal")).toBe("costly");
+    expect(await pose($, "desktop")).toEqual(POSES.calm);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(18);
+  await expectNoTimer(it);
+});
+
+test("two surfaces with different states do not start the moves of each other", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal", "desktop"]);
+  for (let frame = 0; frame < 9; frame += 1) {
+    await pose($, "terminal", WORKING);
+    expect(await pose($, "desktop")).toEqual(POSES.calm);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(9);
+  expect(await pose($, "terminal", WORKING)).toEqual(POSES.works);
+  expect(await pose($, "desktop")).toEqual(POSES.calm);
+  await expectNoTimer(it);
+});
+
+for (const [when, wait] of [["during", 3], ["after", 10]] as const) {
+  test(`a surface that sees a state ${when} the move of the other one has its own move`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal", "desktop"]);
+    await measure($, 196_000);
+    await pose($, "terminal");
+    await it.clock.advance(wait * FRAME);
+    expect(await pose($, "desktop")).not.toEqual(POSES.red);
+    await it.clock.advance((8 - Math.min(wait, 8)) * FRAME);
+    expect(await pose($, "terminal")).toEqual(POSES.red);
+
+    await it.clock.advance(8 * FRAME);
+    expect(it.draws).toBe(16);
+    expect(await pose($, "desktop")).toEqual(POSES.red);
+    await expectNoTimer(it);
+  });
+}
+
+test("a wisp that gets no timer leaves the limits, the answer and the band as they are", WISP_ON, async ($, on) => {
+  on("clock.every", { ms: FRAME }, () => {
+    throw new Error("no timer");
+  });
+  const it = await costlyWorld($, on, ["terminal"]);
+
+  expect(await $.turn.complete(TURN as never)).toMatchObject({ text: "done" });
+  expect(it.store.get("limits")).toEqual(record(41, NOW));
+  expect(linesOf(await drawn($, "terminal", WIDE))).toHaveLength(3);
+});

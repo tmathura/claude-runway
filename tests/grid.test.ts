@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { gridOf, hasRoom, inOneLine } from "../plugins/runway/hooks/lib/grid";
+import { COSTLY, RACE_FRAMES, actOf, raceScene } from "../plugins/runway/hooks/lib/acts";
+import { gridOf, hasRoom, inOneLine, wayOf } from "../plugins/runway/hooks/lib/grid";
 import type { GridRun } from "../plugins/runway/hooks/lib/grid";
 import { arrange, width } from "../plugins/runway/hooks/lib/layout";
 import type { Part } from "../plugins/runway/hooks/lib/view";
@@ -94,6 +95,71 @@ test("a text that is longer than the row does not make the row longer", () => {
   const rows = gridOf([part("x".repeat(30))], 12, drawings.calm).map(textOf);
 
   assert.deepEqual(rows.map((row) => row.length), [12, 12, 12]);
+});
+
+test("a scene has its drawings in their places, and what is outside of the row is not drawn", () => {
+  const beside = [
+    { ...drawings.dot, x: -3, y: 0 },
+    { ...drawings.smallFlame, x: -4, y: 2 },
+    { ...drawings.dot, x: -40, y: 0 },
+    { ...drawings.dot, x: 8, y: 0 }
+  ];
+
+  assert.deepEqual(gridOf([part("ab")], 20, { ...drawings.ember, x: 1, y: 2, beside }).map(textOf), [
+    `${" ".repeat(9)}▀${" ".repeat(10)}`,
+    `ab${" ".repeat(18)}`,
+    `${" ".repeat(8)}▄▀▄  ▗▄█▄▖  `
+  ]);
+});
+
+test("only the race covers the text", () => {
+  // The text ends where the place of the wisp starts.
+  const text = "x".repeat(50);
+  const states = ["reached", "asleep", "red", "yellow", "agents", "works", "calm"] as const;
+  const scenes = [...COSTLY, ...states.flatMap((state) => [...actOf(state, 3).moves, actOf(state, 3).still])];
+
+  for (const scene of scenes) {
+    const rows = gridOf([part(text)], 60, scene).map(textOf);
+    assert.equal(rows[1]?.slice(0, 50), text);
+    assert.deepEqual(rows.map((row) => row.length), [60, 60, 60]);
+  }
+  assert.notEqual(textOf(gridOf([part(text)], 60, raceScene(12, 50))[1]).slice(0, 50), text);
+});
+
+const RED: Part = { id: "context", tone: "alert", runs: [{ text: "r".repeat(12), style: "alert" }] };
+const YELLOW: Part = { id: "7d", tone: "warn", runs: [{ text: "y".repeat(8), style: "warn" }] };
+
+test("the way of the race ends at the last part with a colour, at the left edge or after 70 columns", () => {
+  for (const [name, row, columns, way] of [
+    ["the left edge", [part("a".repeat(30))], 50, 42],
+    ["70 columns", [part("a".repeat(30))], 200, 70],
+    ["a red part and its separator", [RED, part("a".repeat(30))], 60, 37],
+    ["the last one of two parts", [RED, YELLOW, part("a".repeat(30))], 70, 36],
+    ["a coloured part far away", [YELLOW, part("a".repeat(30))], 200, 70],
+    ["only a coloured part", [RED], 40, 20],
+    ["one free column beside a coloured part", [RED], 23, 3],
+    ["no room", [RED], 22, 0]
+  ] as const) {
+    assert.equal(wayOf([...row], columns), way, name);
+  }
+});
+
+test("no frame of the race covers a part with a colour, and the text is whole after it", () => {
+  const calm = "a".repeat(30);
+  for (const coloured of [[RED], [YELLOW], [RED, YELLOW]]) {
+    const row = [...coloured, part(calm)];
+    const kept = coloured.map((entry) => entry.runs[0]?.text).join(" │ ");
+    for (const columns of [width(row) + 10, width(row) + 14, 200]) {
+      let covered = 0;
+      for (let frame = 0; frame < RACE_FRAMES; frame += 1) {
+        const text = textOf(gridOf(row, columns, raceScene(frame, wayOf(row, columns)))[1]);
+        assert.equal(text.slice(0, kept.length), kept, `${columns} columns, frame ${frame}`);
+        assert.equal(text.length, columns);
+        covered += text.includes(calm) ? 0 : 1;
+      }
+      assert.equal(covered > 0, columns < 200);
+    }
+  }
 });
 
 test("a row that no computer can hold is an error", () => {

@@ -2,6 +2,14 @@
 
 ## Runway mod
 
+### 0.18.0
+
+- The wisp now shows the state of the session: it sleeps when the cache is cold, turns yellow or red with a part of the
+  band, becomes an ember when a limit is reached, and has small flames beside it while agents run.
+- A costly prompt turns it orange for a moment. When a limit window starts again, it races along the band and back.
+- It moves for a short time only, and `Less motion` stops every move. The wisp is still off by default: pick `water` for
+  `Wisp` in `/config`.
+
 ### 0.17.0
 
 - A new option, `Less motion`: turn it on in `/config`, and the band has no animations. Each new figure then shows at

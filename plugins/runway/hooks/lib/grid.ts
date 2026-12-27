@@ -1,3 +1,4 @@
+import type { Scene } from "./acts";
 import { isNumber } from "./format";
 import { SEPARATOR, columnsOf, width } from "./layout";
 import type { Part, Style } from "./view";
@@ -10,6 +11,8 @@ const WISP_ROWS = 3;
 const TEXT_ROW = 1;
 // A time that goes from "2h1m" to "2h" and then to "1h59m" must not move the wisp each time.
 const MORE_TO_COME = 4;
+// A longer way looks like jumps.
+const MAX_WAY = 70;
 
 // Only a text has a style. The part is its index in the row, and a separator has none.
 type GridCell = Cell & { style?: Style; part?: number };
@@ -22,27 +25,36 @@ export function hasRoom(parts: Part[], columns: unknown, rows: unknown, isShown:
   return rows >= WISP_ROWS && width(parts) + WISP_COLUMNS + (isShown ? 0 : MORE_TO_COME) <= columns;
 }
 
-export function gridOf(
-  parts: Part[],
-  columns: number,
-  drawing: { rows: string[]; body: string; light: string }
-): GridRun[][] {
+// How many columns the race can go to the left. The parts with a colour are the first ones in the row.
+export function wayOf(row: Part[], columns: number): number {
+  const kept = row.filter((part) => part.tone !== "calm");
+  const isLast = kept.length === row.length;
+  const end = kept.length === 0 ? 0 : width(kept) + (isLast ? 0 : columnsOf(SEPARATOR));
+  const way = Math.min(MAX_WAY, columns - WISP_COLUMNS + EMPTY_BEFORE - end);
+  // The empty columns beside the wisp are too few for a race.
+  return way > EMPTY_BEFORE ? way : 0;
+}
+
+export function gridOf(parts: Part[], columns: number, scene: Scene): GridRun[][] {
   const texts = parts.flatMap((part, index) => [
     ...(index > 0 ? lettersOf(SEPARATOR, { style: "dim" }) : []),
     ...part.runs.flatMap((run) => lettersOf(run.text, { style: run.style, part: index }))
   ]);
   const start = columns - WISP_COLUMNS + EMPTY_BEFORE;
 
-  return cellsOf(drawing.rows, drawing.body, drawing.light).map((cells, y) => {
+  return Array.from({ length: WISP_ROWS }, (_, y) => {
     const row = new Array<GridCell>(columns).fill({ character: " " });
     if (y === TEXT_ROW) {
       texts.slice(0, columns).forEach((cell, x) => (row[x] = cell));
     }
-    cells.forEach((cell, x) => {
-      if (cell.color) {
-        row[start + x] = cell;
-      }
-    });
+    for (const { rows, body, light, x = 0, y: top = 0 } of [...(scene.beside ?? []), scene]) {
+      cellsOf(rows, body, light)[y - top]?.forEach((cell, i) => {
+        const column = start + x + i;
+        if (cell.color && column >= 0 && column < columns) {
+          row[column] = cell;
+        }
+      });
+    }
     return groupsOf(row, isAlike).map((group) => {
       const [{ character, ...look }] = group;
       return { text: group.map((cell) => cell.character).join(""), ...look };

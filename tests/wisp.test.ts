@@ -19,12 +19,16 @@ const EXPECTED: Record<string, Expected> = {
   calmTipRight: { size: [14, 6], eyeHeight: 2, top: [".......AA.....", "....AAAAAA...."], colours: ["#2f8fe8", "#8fd8ff"] },
   eyesClosed: { size: [14, 6], eyeHeight: 1, top: ["......AA......", "....AAAAAA...."], colours: ["#2f8fe8", "#8fd8ff"] },
   eyesWide: { size: [14, 6], eyeHeight: 3, top: ["......AA......", "....AAAAAA...."], colours: ["#2f8fe8", "#8fd8ff"] },
+  looksUp: { size: [14, 6], eyeHeight: 2, top: ["......AA......", "....AAAAAA...."], colours: ["#2f8fe8", "#8fd8ff"] },
   yellow: { size: [14, 6], eyeHeight: 3, top: ["........AA....", "....AAAAAAA..."], colours: ["#e08a10", "#ffd34d"] },
   red: { size: [14, 6], eyeHeight: 3, top: ["..............", "...AA.AA.AA..."], colours: ["#d93636", "#ff9a66"] },
   costlyPrompt: { size: [14, 6], eyeHeight: 3, top: ["...AA.AA.AA...", "...AAAAAAAA..."], colours: ["#f76707", "#ffe066"] },
   asleep: { size: [14, 6], eyeHeight: 1, top: ["..............", "....AAAAAA...."], colours: ["#6a7390", "#98a2bd"] },
   ember: { size: [10, 2], eyeHeight: 0, top: ["....BB....", ".AAABBAAA."], colours: ["#6a7390", "#ff9a66"] },
-  smallFlame: { size: [6, 2], eyeHeight: 0, top: ["..AA..", "AABBAA"], colours: ["#2f8fe8", "#8fd8ff"] }
+  smallFlame: { size: [6, 2], eyeHeight: 0, top: ["..AA..", "AABBAA"], colours: ["#2f8fe8", "#8fd8ff"] },
+  dot: { size: [2, 2], eyeHeight: 0, top: ["AA", ".."], colours: ["#2f8fe8", "#8fd8ff"] },
+  drop: { size: [2, 2], eyeHeight: 0, top: ["A.", "AA"], colours: ["#78c8ff", "#8fd8ff"] },
+  z: { size: [4, 4], eyeHeight: 0, top: ["AAAA", "..AA"], colours: ["#6a7390", "#98a2bd"] }
 };
 
 // The dots of each character: top left, top right, bottom left, bottom right.
@@ -143,4 +147,13 @@ test("the tip moves one dot to each side, and the rest stands still", () => {
 
   assert.deepEqual(drawings.calmTipLeft.rows, [`${tip.slice(1)}.`, ...rest]);
   assert.deepEqual(drawings.calmTipRight.rows, [`.${tip.slice(0, -1)}`, ...rest]);
+});
+
+test("the eyes that look up stand one row higher and one dot to the left", () => {
+  const eyesOf = (rows: string[]) => rows.flatMap((row, y) => [...row].flatMap((dot, x) => (dot === "E" ? [[x, y]] : [])));
+
+  assert.deepEqual(
+    eyesOf(drawings.looksUp.rows),
+    eyesOf(drawings.calm.rows).map(([x = 0, y = 0]) => [x - 1, y - 1])
+  );
 });

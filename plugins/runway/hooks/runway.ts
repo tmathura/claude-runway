@@ -1,11 +1,13 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
+import { COSTLY, RACE_FRAMES, actOf, raceScene, stateOf } from "./lib/acts";
+import type { WispState } from "./lib/acts";
 import { alertsOf, untold, withTold } from "./lib/alerts";
 import type { Alert } from "./lib/alerts";
 import { burnOf } from "./lib/burn";
 import type { Burn } from "./lib/burn";
-import { WISP_COLUMNS, gridOf, groupsOf, hasRoom, inOneLine } from "./lib/grid";
+import { WISP_COLUMNS, gridOf, groupsOf, hasRoom, inOneLine, wayOf } from "./lib/grid";
 import type { GridRun } from "./lib/grid";
 import { SEPARATOR, arrange, columnsOf, describe, placeCard } from "./lib/layout";
 import { PULSE_MS, cellsOf, drainsOf, goesOn, pulseSteps } from "./lib/limits";
@@ -23,7 +25,6 @@ import {
   withTurn
 } from "./lib/view";
 import type { Part, Run, Style, View } from "./lib/view";
-import { drawings } from "./lib/wisp";
 
 // Change the tag when the view's fields change: it declines what an earlier version stored.
 const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-5" });
@@ -54,6 +55,17 @@ type Pulse = { timer: { cancel: () => void } | null; isDim: boolean };
 // started again.
 type Talk = { askedAt: number | null; isContextTold: boolean; contexts: number; workdays: boolean };
 type Emptying = { timer: { cancel: () => void } | null; drains: Drain[]; frame: number };
+// A surface that shows the wisp. No state means that the next one comes with no move. At rest there is
+// no frame.
+type Wisp = { timer: { cancel: () => void } | null; state: WispState | null; frame: number | null };
+// The costly prompt or the race, on the surfaces that showed the wisp when it started.
+type WispEvent = {
+  timer: { cancel: () => void } | null;
+  name: "costly" | "race" | null;
+  frame: number;
+  surfaces: Set<string>;
+};
+type Wisps = { shown: Map<string, Wisp>; event: WispEvent };
 
 export const register: Register = (on, options) => {
   let timer: { cancel: () => void } | null = null;
@@ -67,8 +79,7 @@ export const register: Register = (on, options) => {
   // Counts the starts and the ends, so that an event from before one leaves the animations alone.
   let era = 0;
   const workdays = options.workdays === true;
-  // The surfaces whose last draw had the wisp.
-  const wisps = new Set<string>();
+  const wisps: Wisps = { shown: new Map(), event: { timer: null, name: null, frame: 0, surfaces: new Set() } };
   const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0, workdays };
 
   const endBurn = () => {
@@ -86,11 +97,13 @@ export const register: Register = (on, options) => {
     endBurn();
     endPulse(pulse);
     endEmptying(emptying);
+    endMoves(wisps);
     const usage = await $.session.usage();
     const saved = await $.store.get(SAVED_LIMITS);
     const now = await $.clock.now();
     await update($, view, (before) => withStart(withSaved(before, saved, now), usage));
     forget(talk);
+    forgetStates($, wisps);
     const ownContexts = talk.contexts;
     await countAgents($);
 
@@ -110,7 +123,7 @@ export const register: Register = (on, options) => {
             const after = withNewer(before, saved, now);
             if (era === ownEra && canPlay()) {
               setPulse($, pulse, before, after, now);
-              setEmptying($, emptying, before, after);
+              setEmptying($, emptying, wisps, before, after);
             }
             return after;
           };
@@ -143,11 +156,13 @@ export const register: Register = (on, options) => {
     endBurn();
     endPulse(pulse);
     endEmptying(emptying);
+    endMoves(wisps);
     // After /clear or a resume the process goes on with a new conversation, and no session.start
     // comes for it: the timer must go on, and the old conversation's figures must go.
     if (e.reason === "clear" || e.reason === "resume") {
       await update($, view, withClear);
       forget(talk);
+      forgetStates($, wisps);
     } else {
       timer?.cancel();
       timer = null;
@@ -164,7 +179,7 @@ export const register: Register = (on, options) => {
       const after = withMeasure(before, e, now);
       if (era === ownEra && canPlay()) {
         setPulse($, pulse, before, after, now);
-        setEmptying($, emptying, before, after);
+        setEmptying($, emptying, wisps, before, after);
       }
       return after;
     };
@@ -197,18 +212,23 @@ export const register: Register = (on, options) => {
         // burn of its run before too.
         try {
           endBurn();
+          if (wisps.event.name === "costly") {
+            endEvent(wisps.event);
+          }
           const first = canPlay() ? burnOf(before, after) : null;
           if (first) {
             burning = play($, FRAME_MS, first.frames, (frame) => {
               burn = frame < first.frames ? { ...first, frame } : null;
             });
+            startEvent($, wisps, "costly", COSTLY.length);
           }
         } catch {
           burn = null;
         }
         if (canPlay()) {
           setPulse($, pulse, before, after, now);
-          setEmptying($, emptying, before, after);
+          // A race that starts here ends the act of the costly prompt.
+          setEmptying($, emptying, wisps, before, after);
         }
         return after;
       };
@@ -237,20 +257,25 @@ export const register: Register = (on, options) => {
 
   on("ui.render", { component: "AbovePrompt" }, async ($, e, next) => {
     if (e.props.hasSurvey) {
-      wisps.delete(e.surface);
+      leave(wisps, e.surface);
       return next(e);
     }
 
+    const ownContexts = talk.contexts;
     const now = await $.clock.now();
     const model = await $.session.model().catch(() => null);
     const { drains, frame } = emptying;
     const facts = { now, model, isWorking: e.props.isWorking, burn, isDim: pulse.isDim, drains, frame, workdays };
     const { bodyColumns: columns, maxRows, isCollapsed } = e.props;
-    const all = describe(await read($, view), facts);
-    // No wait may come between this and the draw: another draw of the surface would see no wisp.
-    const hadWisp = wisps.delete(e.surface);
+    const current = await read($, view);
+    const all = describe(current, facts);
+    // No wait may come after this. A draw from before a new context leaves the wisp of the new one alone.
+    const isOwn = talk.contexts === ownContexts;
     const parts = arrange(all, columns);
     if (parts.length === 0) {
+      if (isOwn) {
+        leave(wisps, e.surface);
+      }
       return next(e);
     }
 
@@ -277,9 +302,24 @@ export const register: Register = (on, options) => {
     };
 
     try {
-      if (options.wisp === "water" && !isCollapsed && hasRoom(all, columns, maxRows, hadWisp)) {
+      if (options.wisp === "water" && !isCollapsed && hasRoom(all, columns, maxRows, wisps.shown.has(e.surface))) {
         const room = columns - WISP_COLUMNS;
-        const row = inOneLine(arrange(all, room), columns);
+        const state = stateOf(all, current, e.props.isWorking, now);
+        const { moves, still } = actOf(state, current.agents.running);
+        if (isOwn) {
+          showState($, wisps, e.surface, state, canPlay() ? moves.length : 0);
+        }
+        const { shown, event } = wisps;
+        const playing = event.surfaces.has(e.surface) ? event.name : null;
+        let row = inOneLine(arrange(all, room), columns);
+        let scene = moves[shown.get(e.surface)?.frame ?? moves.length] ?? still;
+        if (playing === "costly") {
+          scene = COSTLY[event.frame] ?? still;
+        } else if (playing === "race") {
+          scene = raceScene(event.frame, wayOf(row, columns));
+          // The race can cut a part in two, and a card needs one Box for its part.
+          row = row.map((part) => ({ ...part, details: undefined }));
+        }
         // A letter that the font does not have can be wider than its cell. In these boxes it does not
         // move the drawing.
         const boxesOf = ([first, ...more]: [GridRun, ...GridRun[]]) => {
@@ -296,15 +336,16 @@ export const register: Register = (on, options) => {
           });
           return [Box({ width: columnsOf(runs.map((run) => run.text).join("")), flexShrink: 0, children })];
         };
-        const rows = gridOf(row, columns, drawings.calm).map((runs) =>
+        const rows = gridOf(row, columns, scene).map((runs) =>
           Box({ minHeight: 1, children: groupsOf(runs, (a, b) => !a.color && !b.color).flatMap(boxesOf) })
         );
-        const band = Box({ mono: true, flexDirection: "column", children: rows });
-        wisps.add(e.surface);
-        return band;
+        return Box({ mono: true, flexDirection: "column", children: rows });
       }
     } catch {
       // The band goes on without the wisp.
+    }
+    if (isOwn) {
+      leave(wisps, e.surface);
     }
 
     const row = parts.flatMap((part, index) => [
@@ -430,7 +471,7 @@ function endEmptying(emptying: Emptying) {
   emptying.drains = [];
 }
 
-function setEmptying($: EngineInterface, emptying: Emptying, before: View, after: View) {
+function setEmptying($: EngineInterface, emptying: Emptying, wisps: Wisps, before: View, after: View) {
   try {
     const drains = drainsOf(before.limits, after.limits);
     if (drains.length > 0 || !emptying.drains.every((drain) => goesOn(drain, before.limits, after.limits))) {
@@ -442,10 +483,90 @@ function setEmptying($: EngineInterface, emptying: Emptying, before: View, after
         emptying.drains = frame < frames ? drains : [];
         emptying.frame = frame;
       });
+      startEvent($, wisps, "race", RACE_FRAMES);
     }
   } catch {
     // The change of the view goes on, with still bars.
     endEmptying(emptying);
+  }
+}
+
+function endMove(wisp: Wisp) {
+  wisp.timer?.cancel();
+  wisp.timer = null;
+  wisp.frame = null;
+}
+
+function endEvent(event: WispEvent) {
+  event.timer?.cancel();
+  event.timer = null;
+  event.name = null;
+  event.surfaces.clear();
+}
+
+function endMoves({ shown, event }: Wisps) {
+  endEvent(event);
+  shown.forEach(endMove);
+}
+
+// A new conversation starts with no state of the old one. The surfaces go on to show the wisp.
+function forgetStates($: EngineInterface, wisps: Wisps) {
+  // A draw during the write can have started a move, and its first frame would stay.
+  const isMoving = wisps.event.name !== null || [...wisps.shown.values()].some((wisp) => wisp.frame !== null);
+  endMoves(wisps);
+  wisps.shown.forEach((wisp) => (wisp.state = null));
+  if (isMoving) {
+    $.ui.invalidate("ui.render");
+  }
+}
+
+function leave({ shown, event }: Wisps, surface: string) {
+  const wisp = shown.get(surface);
+  if (wisp) {
+    endMove(wisp);
+    shown.delete(surface);
+  }
+  if (event.surfaces.delete(surface) && event.surfaces.size === 0) {
+    endEvent(event);
+  }
+}
+
+// frames is the length of the move, or 0 when nothing may play.
+function showState($: EngineInterface, { shown, event }: Wisps, surface: string, state: WispState, frames: number) {
+  const wisp = shown.get(surface) ?? { timer: null, state: null, frame: null };
+  shown.set(surface, wisp);
+  if (wisp.state === state) {
+    return;
+  }
+
+  const isNew = wisp.state !== null;
+  wisp.state = state;
+  endMove(wisp);
+  if (isNew && frames > 0 && !event.surfaces.has(surface)) {
+    wisp.timer = play($, FRAME_MS, frames, (frame) => {
+      wisp.frame = frame < frames ? frame : null;
+    });
+  }
+}
+
+function startEvent($: EngineInterface, wisps: Wisps, name: "costly" | "race", frames: number) {
+  const { shown, event } = wisps;
+  if (shown.size === 0) {
+    return;
+  }
+  endMoves(wisps);
+  try {
+    event.name = name;
+    event.surfaces = new Set(shown.keys());
+    event.timer = play($, FRAME_MS, frames, (frame) => {
+      event.frame = frame;
+      if (frame >= frames) {
+        endEvent(event);
+      }
+    });
+  } catch {
+    // The change of the view goes on, with a still wisp.
+    endEvent(event);
   }
 }
 
