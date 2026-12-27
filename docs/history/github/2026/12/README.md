@@ -71,6 +71,8 @@ Built by `npm run history`. Do not edit.
 - [Issue #222: Show the wisp at the right edge of the band](issue-222.md), closed
 - [Issue #223: Let the wisp act out the state of the session](issue-223.md), closed
 - [Issue #224: Add three more wisps and let the person pick one](issue-224.md), closed
+- [Issue #253: Spread the parts of the band over three rows when the wisp is on](issue-253.md), closed
+- [Issue #255: Show the band with the wisp on Claude Code 2.1.323](issue-255.md), open
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
 - [PR #33: [#32] Accept the release run table on the PR when the local record is missing](pull-033.md), merged
 - [PR #38: [#35] Use the singular for a count of one on the history index](pull-038.md), merged
@@ -150,6 +152,7 @@ Built by `npm run history`. Do not edit.
 - [PR #247: [#219] Add an option for less motion](pull-247.md), merged
 - [PR #249: [#223] Let the wisp act out the state of the session](pull-249.md), merged
 - [PR #251: [#224] Add fire, earth and air wisps](pull-251.md), merged
+- [PR #254: [#253] Spread the parts over three rows with the wisp on](pull-254.md), merged
 - [Release v0.10.0](release-v0.10.0.md), published
 - [Release v0.11.0](release-v0.11.0.md), published
 - [Release v0.12.0](release-v0.12.0.md), published
@@ -169,3 +172,4 @@ Built by `npm run history`. Do not edit.
 - [Release v0.7.0](release-v0.7.0.md), published
 - [Release v0.8.0](release-v0.8.0.md), published
 - [Release v0.9.0](release-v0.9.0.md), published
+- [Release v1.0.0](release-v1.0.0.md), published
