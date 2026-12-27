@@ -21,3 +21,4 @@ The band has no constant animation. An animation is short and starts on an event
 ## Consequences
 
 - The tickets: [#18](../history/github/2026/11/issue-018.md), [#19](../history/github/2026/11/issue-019.md) and [#20](../history/github/2026/11/issue-020.md). They hold the rule, but not the dropped options.
+- The wisp follows this record: it moves only on an event, and it does not use `Raster` ([0021](0021-a-wisp-in-the-band.md)).
