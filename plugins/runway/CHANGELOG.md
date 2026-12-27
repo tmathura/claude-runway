@@ -2,6 +2,11 @@
 
 ## Runway mod
 
+### 0.10.0
+
+- After you change the model, the `cache` part shows how many tokens the next message writes again:
+  `cache: model changed · 412k to rewrite`. A cold cache showed this size already.
+
 ### 0.9.0
 
 - The countdown of the `cache` part now uses the life that Claude Code reports, from the last answer that
