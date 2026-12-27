@@ -25,6 +25,6 @@ The owner also decided that this release is version 1.0.0, the first full versio
 
 ## Consequences
 
-- With three agents and the texts of a real session, the wisp now shows from 78 columns on. It needed 153 before.
+- With three agents and the texts of a real session, the wisp now stays down to 78 columns, and comes at 82. It needed 153 to stay and 157 to come before.
 - The constitution is now version 1.7.0. Without the wisp, the band is the same as before.
 - With the wisp, the card of a part in rows 1 and 2 opens downward, because a terminal cuts off what is above the band.
