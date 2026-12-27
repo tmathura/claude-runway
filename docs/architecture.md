@@ -108,7 +108,8 @@ sequenceDiagram
   of an answer, of a measure that names the limits, and of a saved reading. A lower share in the same window, or a
   reading of a window that is over, is an older figure and stays out.
 - An animation is no part of the view. `runway.ts` keeps it in a variable, and one function there (`play`) runs its
-  frames. `session.start` and `session.end` end it.
+  frames. `session.start` and `session.end` end it. An animation starts only with a person at the prompt and with
+  `Less motion` off.
 - The next answer ends the burn too. While the shown share is not the one that the burn goes to, the band shows it as it
   is.
 - The number of steps of the pulse is set when a reading comes, because between two readings only the time changes. A new

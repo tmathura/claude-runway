@@ -26,7 +26,12 @@ Change an option in `/config`. Claude Code then loads the mod again.
 | --- | --- | --- |
 | `Limit messages` (`alerts`) | On | Shows one short message when the `5h`, `7d` or `ctx` part turns red. When it is off, there is no message, and nothing new is saved for it |
 | `Count only workdays` (`workdays`) | Off | The pace of the `7d` part counts Monday to Friday only, as whole days in the time zone of the computer |
+| `Less motion` (`lessMotion`) | Off | Stops the three short animations: the burn of the 5-hour share, the pulse of `ends in` and the bar that empties. The band then shows the new figures at once |
 | `Wisp` (`wisp`) | `off` | `water` shows the blue wisp at the right edge of the band. The band then has 3 rows. Any other value counts as `off` |
+
+Do you have "Reduce motion" on in Claude Code or in your system? Then turn on `Less motion` too. The mod does not see
+that choice, because it reads only its own options and no setting of Claude Code. The reason is in decision record
+[0023](decisions/0023-an-own-option-for-less-motion.md).
 
 ## Surfaces
 
@@ -95,7 +100,7 @@ The wisp has fixed colours ([wisp.md](wisp.md)).
 | Yellow (`warning`), red (`error`) | A part, or a piece of it, that warns | The states in the mod's README |
 | Yellow (`warning`), red (`error`) | A bar of the context chart | 75% of the window or more, and 90% or more |
 | Dim | The separators, the secondary figures, such as `~70% at reset`, and `new task? /clear` | Less important |
-| Red (`error`) and dim in turn | `ends in` of the `5h` part | The recent pace ends the limit within 30 minutes |
+| Red (`error`) and dim in turn. With `Less motion` on, only red | `ends in` of the `5h` part | The recent pace ends the limit within 30 minutes |
 | The colour of normal text | The other figures | Nothing |
 | Red `#e5341d`, orange `#d75f00`, yellow `#a87b00` | The 5-hour share, only while it burns | The last prompt took 1 point of the limit or more |
 
