@@ -16,15 +16,15 @@ const TRAIL = ["#ff8f8a", "#ffc832", "#5dcaa5", "#c9a0ff"];
 const { yellow, red, costlyPrompt, asleep, ember, smallFlame, dot, drop, z } = drawings;
 const lowDot = { ...dot, rows: [...dot.rows].reverse() };
 
-const actsOf = (element: Element, agents: number): Record<WispState, Act> => ({
-  reached: {
+const ACTS: Record<WispState, (element: Element, agents: number) => Act> = {
+  reached: () => ({
     moves: [
       ...hold(4, red),
       ...hold(4, { ...smallFlame, body: red.body, light: red.light, x: 2, y: 2 })
     ],
     still: { ...ember, x: 1, y: 2 }
-  },
-  asleep: {
+  }),
+  asleep: (element) => ({
     moves: [
       ...hold(2, element.calm),
       ...hold(3, element.eyesClosed),
@@ -32,15 +32,16 @@ const actsOf = (element: Element, agents: number): Record<WispState, Act> => ({
       ...hold(4, { ...asleep, beside: [{ ...z, x: -2, y: 1 }] })
     ],
     still: { ...asleep, beside: [{ ...z, x: -2, y: 0 }] }
-  },
-  red: { moves: Array.from({ length: 8 }, (_, frame) => ({ ...red, x: frame % 2 ? 0 : -1 })), still: red },
-  yellow: {
+  }),
+  red: () => ({ moves: Array.from({ length: 8 }, (_, frame) => ({ ...red, x: frame % 2 ? 0 : -1 })), still: red }),
+  yellow: () => ({
     moves: [yellow, ...[0, 1, 2].flatMap((y) => hold(3, sweat(y)))],
     still: sweat(0)
-  },
-  agents: oneByOne(element.calm, [-4, -8, -12].slice(0, agents).map((x) => ({ ...element.smallFlame, x, y: 2 }))),
-  works: oneByOne(element.looksUp, [-3, -5, -7].map((x) => ({ ...element.dot, x, y: 0 }))),
-  calm: {
+  }),
+  agents: (element, agents) =>
+    oneByOne(element.calm, [-4, -8, -12].slice(0, agents).map((x) => ({ ...element.smallFlame, x, y: 2 }))),
+  works: (element) => oneByOne(element.looksUp, [-3, -5, -7].map((x) => ({ ...element.dot, x, y: 0 }))),
+  calm: (element) => ({
     moves: [
       ...hold(2, element.calmTipLeft),
       element.calm,
@@ -49,8 +50,8 @@ const actsOf = (element: Element, agents: number): Record<WispState, Act> => ({
       ...hold(2, element.eyesClosed)
     ],
     still: element.calm
-  }
-});
+  })
+};
 
 export const COSTLY: Scene[] = Array.from({ length: COSTLY_FRAMES }, (_, frame) => ({
   ...costlyPrompt,
@@ -83,7 +84,7 @@ export function stateOf(parts: Part[], view: View, isWorking: boolean, now: numb
 }
 
 export function actOf(state: WispState, agents: number, element = elements.water): Act {
-  return actsOf(element, agents)[state];
+  return ACTS[state](element, agents);
 }
 
 // way is how many columns the wisp can go to the left.

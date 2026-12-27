@@ -131,10 +131,10 @@ this mod in `/config`:
 | `earth` | Green, with a small leaf |
 | `air` | Turquoise, with a tip that curls to one side |
 
-[This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisps.svg) shows the four. They show the
-same states. Each one has its own shape and colours while it is calm, while Claude works, while agents run and
-in the race. When a limit is reached, the cache is cold, a part is red or yellow, or a prompt cost much, all four look
-the same.
+[This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisps.svg) shows the four. They show the same
+states. Each one has its own shape and colours while it is calm, while Claude works, while agents run and in the race.
+When a limit is reached, the cache is cold, a part is red or yellow, or a prompt cost much, all four look the same. Only
+the short start of the sleep still has the look of your wisp.
 
 - With the wisp, the band has 3 rows, and the text is in the middle one.
 - It shows only when there is room: 3 rows, and enough columns for every part of the band and the wisp side by side,
