@@ -6,7 +6,8 @@ import type { Scene, WispState } from "../plugins/runway/hooks/lib/acts";
 import { describe } from "../plugins/runway/hooks/lib/layout";
 import { EMPTY } from "../plugins/runway/hooks/lib/view";
 import type { View } from "../plugins/runway/hooks/lib/view";
-import { drawings } from "../plugins/runway/hooks/lib/wisp";
+import { drawings, elements } from "../plugins/runway/hooks/lib/wisp";
+import type { Drawing } from "../plugins/runway/hooks/lib/wisp";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -195,4 +196,58 @@ test("with no way for a race the wisp stays in its place, with no trail", () => 
     const { x, beside, rows } = raceScene(frame, 0);
     assert.deepEqual([x, beside, rows], [0, [], drawings.calm.rows]);
   }
+});
+
+const { water, ...others } = elements;
+const poses = Object.keys(water) as (keyof typeof water)[];
+const raceOf = (element?: typeof water) =>
+  Array.from({ length: RACE_FRAMES }, (_, frame) => raceScene(frame, 60, element));
+
+for (const [name, element] of Object.entries(others)) {
+  // The same drawing at the same place, but a pose of water is the one of the element.
+  const change = <T extends Drawing>(drawing: T): T => {
+    const same = poses.find((pose) =>
+      (["rows", "body", "light"] as const).every((key) => water[pose][key] === drawing[key])
+    );
+    return same ? { ...drawing, ...element[same] } : drawing;
+  };
+  const changeAll = (scene: Scene): Scene =>
+    scene.beside ? { ...change(scene), beside: scene.beside.map(change) } : change(scene);
+
+  test(`${name} has its own poses, small flames and dots in the scenes of water`, () => {
+    for (const state of ["agents", "works", "calm"] as const) {
+      for (const agents of [0, 1, 2, 3, 4]) {
+        const { moves, still } = actOf(state, agents);
+        const expected = { moves: moves.map(changeAll), still: changeAll(still) };
+        assert.deepEqual(actOf(state, agents, element), expected, state);
+        assert.notDeepEqual(expected, { moves, still }, state);
+      }
+    }
+  });
+
+  test(`${name} has the same scenes as water for a limit that is reached, for red and for yellow`, () => {
+    for (const state of ["reached", "red", "yellow"] as const) {
+      assert.deepEqual(actOf(state, 3, element), actOf(state, 3), state);
+    }
+  });
+
+  test(`${name} falls asleep from its own two calm poses, and is then the same as water`, () => {
+    const { moves, still } = actOf("asleep", 0, element);
+    const { calm, eyesClosed } = element;
+
+    assert.deepEqual(moves.slice(0, 5), [calm, calm, eyesClosed, eyesClosed, eyesClosed]);
+    assert.deepEqual(moves.slice(5), actOf("asleep", 0).moves.slice(5));
+    assert.deepEqual(still, actOf("asleep", 0).still);
+  });
+
+  test(`${name} races as its own calm wisp, with the way and the trail of water`, () => {
+    assert.deepEqual(raceOf(element), raceOf().map((scene) => ({ ...scene, ...element.calm })));
+  });
+}
+
+test("without an element, the scenes are those of water", () => {
+  for (const state of STATES) {
+    assert.deepEqual(actOf(state, 3), actOf(state, 3, water), state);
+  }
+  assert.deepEqual(raceOf(), raceOf(water));
 });

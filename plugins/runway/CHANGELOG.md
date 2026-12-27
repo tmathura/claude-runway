@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.19.0
+
+- Three more wisps: pick `fire`, `earth` or `air` for `Wisp` in `/config`. Fire is violet with two tips, earth is green
+  with a small leaf, and air is turquoise with a curl.
+- `water` is the blue wisp as before, and `off` is still the default. All four show the same states.
+
 ### 0.18.0
 
 - The wisp now shows the state of the session, the first one of these that holds: an ember when a limit is reached, asleep

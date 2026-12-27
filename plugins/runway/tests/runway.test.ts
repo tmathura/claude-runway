@@ -2773,7 +2773,8 @@ const withWisp = (text: string, columns: number) =>
 for (const [name, options] of [
   ["no option", {}],
   ["the option off", { wisp: "off" }],
-  ["a wrong option", { wisp: "fire" }],
+  ["a wrong option", { wisp: "smoke" }],
+  ["a word that every object has as the option", { wisp: "constructor" }],
   ["an option that is not a text", { wisp: true }]
 ] as const) {
   test(`with ${name} there is no wisp, on every surface`, { options }, async ($, on) => {
@@ -3310,6 +3311,83 @@ test("the race turns before a red part", WISP_ON, async ($, on) => {
   expect(covered > 0).toBe(true);
   expect(linesOf(await drawn($, "terminal", 60))[1]).toContain("4% 4h59m │ ≈ $1.50");
 });
+
+// The tip of each element, as the characters of the first row, and its two colours.
+const ELEMENTS = {
+  water: { tip: "  ▄█▄  ", colours: ["#2f8fe8", "#8fd8ff"] },
+  fire: { tip: " ▐▙ ▟▌ ", colours: ["#8b5cf6", "#d3c4ff"] },
+  earth: { tip: "   ▙▀▀ ", colours: ["#2f9e44", "#8ce99a"] },
+  air: { tip: " ▐▀█▄  ", colours: ["#0f9fa8", "#b5f5ee"] }
+};
+const ALL_COLOURS = Object.values(ELEMENTS).flatMap(({ colours }) => colours);
+
+for (const [wisp, { tip, colours }] of Object.entries(ELEMENTS)) {
+  const options = { wisp };
+  const elementColoursOf = (root: Drawn) => {
+    const used = coloursOf(root);
+    return ALL_COLOURS.filter((colour) => used.includes(colour));
+  };
+
+  for (const state of ["calm", "works", "agents"] as const) {
+    test(`with ${wisp} the wisp has its own look in ${state}, on every surface`, { options }, async ($, on) => {
+      const it = await calmWorld($, on, []);
+      const { run, props } = COMES[state] ?? {};
+      await run?.($, it);
+
+      const [top, ...rest] = POSES[state];
+      for (const surface of SURFACES) {
+        const root = await drawn($, surface, WIDE, props);
+        expect(poseOf(root)).toEqual([top!.replace(ELEMENTS.water.tip, tip), ...rest]);
+        expect(elementColoursOf(root)).toEqual(colours);
+      }
+    });
+  }
+
+  test(`with ${wisp} the wisp races in its own shape and colours, on every surface`, { options }, async ($, on) => {
+    const it = await raceWorld($, on);
+    await startRace($);
+
+    let raced = 0;
+    for (let frame = 0; frame < 26; frame += 1) {
+      for (const surface of SURFACES) {
+        const root = await drawn($, surface, WIDE);
+        expect(linesOf(root)[0]!.trim()).toBe(tip.trim());
+        expect(elementColoursOf(root)).toEqual(colours);
+      }
+      raced += (await acts($)) === "race" ? 1 : 0;
+      await it.clock.advance(FRAME);
+    }
+    expect(raced > 12).toBe(true);
+  });
+
+  test(`with ${wisp} a costly prompt has no colour of an element, on every surface`, { options }, async ($, on) => {
+    const it = await costlyWorld($, on);
+    await $.turn.complete(TURN as never);
+    await it.clock.advance(6 * FRAME);
+
+    for (const surface of SURFACES) {
+      expect(await acts($, surface)).toBe("costly");
+      expect(elementColoursOf(await drawn($, surface, WIDE))).toEqual([]);
+    }
+  });
+
+  test(`with ${wisp} a band with no room or collapsed is one row, on every surface`, { options }, async ($, on) => {
+    world(on, [bare]);
+    await $.session.start(START);
+
+    for (const surface of SURFACES) {
+      for (const [columns, props] of [
+        [BARE_ROW.length + 9, {}],
+        [80, { maxRows: 2 }],
+        [80, { isCollapsed: true }]
+      ] as const) {
+        expect(linesOf(await drawn($, surface, 80))).toHaveLength(3);
+        const root = await drawn($, surface, columns, props);
+        expect([root.props ?? {}, linesOf(root)]).toEqual([{}, [BARE_ROW]]);
+      }
+    }
+  });
+}
 
 test("a costly prompt and a reset at once give the race only", WISP_ON, async ($, on) => {
   const it = await togetherWorld($, on);

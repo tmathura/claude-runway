@@ -25,6 +25,7 @@ import {
   withTurn
 } from "./lib/view";
 import type { Part, Run, Style, View } from "./lib/view";
+import { elementOf } from "./lib/wisp";
 
 // Change the tag when the view's fields change: it declines what an earlier version stored.
 const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-5" });
@@ -304,11 +305,12 @@ export const register: Register = (on, options) => {
       return [Box({ key: part.id, children: [...textsOf(runs), card] })];
     };
 
+    const element = elementOf(options.wisp);
     try {
-      if (options.wisp === "water" && !isCollapsed && hasRoom(all, columns, maxRows, wisps.shown.has(e.surface))) {
+      if (element && !isCollapsed && hasRoom(all, columns, maxRows, wisps.shown.has(e.surface))) {
         const room = columns - WISP_COLUMNS;
         const state = stateOf(all, current, e.props.isWorking, now);
-        const { moves, still } = actOf(state, current.agents.running);
+        const { moves, still } = actOf(state, current.agents.running, element);
         if (isOwn) {
           showState($, wisps, e.surface, state, canPlay() ? moves.length : 0);
         }
@@ -319,7 +321,7 @@ export const register: Register = (on, options) => {
         if (playing === "costly") {
           scene = COSTLY[event.frame] ?? still;
         } else if (playing === "race") {
-          scene = raceScene(event.frame, wayOf(row, columns));
+          scene = raceScene(event.frame, wayOf(row, columns), element);
           // The race can cut a part in two, and a card needs one Box for its part.
           row = row.map((part) => ({ ...part, details: undefined }));
         }

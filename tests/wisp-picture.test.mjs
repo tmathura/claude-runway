@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { COSTLY, actOf, raceScene } from "../plugins/runway/hooks/lib/acts.ts";
-import { drawings, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
-import { picture, statesPicture } from "../scripts/wisp-picture.mjs";
+import { drawings, elements, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
+import { elementsPicture, picture, statesPicture } from "../scripts/wisp-picture.mjs";
 
 const NAMES = {
   calm: "calm",
@@ -34,7 +34,11 @@ function dotsOf(paths) {
 }
 
 test("the pictures in docs are the ones made from the drawings", () => {
-  for (const [name, made] of [["wisp.svg", picture()], ["wisp-states.svg", statesPicture()]]) {
+  for (const [name, made] of [
+    ["wisp.svg", picture()],
+    ["wisp-states.svg", statesPicture()],
+    ["wisps.svg", elementsPicture()]
+  ]) {
     const file = fs.readFileSync(new URL(`../docs/${name}`, import.meta.url), "utf8");
     assert.equal(file, made, "run: node --import ./tests/resolve-ts.mjs scripts/wisp-picture.mjs");
   }
@@ -91,6 +95,44 @@ test("the picture has each drawing by name, with all its dots, on a dark and on 
       assert.equal(fill, text);
       assert.deepEqual(dotsOf(paths).sort(), dots.sort(), key);
     }
+  }
+});
+
+test("the picture of the four has a row for each element, with all its dots, on both backgrounds", () => {
+  const poses = ["calm", "calmTipLeft", "calmTipRight", "eyesClosed", "looksUp", "smallFlame", "dot"];
+  const rest = ["eyes closed", "looks up", "small flame", "dot"];
+  const names = [
+    ["water", "tip left", "tip right", ...rest],
+    ["fire", "tip left", "tip right", ...rest],
+    ["earth", "leaf left", "leaf close", ...rest],
+    ["air", "tip left", "tip right", ...rest]
+  ];
+  const svg = elementsPicture();
+  const [, dark, light, ...more] = svg.split(/(?=<rect )/);
+  assert.equal(more.length, 0);
+  assert.ok(svg.includes("<title>The four wisps in each calm pose, on a dark and on a light background</title>"));
+
+  for (const [panel, background, text, top] of [
+    [dark, "#0c0c0c", "#ffffff", 0],
+    [light, "#ffffff", "#0c0c0c", 480]
+  ]) {
+    assert.ok(panel.startsWith("<rect ") && panel.split("\n")[0].includes(`fill="${background}"`));
+
+    const tiles = /<g transform="translate\((\d+) (\d+)\)">\n([\s\S]*?)<text [^>]*fill="(#\w+)"[^>]*>([^<]+)</g;
+    const shown = [...panel.matchAll(tiles)];
+    assert.deepEqual(shown.map(([, , , , , name]) => name), names.flat());
+
+    shown.forEach(([, x, y, paths, fill, name], index) => {
+      const [row, column] = [Math.floor(index / 7), index % 7];
+      const { rows, body, light: core } = elements[names[row][0]][poses[column]];
+      const colours = { A: body, B: core, E: eyes };
+      const dots = rows.flatMap((line, j) =>
+        [...line].flatMap((dot, i) => (dot === "." ? [] : [`${i} ${j} ${colours[dot]}`]))
+      );
+      assert.deepEqual([Math.floor(x / 130), Math.floor((y - top) / 120)], [column, row], name);
+      assert.equal(fill, text);
+      assert.deepEqual(dotsOf(paths).sort(), dots.sort(), `${names[row][0]} ${name}`);
+    });
   }
 });
 

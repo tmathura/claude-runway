@@ -22,27 +22,75 @@ const foot = [".AAAEEBBEEAAA.", "...ABBBBBBA..."];
 const closed = ["..AABBBBBBAA..", ".AABBBBBBBBAA.", ...foot];
 const open = ["..AABBBBBBAA..", ".AABEEBBEEBAA.", ...foot];
 const wide = ["..AAEEBBEEAA..", ".AABEEBBEEBAA.", ...foot];
+const up = ["..AEEBBEEBAA..", ".AAEEBBEEBBAA.", ".AAABBBBBBAAA.", "...ABBBBBBA..."];
+
+export type Element = ReturnType<typeof elementFrom>;
+
+// The three tips are the one in the middle and the two poses in which it moves.
+export const elements = {
+  water: elementFrom(
+    blue,
+    ["......AA......", "....AAAAAA...."],
+    [".....AA.......", "....AAAAAA...."],
+    [".......AA.....", "....AAAAAA...."]
+  ),
+  fire: elementFrom(
+    { body: "#8b5cf6", light: "#d3c4ff" },
+    ["...AA....AA...", "...AAA..AAA..."],
+    ["..AA....AA....", "...AAA..AAA..."],
+    ["....AA....AA..", "...AAA..AAA..."]
+  ),
+  // One dot to a side would need two colours and an empty dot in one cell, so the leaf turns and comes closer.
+  earth: elementFrom(
+    { body: "#2f9e44", light: "#8ce99a" },
+    ["......A.BBBB..", "......AAAA...."],
+    ["..BBBB.A......", "....AAAA......"],
+    ["......ABBBB...", "......AAAA...."]
+  ),
+  air: elementFrom(
+    { body: "#0f9fa8", light: "#b5f5ee" },
+    ["...AAAAA......", "...A..AAAA...."],
+    ["..AAAAA.......", "...A..AAAA...."],
+    ["....AAAAA.....", "...A..AAAA...."]
+  )
+};
+
+const { calm, calmTipLeft, calmTipRight, eyesClosed, looksUp, smallFlame, dot } = elements.water;
 
 export const drawings = {
-  calm: { rows: ["......AA......", "....AAAAAA....", ...open], ...blue },
-  calmTipLeft: { rows: [".....AA.......", "....AAAAAA....", ...open], ...blue },
-  calmTipRight: { rows: [".......AA.....", "....AAAAAA....", ...open], ...blue },
-  eyesClosed: { rows: ["......AA......", "....AAAAAA....", ...closed], ...blue },
+  calm,
+  calmTipLeft,
+  calmTipRight,
+  eyesClosed,
   eyesWide: { rows: ["......AA......", "....AAAAAA....", ...wide], ...blue },
-  looksUp: {
-    rows: ["......AA......", "....AAAAAA....", "..AEEBBEEBAA..", ".AAEEBBEEBBAA.", ".AAABBBBBBAAA.", "...ABBBBBBA..."],
-    ...blue
-  },
+  looksUp,
   yellow: { rows: ["........AA....", "....AAAAAAA...", ...wide], body: "#e08a10", light: "#ffd34d" },
   red: { rows: ["..............", "...AA.AA.AA...", ...wide], body: "#d93636", light: "#ff9a66" },
   costlyPrompt: { rows: ["...AA.AA.AA...", "...AAAAAAAA...", ...wide], body: "#f76707", light: "#ffe066" },
   asleep: { rows: ["..............", "....AAAAAA....", ...closed], body: "#6a7390", light: "#98a2bd" },
   ember: { rows: ["....BB....", ".AAABBAAA."], body: "#6a7390", light: "#ff9a66" },
-  smallFlame: { rows: ["..AA..", "AABBAA"], ...blue },
-  dot: { rows: ["AA", ".."], ...blue },
+  smallFlame,
+  dot,
   drop: { rows: ["A.", "AA"], ...blue, body: "#78c8ff" },
   z: { rows: ["AAAA", "..AA", "AA..", "AAAA"], body: "#6a7390", light: "#98a2bd" }
 };
+
+export function elementOf(value: unknown): Element | undefined {
+  const isName = typeof value === "string" && Object.hasOwn(elements, value);
+  return isName ? elements[value as keyof typeof elements] : undefined;
+}
+
+function elementFrom(colours: { body: string; light: string }, tip: string[], tipLeft: string[], tipRight: string[]) {
+  return {
+    calm: { rows: [...tip, ...open], ...colours },
+    calmTipLeft: { rows: [...tipLeft, ...open], ...colours },
+    calmTipRight: { rows: [...tipRight, ...open], ...colours },
+    eyesClosed: { rows: [...tip, ...closed], ...colours },
+    looksUp: { rows: [...tip, ...up], ...colours },
+    smallFlame: { rows: ["..AA..", "AABBAA"], ...colours },
+    dot: { rows: ["AA", ".."], ...colours }
+  };
+}
 
 export function cellsOf(rows: string[], body: string, light: string): Cell[][] {
   const width = rows[0]?.length ?? 0;

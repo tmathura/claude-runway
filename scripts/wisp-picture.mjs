@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { COSTLY, actOf, raceScene } from "../plugins/runway/hooks/lib/acts.ts";
-import { cellsOf, drawings, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
+import { cellsOf, drawings, elements, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
 
 const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "docs");
 
@@ -36,10 +36,10 @@ function drawingPaths({ rows, body, light }) {
   });
 }
 
-function tile([name, drawing], index, top, textColour) {
+function tile([name, drawing], index, top, textColour, columns) {
   const width = drawing.rows[0].length * DOT.width;
-  const x = (index % COLUMNS) * TILE.width + (TILE.width - width) / 2;
-  const y = top + Math.floor(index / COLUMNS) * TILE.height;
+  const x = (index % columns) * TILE.width + (TILE.width - width) / 2;
+  const y = top + Math.floor(index / columns) * TILE.height;
   const drawingTop = DRAWING_BOTTOM - drawing.rows.length * DOT.height;
   const words = name.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
 
@@ -85,12 +85,29 @@ export function statesPicture() {
   return svgOf(title, scenes, SCENE.columns, SCENE, sceneTile);
 }
 
+export function elementsPicture() {
+  const rows = Object.entries(elements).map(([name, poses]) => {
+    const [left, right] = name === "earth" ? ["leaf left", "leaf close"] : ["tip left", "tip right"];
+    return [
+      [name, poses.calm],
+      [left, poses.calmTipLeft],
+      [right, poses.calmTipRight],
+      ["eyes closed", poses.eyesClosed],
+      ["looks up", poses.looksUp],
+      ["small flame", poses.smallFlame],
+      ["dot", poses.dot]
+    ];
+  });
+  const title = "The four wisps in each calm pose, on a dark and on a light background";
+  return svgOf(title, rows.flat(), rows[0].length, TILE, tile);
+}
+
 function svgOf(title, all, columns, size, tileOf) {
   const width = columns * size.width;
   const height = Math.ceil(all.length / columns) * size.height;
   const panel = (top, background, textColour) => [
     `<rect y="${top}" width="${width}" height="${height}" fill="${background}"/>`,
-    ...all.flatMap((entry, index) => tileOf(entry, index, top, textColour))
+    ...all.flatMap((entry, index) => tileOf(entry, index, top, textColour, columns))
   ];
 
   return [
@@ -107,4 +124,5 @@ function svgOf(title, all, columns, size, tileOf) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   fs.writeFileSync(path.join(DOCS, "wisp.svg"), picture());
   fs.writeFileSync(path.join(DOCS, "wisp-states.svg"), statesPicture());
+  fs.writeFileSync(path.join(DOCS, "wisps.svg"), elementsPicture());
 }

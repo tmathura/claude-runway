@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { cellsOf, drawings, eyes } from "../plugins/runway/hooks/lib/wisp";
+import { cellsOf, drawings, elementOf, elements, eyes } from "../plugins/runway/hooks/lib/wisp";
 
 const BODY = "#2f8fe8";
 const LIGHT = "#8fd8ff";
@@ -79,8 +79,83 @@ test("each drawing is named here, with its measures and its colours", async (t) 
   }
 });
 
+// Of each element: its colours, and the two top rows with the tip in the middle and in the two poses where it moves.
+const ELEMENTS = {
+  water: {
+    colours: { body: "#2f8fe8", light: "#8fd8ff" },
+    middle: ["......AA......", "....AAAAAA...."],
+    left: [".....AA.......", "....AAAAAA...."],
+    right: [".......AA.....", "....AAAAAA...."]
+  },
+  fire: {
+    colours: { body: "#8b5cf6", light: "#d3c4ff" },
+    middle: ["...AA....AA...", "...AAA..AAA..."],
+    left: ["..AA....AA....", "...AAA..AAA..."],
+    right: ["....AA....AA..", "...AAA..AAA..."]
+  },
+  earth: {
+    colours: { body: "#2f9e44", light: "#8ce99a" },
+    middle: ["......A.BBBB..", "......AAAA...."],
+    left: ["..BBBB.A......", "....AAAA......"],
+    right: ["......ABBBB...", "......AAAA...."]
+  },
+  air: {
+    colours: { body: "#0f9fa8", light: "#b5f5ee" },
+    middle: ["...AAAAA......", "...A..AAAA...."],
+    left: ["..AAAAA.......", "...A..AAAA...."],
+    right: ["....AAAAA.....", "...A..AAAA...."]
+  }
+};
+const OPEN = ["..AABBBBBBAA..", ".AABEEBBEEBAA.", ".AAAEEBBEEAAA.", "...ABBBBBBA..."];
+const CLOSED = ["..AABBBBBBAA..", ".AABBBBBBBBAA.", ".AAAEEBBEEAAA.", "...ABBBBBBA..."];
+const UP = ["..AEEBBEEBAA..", ".AAEEBBEEBBAA.", ".AAABBBBBBAAA.", "...ABBBBBBA..."];
+
+test("each element has its own tip and colours, and the rest is the same for all", async (t) => {
+  assert.deepEqual(Object.keys(elements), Object.keys(ELEMENTS));
+
+  for (const [name, { colours, middle, left, right }] of Object.entries(ELEMENTS)) {
+    await t.test(name, () =>
+      assert.deepEqual(elementOf(name), {
+        calm: { rows: [...middle, ...OPEN], ...colours },
+        calmTipLeft: { rows: [...left, ...OPEN], ...colours },
+        calmTipRight: { rows: [...right, ...OPEN], ...colours },
+        eyesClosed: { rows: [...middle, ...CLOSED], ...colours },
+        looksUp: { rows: [...middle, ...UP], ...colours },
+        smallFlame: { rows: ["..AA..", "AABBAA"], ...colours },
+        dot: { rows: ["AA", ".."], ...colours }
+      })
+    );
+  }
+});
+
+test("a value that names no element gives nothing", () => {
+  const texts = ["off", "smoke", "Water", "", "constructor", "toString", "__proto__"];
+  for (const value of [...texts, undefined, null, true, 1, ["fire"]]) {
+    assert.equal(elementOf(value), undefined, String(value));
+  }
+});
+
+test("without the colours, no calm pose is like a pose of another element or like a state", () => {
+  const shapeOf = ({ rows }: { rows: string[] }) => rows.join("\n").replaceAll("B", "A");
+  const { yellow, red, costlyPrompt, asleep, ember } = drawings;
+  const states = [yellow, red, costlyPrompt, asleep, ember].map(shapeOf);
+  const all = Object.entries(elements).map(([name, { calm, calmTipLeft, calmTipRight, eyesClosed, looksUp }]) => ({
+    name,
+    shapes: [calm, calmTipLeft, calmTipRight, eyesClosed, looksUp].map(shapeOf)
+  }));
+
+  for (const { name, shapes } of all) {
+    const others = all.filter((other) => other.name !== name).flatMap((other) => other.shapes);
+    assert.equal(new Set(shapes).size, 5, name);
+    assert.deepEqual(shapes.filter((shape) => [...others, ...states].includes(shape)), [], name);
+  }
+});
+
 test("the characters and colours of each drawing hold all its dots", async (t) => {
-  for (const [name, { rows, body, light }] of Object.entries(drawings)) {
+  const poses = Object.entries(elements).flatMap(([element, all]) =>
+    Object.entries(all).map(([name, drawing]) => [`${element} ${name}`, drawing] as const)
+  );
+  for (const [name, { rows, body, light }] of [...Object.entries(drawings), ...poses]) {
     await t.test(name, () => assert.deepEqual(dotsOf(cellsOf(rows, body, light), body, light), rows));
   }
 });
