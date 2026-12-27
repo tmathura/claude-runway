@@ -176,7 +176,7 @@ test("an answer that wrote 5-minute cache sets the countdown, and one that only 
   const { clock } = world(on, [usage(34, 60_000, 1.5), usage(35.5, 80_000, 2.08)]);
   const answer = (short: number) => ({
     ...TURN,
-    usage: { ...TURN.usage, ephemeral_5m_input_tokens: short, ephemeral_1h_input_tokens: 0 }
+    usage: { ...TURN.usage, cache_creation_input_tokens: short, ephemeral_5m_input_tokens: short, ephemeral_1h_input_tokens: 0 }
   });
   await $.session.start(START);
   await $.turn.complete(answer(300) as never);
