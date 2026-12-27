@@ -106,7 +106,8 @@ A person who does not want the messages turns them off in `/config`.
   `about 1 prompt left` or `no room for one more prompt`.
 - **FR-006**: The mod MUST look at the start of a session, after each reading, after each answer of the main thread and
   at each tick of 30 seconds, and only with a person at the prompt. A look that comes while another one runs is left to
-  the next tick.
+  the next tick. After the time of one tick, a new look takes the place of one that still runs. The old one then shows
+  and saves nothing.
 - **FR-007**: The mod MUST have one option in `/config`, on by default. When it is off, the mod MUST show no message and
   save nothing for it.
 - **FR-008**: The local storage MUST hold only the window name and the reset time of each window that had its message.

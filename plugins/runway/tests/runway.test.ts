@@ -2265,6 +2265,65 @@ test("a store that does not answer the look does not hold the event", async ($, 
   expect(textsOf(said)).toEqual([RED_LIMIT]);
 });
 
+test("a look that never gets its answer gives up its place after one tick", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  const lost = holdLook(it);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  await lost.reached;
+  await it.clock.advance(TICK - 1000);
+  await after(it, $.session.measure({ ...usage(0, 184_000, 1.5), rateLimits: [], changed: ["context", "rateLimits"] } as never));
+  expect(said).toEqual([]);
+
+  await it.clock.advance(1000);
+  expect(textsOf(said)).toEqual([FULL]);
+});
+
+test("an answer that comes after a newer look shows, marks and saves nothing", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  const lost = holdLook(it);
+  await $.session.measure(filled(184_000, 85));
+  await lost.reached;
+  await after(it, $.session.measure(filled(150_000, 85)));
+  await it.clock.advance(TICK);
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+
+  // The late answer is from before the newer look saved the window.
+  it.store.delete("alerts");
+  lost.release();
+  await it.clock.settle();
+  expect(said.length).toBe(1);
+  expect(it.store.has("alerts")).toBe(false);
+
+  it.store.set("alerts", TOLD);
+  await after(it, $.session.measure(filled(184_000, 85)));
+  expect(textsOf(said)).toEqual([RED_LIMIT, FULL]);
+});
+
+test("the end of a look that lost its place leaves the newer look in its place", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  const lost = holdLook(it);
+  await $.session.measure(measured(85, ["rateLimits"]));
+  await lost.reached;
+  // The tick after a save does not read the saved limits.
+  const newer = holdLook(it, 0);
+  await it.clock.advance(TICK);
+  await newer.reached;
+  lost.release();
+  await it.clock.settle();
+  await after(it, $.session.measure(measured(86, ["rateLimits"])));
+  expect(said).toEqual([]);
+
+  newer.release();
+  await it.clock.settle();
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+});
+
 test("a context that turns red gives one message, also when it turns red again", async ($, on) => {
   const it = world(on, [NOTHING]);
   const said = messages(on);

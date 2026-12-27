@@ -17,7 +17,7 @@ The band warns with colour only. A person who does not look at the band, or who 
 
 ## Decision
 
-The mod shows one short message when the `5h`, `7d` or `ctx` part turns red. It comes once for each limit window, across all sessions on the computer, and once for the context until a compaction or `/clear`. It is on by default, and one option in `/config` turns it off.
+The mod shows one short message when the `5h`, `7d` or `ctx` part turns red. It comes once for each limit window, across all sessions on the computer, and once for the context until a compaction, `/clear`, a resume or a new start. It is on by default, and one option in `/config` turns it off.
 
 This case is different from the one in record 0016. A jump of the share is only news. A red part means that the person must act soon.
 

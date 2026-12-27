@@ -6,7 +6,7 @@
 
 - When the `5h`, `7d` or `ctx` part turns red, the mod shows one short message for 8 seconds, such as `5-hour limit: 92%
   used, ends in 12m`. A limit window gives one message across all your open sessions. The context gives one until the
-  next compaction or `/clear`.
+  next compaction, `/clear`, resume or new start.
 - The messages are on by default. Turn them off with `Limit messages` in `/config`. This is the first option of the mod.
 
 ### 0.12.0

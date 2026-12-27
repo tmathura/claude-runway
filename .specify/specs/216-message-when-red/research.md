@@ -65,3 +65,6 @@ and a test mod in a real session of 2.1.358 read the store 200 times and showed 
 
 **Risk**: a look that is cut off between the write and the message gives no message for that window. The band shows the
 part in red.
+
+**Changed in code review round 1**: a look has a start time, not only a flag. With the flag, one look that never ended
+would stop all later messages of the session (found by all three code reviews).

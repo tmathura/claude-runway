@@ -95,7 +95,7 @@ When the `5h`, `7d` or `ctx` part turns red, the mod also shows one short messag
 12m`. It goes away after 8 seconds, and it makes no sound.
 
 - A limit window gives one message, in one of your open sessions. The context gives one, and can give one again after a
-  compaction or `/clear`.
+  compaction, `/clear`, a resume or a new start of Claude Code.
 - When two parts turn red at the same time, you get the message for the most urgent one only: a limit that is reached,
   then the limit that ends first, then the context. The band shows both.
 - To turn the messages off, change `Limit messages` of this mod in `/config`.

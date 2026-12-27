@@ -31,8 +31,8 @@ changes.
   reading at the start whose window had none; one again for a new window; one at a tick when the forecast starts, also
   at the first tick after a saved reading; two parts at once; two events at once in one session; a red part that has no
   room in the band; none with no person at the prompt; a message that fails, for a limit and for the context, with no
-  second try at the next tick; and a store that fails, also with a red context (FR-002, FR-004 to FR-006, FR-008,
-  FR-009, SC-001, SC-003)
+  second try at the next tick; a store that fails, also with a red context; and a store that never answers, with a
+  message of the context at a later look (FR-002, FR-004 to FR-006, FR-008, FR-009, SC-001, SC-003)
 - [x] T004 [US2] Write tests in the same file: one message for a red context; none while it stays red or turns red
   again, right after a compaction, or after a compaction that was not applied or was a subagent's; one again after a
   compaction with an answer, after `/clear`, after a resume and after a new start; a `/clear` and a compaction while the
