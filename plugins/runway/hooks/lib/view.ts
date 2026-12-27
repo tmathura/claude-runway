@@ -28,6 +28,8 @@ export type TurnTokens = {
   input_tokens?: unknown;
   cache_read_input_tokens?: unknown;
   cache_creation_input_tokens?: unknown;
+  ephemeral_5m_input_tokens?: unknown;
+  ephemeral_1h_input_tokens?: unknown;
 };
 export type Turn = {
   reading: Reading;
@@ -38,6 +40,9 @@ export type Turn = {
 
 export const HISTORY = 8;
 
+export const SHORT_LIFE = 5 * 60_000;
+export const LONG_LIFE = 60 * 60_000;
+
 export const EMPTY: View = {
   limits: [],
   limitsAt: null,
@@ -47,6 +52,7 @@ export const EMPTY: View = {
   history: [],
   pace: [],
   cache: null,
+  cacheLife: null,
   isCompacted: false,
   usd: null,
   mark: null,
@@ -111,6 +117,16 @@ function cleanCache(tokens: TurnTokens | null, now: number, model: string | null
     return null;
   }
   return { at: now, read, written, fresh, model };
+}
+
+function lifeOf(tokens: TurnTokens | null): number | null {
+  const short = tokens?.ephemeral_5m_input_tokens;
+  const long = tokens?.ephemeral_1h_input_tokens;
+  if (!isNumber(short) || !isNumber(long) || short < 0 || long < 0 || short + long === 0) {
+    return null;
+  }
+  // After a turn that wrote both kinds, a part of the cache is cold when the shorter life ends.
+  return short > 0 ? SHORT_LIFE : LONG_LIFE;
 }
 
 function markOf(usd: number | null, limits: Limit[]): CostMark {
@@ -238,12 +254,12 @@ export function withStart(view: View, reading: Reading): View {
   return { ...next, mark: next.mark ?? markOf(next.usd, limits) };
 }
 
-// A new conversation in the same process: the limits and the agents go on, the rest starts again.
-// No session.start comes for it, so the 5-hour mark stays as the start of its first prompt. The
-// dollar total is the old conversation's and goes.
+// A new conversation in the same process: the limits, the agents and the life of the cache go on,
+// the rest starts again. No session.start comes for it, so the 5-hour mark stays as the start of its
+// first prompt. The dollar total is the old conversation's and goes.
 export function withClear(view: View): View {
-  const { limits, limitsAt, ownAt, recent, agents, mark } = view;
-  return { ...EMPTY, limits, limitsAt, ownAt, recent, agents, mark: mark && { ...mark, usd: null } };
+  const { limits, limitsAt, ownAt, recent, cacheLife, agents, mark } = view;
+  return { ...EMPTY, limits, limitsAt, ownAt, recent, cacheLife, agents, mark: mark && { ...mark, usd: null } };
 }
 
 export function withTurn(view: View, turn: Turn): View {
@@ -270,6 +286,7 @@ export function withTurn(view: View, turn: Turn): View {
     pace: isNumber(tokens) ? [...next.pace, tokens].slice(-HISTORY) : next.pace,
     // A turn with no token counts was interrupted: the cache of the turn before still stands.
     cache: cache ?? next.cache,
+    cacheLife: lifeOf(turn.tokens) ?? next.cacheLife,
     isCompacted: cache ? false : next.isCompacted,
     mark,
     last: view.mark

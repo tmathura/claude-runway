@@ -102,8 +102,9 @@ It needs Claude Code 2.1.323 or later. The mod API is early access, so a later b
 - The limits, the context and the cost are the figures that Claude Code reports. They are the same
   as `/usage`, `/context` and `/cost` show.
 - An account with no usage limits (an API key, Bedrock, Vertex) has no `5h` and `7d` parts.
-- The life of the prompt cache is not reported. The mod takes 60 minutes on an account with usage
-  limits and 5 minutes on any other, counted from the end of the last turn.
+- The prompt cache lives 5 or 60 minutes, counted from the end of the last turn. The mod takes the life from the
+  last answer that says which kind of cache it wrote. Until then it guesses: 60 minutes on an account with usage
+  limits and 5 minutes on any other.
 - The forecasts are estimates from the present pace. `~6 left` is the mean growth of the last
   prompts divided into the room that is left in the window. Claude Code compacts the session before
   the window is full, so the compaction comes some prompts earlier.

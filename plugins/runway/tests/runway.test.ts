@@ -172,6 +172,22 @@ test("the times move with the clock", async ($, on) => {
   expect(row).toContain("1h35m");
 });
 
+test("an answer that wrote 5-minute cache sets the countdown, and one that only reads keeps it", async ($, on) => {
+  const { clock } = world(on, [usage(34, 60_000, 1.5), usage(35.5, 80_000, 2.08)]);
+  const answer = (short: number) => ({
+    ...TURN,
+    usage: { ...TURN.usage, cache_creation_input_tokens: short, ephemeral_5m_input_tokens: short, ephemeral_1h_input_tokens: 0 }
+  });
+  await $.session.start(START);
+  await $.turn.complete(answer(300) as never);
+  expect(await shown($, "terminal")).toContain("cache 5m");
+
+  await clock.advance(2 * MINUTE);
+  expect(await shown($, "terminal")).toContain("cache 3m");
+  await $.turn.complete(answer(0) as never);
+  expect(await shown($, "terminal")).toContain("cache 5m");
+});
+
 test("a measure updates the band and is passed on unchanged", async ($, on) => {
   world(on, [NOTHING]);
   await $.session.start(START);

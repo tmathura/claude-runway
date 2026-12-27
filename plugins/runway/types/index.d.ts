@@ -21,6 +21,7 @@ export type View = {
   history: number[];
   pace: number[];
   cache: CacheReading | null;
+  cacheLife: number | null;
   isCompacted: boolean;
   usd: number | null;
   mark: CostMark | null;

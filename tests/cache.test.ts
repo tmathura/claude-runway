@@ -19,6 +19,7 @@ const read = (ago: number, more: Partial<CacheReading> = {}): CacheReading => ({
 });
 const facts = (more: Partial<CacheFacts> = {}): CacheFacts => ({
   now: NOW,
+  life: null,
   isSubscription: true,
   model: "model-a",
   isWorking: false,
@@ -54,6 +55,30 @@ test("a cold cache with no context reading says cold only", () => {
 test("an account with no limits has a cache of five minutes", () => {
   assert.equal(text(cachePart(read(2 * MINUTE), false, facts({ isSubscription: false }))), "cache 3m");
   assert.equal(cachePart(read(6 * MINUTE), false, facts({ isSubscription: false }))?.tone, "alert");
+});
+
+test("a named life wins over the guess on both kinds of account", () => {
+  for (const isSubscription of [true, false]) {
+    assert.equal(text(cachePart(read(2 * MINUTE), false, facts({ isSubscription, life: 5 * MINUTE }))), "cache 3m");
+    assert.equal(text(cachePart(read(2 * MINUTE), false, facts({ isSubscription, life: 60 * MINUTE }))), "cache 58m");
+  }
+});
+
+test("with no named life the account gives the guess", () => {
+  assert.equal(text(cachePart(read(2 * MINUTE), false, facts({ isSubscription: true, life: null }))), "cache 58m");
+  assert.equal(text(cachePart(read(2 * MINUTE), false, facts({ isSubscription: false, life: null }))), "cache 3m");
+});
+
+test("a life of five minutes on an account with limits warns in its last 50 seconds and then is cold", () => {
+  const part = (ago: number) => cachePart(read(ago), false, facts({ life: 5 * MINUTE }));
+
+  assert.equal(text(part(0)), "cache 5m");
+  assert.equal(text(part(1)), "cache 4m");
+  assert.equal(part(250_000 - 1)?.tone, "calm");
+  assert.equal(part(250_000)?.tone, "warn");
+  assert.equal(part(5 * MINUTE - 1)?.tone, "warn");
+  assert.equal(part(5 * MINUTE)?.tone, "alert");
+  assert.equal(text(part(5 * MINUTE)), "cache cold · 289k to rewrite");
 });
 
 test("a running turn keeps the cache warm", () => {
