@@ -67,7 +67,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #218: Show the details of a part when the pointer is on it](issue-218.md), closed
 - [Issue #219: Keep the band still for people who asked for less motion](issue-219.md), open
 - [Issue #220: Write the rules for a wisp in the band](issue-220.md), closed
-- [Issue #221: Set the drawing standard and draw the wisp](issue-221.md), open
+- [Issue #221: Set the drawing standard and draw the wisp](issue-221.md), closed
 - [Issue #222: Show the wisp at the right edge of the band](issue-222.md), open
 - [Issue #223: Let the wisp act out the state of the session](issue-223.md), open
 - [Issue #224: Add three more wisps and let the person pick one](issue-224.md), open
@@ -145,12 +145,14 @@ Built by `npm run history`. Do not edit.
 - [PR #237: [#216] Show a short message when a limit is about to run out](pull-237.md), merged
 - [PR #239: [#215] Add an option to count only workdays in the 7-day pace](pull-239.md), merged
 - [PR #241: [#218] Show the details of a part when the pointer is on it](pull-241.md), merged
+- [PR #243: [#221] Set the drawing standard and draw the wisp](pull-243.md), merged
 - [Release v0.10.0](release-v0.10.0.md), published
 - [Release v0.11.0](release-v0.11.0.md), published
 - [Release v0.12.0](release-v0.12.0.md), published
 - [Release v0.13.0](release-v0.13.0.md), published
 - [Release v0.14.0](release-v0.14.0.md), published
 - [Release v0.15.0](release-v0.15.0.md), published
+- [Release v0.15.1](release-v0.15.1.md), published
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published

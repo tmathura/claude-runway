@@ -6,7 +6,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 
 - [#207 Decide in April 2027 whether to raise the minimum Node version](github/2026/12/issue-207.md) (`enhancement`, `question`): waits for the owner
 - [#219 Keep the band still for people who asked for less motion](github/2026/12/issue-219.md) (`accessibility`, `enhancement`, `question`): waits for the owner
-- [#221 Set the drawing standard and draw the wisp](github/2026/12/issue-221.md) (`enhancement`)
 - [#222 Show the wisp at the right edge of the band](github/2026/12/issue-222.md) (`enhancement`)
 - [#223 Let the wisp act out the state of the session](github/2026/12/issue-223.md) (`enhancement`)
 - [#224 Add three more wisps and let the person pick one](github/2026/12/issue-224.md) (`enhancement`)
