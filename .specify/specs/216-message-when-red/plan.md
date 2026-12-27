@@ -17,7 +17,7 @@ module saves the windows and then shows the most urgent message with `$.ui.toast
 **Target Platform**: Claude Code 2.1.323 or later; terminal, desktop app, VS Code; Windows, macOS, Linux
 **Project Type**: a Claude Code plugin with one hooks module
 **Constraints**: the store is read for this feature only when a limit is red
-**Scale/Scope**: about 100 lines of code
+**Scale/Scope**: about 200 lines of code
 
 ## The change
 
@@ -59,7 +59,7 @@ module saves the windows and then shows the most urgent message with `$.ui.toast
 | II. A missing reading never breaks the band | Met | With no reading there is no red part. Errors are caught, and tests cover a failed message and a failed store. |
 | III. Small, own code, no dependencies | Met | The owner asked for the feature and for the option. No second set of limits. No code was copied. |
 | IV. Every surface, every system | Met | `$.ui.toast` is in the API for each surface. The band does not change. |
-| V. Tested, including failure paths | Not met, for the release run only | Tests cover each case of the spec. Nobody reads the band before the release: the owner approved this on 2026-12-27 (decision record 0020). |
+| V. Tested, including failure paths | Not met, for the release run only | Tests cover each requirement and each failure path of the spec. No test covers two sessions that look at the same instant, or a change of the option. Nobody reads the band before the release: the owner approved this on 2026-12-27 (decision record 0020). |
 
 ## Project Structure
 

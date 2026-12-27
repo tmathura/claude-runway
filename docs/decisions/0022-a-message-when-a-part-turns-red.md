@@ -17,7 +17,7 @@ The band warns with colour only. A person who does not look at the band, or who 
 
 ## Decision
 
-The mod shows one short message when the `5h`, `7d` or `ctx` part turns red. It comes once for each limit window, across all sessions on the computer, and once for the context until a compaction, `/clear`, a resume or a new start. It is on by default, and one option in `/config` turns it off.
+The mod shows one short message when the `5h`, `7d` or `ctx` part turns red. It comes at most once for each limit window, across all sessions on the computer, and at most once for the context until a compaction, `/clear`, a resume or a new start. When two parts turn red at the same time, only the most urgent one gives a message. It is on by default, and one option in `/config` turns it off.
 
 This case is different from the one in record 0016. A jump of the share is only news. A red part means that the person must act soon.
 
@@ -25,5 +25,5 @@ This case is different from the one in record 0016. A jump of the share is only 
 
 - Record 0016 stays in force: there is no message for a share that jumps.
 - Principle I does not change. "MUST NOT send a message" is about messages to the session. A toast leaves the transcript and the model untouched.
-- The mod keeps the name and the reset time of each window that had its message.
+- The mod keeps the name and the reset time of each window that had its message, or whose message gave way to a more urgent one.
 - The band stays the main place. The message says nothing that the band does not show.

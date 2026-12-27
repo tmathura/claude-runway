@@ -105,13 +105,13 @@ A person who does not want the messages turns them off in `/config`.
   the context gives its share. It adds the prompts that are left when they are 3 or fewer: `about 2 prompts left`,
   `about 1 prompt left` or `no room for one more prompt`.
 - **FR-006**: The mod MUST look at the start of a session, after each reading, after each answer of the main thread and
-  at each tick of 30 seconds, and only with a person at the prompt. A look that comes while another one runs is left to
-  the next tick. A look that still runs after the time of one tick waits for a store that does not answer. Until it
-  ends, each new look treats the store as failed: only the context can give its message. The old look shows nothing any
-  more, and starts no write.
+  at each tick of 30 seconds, and only with a person at the prompt. A look that comes while another one uses the store
+  is left to the next tick. A look that still runs after the time of one tick waits for a store that does not answer.
+  Until it ends, each new look treats the store as failed: only the context can give its message. The old look shows
+  nothing any more, and starts no write.
 - **FR-007**: The mod MUST have one option in `/config`, on by default. When it is off, the mod MUST show no message and
   save nothing for it.
-- **FR-008**: The local storage MUST hold only the window name and the reset time of each window that had its message.
+- **FR-008**: The local storage MUST hold only the window name and the reset time of each told window (Key Entities).
   An entry MUST go at the first write that comes one minute or more after its reset time, because until then a reading
   can name the same window with a later reset time (FR-002).
 - **FR-009**: An error in this feature MUST NOT stop the hook, the band or the saved limits.
@@ -120,7 +120,8 @@ A person who does not want the messages turns them off in `/config`.
 
 ### Key Entities
 
-- **Told window**: a window that had its message: its name and its reset time.
+- **Told window**: a window that had its message, or whose message gave way to a more urgent one (FR-004): its name and
+  its reset time.
 
 ## Success Criteria *(mandatory)*
 
