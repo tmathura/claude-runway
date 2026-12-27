@@ -32,6 +32,9 @@ copied from it.
 The short message when a part turns red follows an idea of claude-deck. No code
 was copied from it.
 
+The option to count only workdays follows an idea of token-weather-usage. No code
+was copied from it.
+
 Repo tooling from copilot-plugin-cc
 
 The development tooling below comes from copilot-plugin-cc by tmathura

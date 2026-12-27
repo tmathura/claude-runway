@@ -12,11 +12,16 @@ type Told = { kind: string; resetsAt: string };
 export type Alert = { kind: string; resetsAt: string | null; text: string };
 type LimitAlert = Alert & Told;
 
-function limitAlert(view: View, kind: keyof typeof NAMES, now: number): (LimitAlert & { rank: number }) | null {
+function limitAlert(
+  view: View,
+  kind: keyof typeof NAMES,
+  now: number,
+  workdays: boolean
+): (LimitAlert & { rank: number }) | null {
   const limit = view.limits.find((entry) => entry.kind === kind);
   // As in the band, the recent readings are those of the 5-hour limit.
   const recent = kind === "five_hour" ? view.recent : [];
-  if (!limit || limitPart(limit, recent, now)?.tone !== "alert") {
+  if (!limit || limitPart(limit, recent, now, null, false, 0, workdays)?.tone !== "alert") {
     return null;
   }
 
@@ -31,7 +36,7 @@ function limitAlert(view: View, kind: keyof typeof NAMES, now: number): (LimitAl
     return { kind, resetsAt, text: `${NAMES[kind]} reached, resets in ${span(left)}`, rank: -left };
   }
 
-  const end = limitEnd(limit, recent, now);
+  const end = limitEnd(limit, recent, now, workdays);
   const text = `${NAMES[kind]}: ${shownShare(percentUsed)}% used, ends in ${span(end?.endsIn ?? 0)}`;
   return end && { kind, resetsAt, text, rank: end.endsIn };
 }
@@ -54,8 +59,8 @@ function contextAlert(view: View): Alert | null {
 }
 
 // The red parts, the most urgent first.
-export function alertsOf(view: View, now: number): Alert[] {
-  const limits = [limitAlert(view, "five_hour", now), limitAlert(view, "seven_day", now)]
+export function alertsOf(view: View, now: number, workdays = false): Alert[] {
+  const limits = [limitAlert(view, "five_hour", now, workdays), limitAlert(view, "seven_day", now, workdays)]
     .filter((alert) => alert !== null)
     .sort((a, b) => a.rank - b.rank)
     .map(({ kind, resetsAt, text }) => ({ kind, resetsAt, text }));

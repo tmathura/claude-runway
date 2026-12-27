@@ -2,13 +2,22 @@ import { burnRuns } from "./burn";
 import type { Burn } from "./burn";
 import { clamp, isNumber, shownShare, span } from "./format";
 import type { Limit, Part, PartId, Run, ShareReading, Style, Tone } from "./view";
+import { afterWorkdayTime, workdayTime } from "./workdays";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-type Window = { id: PartId; label: string; ms: number; alertWithin: number; minElapsed: number; minUsed: number };
-type Usage = { window: Window; used: number; left: number | null; elapsed: number | null };
+type Window = { id: PartId; label: string; ms: number; alertWithin: number; minPassed: number; minUsed: number };
+type Usage = {
+  window: Window;
+  countsWorkdays: boolean;
+  used: number;
+  left: number | null;
+  // The time of the pace that has passed, and its share of the whole window.
+  passed: number;
+  elapsed: number | null;
+};
 // A window that started again: its new share, and the filled cells of its old one.
 export type Drain = { kind: string; to: number; cells: number };
 type LimitEnd = { endsIn: number; isRecent: boolean; isAlert: boolean };
@@ -18,8 +27,8 @@ const MIN_ELAPSED = 0.1;
 const MIN_USED = 5;
 
 const WINDOWS: Record<string, Window> = {
-  five_hour: { id: "5h", label: "5h", ms: 5 * HOUR, alertWithin: 30 * MINUTE, minElapsed: MIN_ELAPSED, minUsed: MIN_USED },
-  seven_day: { id: "7d", label: "7d", ms: 7 * DAY, alertWithin: DAY, minElapsed: DAY / (7 * DAY), minUsed: 15 }
+  five_hour: { id: "5h", label: "5h", ms: 5 * HOUR, alertWithin: 30 * MINUTE, minPassed: MIN_ELAPSED * 5 * HOUR, minUsed: MIN_USED },
+  seven_day: { id: "7d", label: "7d", ms: 7 * DAY, alertWithin: DAY, minPassed: DAY, minUsed: 15 }
 };
 
 export const CELLS = 8;
@@ -30,19 +39,23 @@ const MIN_GAP = 2 * MINUTE;
 export const PULSE_MS = 1500;
 const PULSE_SPAN = 2 * MINUTE;
 
-function averageEnd({ window, used, left, elapsed }: Usage): number | null {
+function averageEnd(usage: Usage, now: number): LimitEnd | null {
+  const { window, countsWorkdays, used, left, passed, elapsed } = usage;
   if (elapsed === null || left === null || elapsed < MIN_ELAPSED || used < MIN_USED || used >= 100) {
     return null;
   }
 
-  const endsIn = ((100 - used) * elapsed * window.ms) / used;
+  // The share rounds, and an end at the start of a weekend must be exact. Without workdays the shown minutes stay.
+  const paceLeft = countsWorkdays ? ((100 - used) * passed) / used : ((100 - used) * elapsed * window.ms) / used;
+  const isAlert = paceLeft <= window.alertWithin;
   // An end this near is too urgent to wait for the window's own start.
-  const counts = (elapsed >= window.minElapsed && used >= window.minUsed) || endsIn <= window.alertWithin;
-  return counts && endsIn < left ? endsIn : null;
+  const counts = (passed >= window.minPassed && used >= window.minUsed) || isAlert;
+  const endsIn = countsWorkdays ? afterWorkdayTime(now, paceLeft) - now : paceLeft;
+  return counts && endsIn < left ? { endsIn, isRecent: false, isAlert } : null;
 }
 
-function shareAtReset({ window, used, elapsed }: Usage): number | null {
-  if (window.id !== "7d" || elapsed === null || elapsed < window.minElapsed || used < window.minUsed) {
+function shareAtReset({ window, used, passed, elapsed }: Usage): number | null {
+  if (window.id !== "7d" || elapsed === null || passed < window.minPassed || used < window.minUsed) {
     return null;
   }
 
@@ -107,7 +120,7 @@ export function isLimitWindow(kind: string): boolean {
   return Object.hasOwn(WINDOWS, kind);
 }
 
-function usageOf(limit: Limit, now: number): Usage | null {
+function usageOf(limit: Limit, now: number, workdays: boolean): Usage | null {
   const window = isLimitWindow(limit.kind) ? WINDOWS[limit.kind] : undefined;
   if (!window || !isNumber(limit.percentUsed) || limit.percentUsed < 0) {
     return null;
@@ -121,23 +134,28 @@ function usageOf(limit: Limit, now: number): Usage | null {
     return null;
   }
 
-  const left = hasReset ? reset - now : null;
-  const elapsed = left === null ? null : clamp((window.ms - left) / window.ms, 0, 1);
-  return { window, used, left, elapsed };
+  const countsWorkdays = workdays && window.id === "7d";
+  if (!hasReset) {
+    return { window, countsWorkdays, used, left: null, passed: 0, elapsed: null };
+  }
+
+  const start = reset - window.ms;
+  const passed = countsWorkdays ? workdayTime(start, now) : Math.max(0, now - start);
+  const elapsed = passed / (countsWorkdays ? workdayTime(start, reset) : window.ms);
+  return { window, countsWorkdays, used, left: reset - now, passed, elapsed };
 }
 
-export function limitEnd(limit: Limit, recent: ShareReading[], now: number): LimitEnd | null {
-  const usage = usageOf(limit, now);
+export function limitEnd(limit: Limit, recent: ShareReading[], now: number, workdays = false): LimitEnd | null {
+  const usage = usageOf(limit, now, workdays);
   if (!usage) {
     return null;
   }
 
-  const average = averageEnd(usage) ?? Infinity;
-  const latest = recentEnd(limit, usage, recent, now) ?? Infinity;
-  const endsIn = Math.min(average, latest);
-  return endsIn === Infinity
-    ? null
-    : { endsIn, isRecent: latest < average, isAlert: endsIn <= usage.window.alertWithin };
+  const average = averageEnd(usage, now);
+  const latest = recentEnd(limit, usage, recent, now);
+  return latest !== null && latest < (average?.endsIn ?? Infinity)
+    ? { endsIn: latest, isRecent: true, isAlert: latest <= usage.window.alertWithin }
+    : average;
 }
 
 // Between two readings only the time changes, so the end of the pulse is known when it starts.
@@ -186,15 +204,16 @@ export function limitPart(
   now: number,
   burn: Burn | null = null,
   isDim = false,
-  cells = 0
+  cells = 0,
+  workdays = false
 ): Part | null {
-  const usage = usageOf(limit, now);
+  const usage = usageOf(limit, now, workdays);
   if (!usage) {
     return null;
   }
 
   const { window, used, left, elapsed } = usage;
-  const end = limitEnd(limit, recent, now);
+  const end = limitEnd(limit, recent, now, workdays);
   let tone: Tone = "calm";
   if (used >= 100 || end?.isAlert) {
     tone = "alert";

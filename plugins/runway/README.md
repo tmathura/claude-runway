@@ -44,6 +44,13 @@ When your average pace does not reach the 7-day limit, the `7d` part adds `~70% 
 the limit resets, at that pace. It starts when one full day has passed and 15% is used. The text is dim, and the part
 never shows it together with `ends in`. It takes only room that is left in the band, so a narrow band can leave it out.
 
+Do you work from Monday to Friday? Turn on `Count only workdays` of this mod in `/config`. The clock of the `7d` part
+then stands still from Saturday 00:00 to Monday 00:00, in the time zone of your computer. So a normal workweek gives no
+warning. What you use in a weekend still counts. `ends in` and the time to the reset stay real times, and an end that
+falls in a weekend moves to Monday. The full day and the 24 hours in the rules of the `7d` part are then hours of
+workdays, and the 16 hours 48 minutes are 12 hours of workdays in a usual week. So on Friday evening the part can be red
+and say `ends in 2d8h`. The `5h` part does not change.
+
 The `5h` part also looks at the pace of the last 15 minutes. When you start to use the limit fast, the average since
 the start of the window stays low for some time, but the recent pace shows it at once. The part shows the sooner of the
 two ends. The recent pace needs two readings that are at least 2 minutes apart. When the share does not rise any more,

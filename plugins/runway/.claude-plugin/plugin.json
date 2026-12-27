@@ -1,6 +1,6 @@
 {
   "name": "runway",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Usage limits, context, prompt cache, cost and agents in one band above the prompt.",
   "author": {
     "name": "tmathura"
@@ -14,6 +14,12 @@
       "title": "Limit messages",
       "description": "Show a short message when a usage limit or the context is about to run out.",
       "default": true
+    },
+    "workdays": {
+      "type": "boolean",
+      "title": "Count only workdays",
+      "description": "Count only Monday to Friday in the pace of the 7-day limit.",
+      "default": false
     }
   }
 }

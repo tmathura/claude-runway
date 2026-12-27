@@ -39,6 +39,7 @@ flowchart LR
 | `types/index.d.ts` | The state contract: the types of the view. Claude Code checks each state key of the mod against it. The types are written here once, and `lib/view.ts` reads them from here. |
 | `hooks/lib/view.ts` | The view and the functions that give a new view after each event: a measure, a turn's end, a compaction, `/clear`, an agents reading, a saved limits reading. |
 | `hooks/lib/limits.ts` | The `5h` and `7d` parts: the bar, the time to the reset, the forecast, how long a high recent pace pulses, and the emptying bar after a reset. |
+| `hooks/lib/workdays.ts` | The time from Monday to Friday between two moments, and the moment at which such a time has passed. |
 | `hooks/lib/burn.ts` | The burn of the 5-hour share after a prompt: when it runs, and the text of each frame. |
 | `hooks/lib/context.ts` | The `ctx` part: the tokens, the share, the chart, the last change and the prompts left. |
 | `hooks/lib/cache.ts` | The `cache` part and its states. |
