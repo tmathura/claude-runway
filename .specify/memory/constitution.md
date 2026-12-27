@@ -107,9 +107,11 @@ reasons and the dropped options are in decision record
 - **Over the text only at a reset.** The wisp MAY cover text only when a limit window starts again.
   The text that it covered MUST come back at once. At all other times it MUST stay in its place or
   in empty space.
-- **What it reads.** The wisp MUST use only the figures and states that the mod had in version
-  0.7.0, the version of the day of the decision. More than that needs a change of this rule.
-  Principle I does not change for the wisp. It MUST NOT read the name of a tool.
+- **What it reads.** Of the session, the wisp MUST use only the figures and states that the mod had
+  in version 0.7.0, the version of the day of the decision. More than that needs a change of this
+  rule. Its own option and the choice for less motion are no figures of the session, so this limit
+  does not hold for them. Principle I does not change for the wisp. It MUST NOT read the name of a
+  tool.
 - **How it is drawn.** The wisp MUST be drawn as text, with coloured block characters, in `Box` and
   `Text`. It MUST NOT use `Raster`.
 - **Its pictures.** The drawings MUST be made for this repo. They MUST NOT copy the art of another

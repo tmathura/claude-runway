@@ -27,7 +27,7 @@ The owner agreed to nine answers:
 3. It moves only when something happens, and then stands still again. The animation that crosses the band takes 4 seconds at most, and every other one 2 seconds at most. Both are under the 5 seconds after which the web accessibility rules ask for [a way to pause or stop motion](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide). With less motion asked for ([#219](https://github.com/tmathura/claude-runway/issues/219)), there is only the still picture.
 4. It goes over the text only when a limit window starts again, and the text comes back at once. At other times it stays in its place or in empty space.
 5. The band goes first: with fewer than 3 rows, or when the text and the wisp do not fit side by side, the wisp goes away and the band is one row again.
-6. It uses only the figures and states that the mod had on that day (version 0.7.0). Principle I does not change. It does not read the names of tools.
+6. Of the session, it uses only the figures and states that the mod had on that day (version 0.7.0). Principle I does not change. It does not read the names of tools.
 7. It is drawn as text, with coloured block characters in `Box` and `Text`. `Raster` stays out, as record 0017 says.
 8. The pictures are drawn for this repo. An AI tool may draw them, and `NOTICE` then says so. Each drawing is in a picture in the repo, so that the owner can look at it, also after the merge. No drawing copies the art of another mod, a game or a brand.
 9. It is a part of the `runway` mod, not a mod of its own.
