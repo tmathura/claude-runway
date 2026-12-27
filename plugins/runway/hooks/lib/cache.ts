@@ -1,4 +1,4 @@
-import { count, isNumber, span } from "./format";
+import { clock, count, isNumber, span } from "./format";
 import { LONG_LIFE, SHORT_LIFE } from "./view";
 import type { CacheReading, Part, Run } from "./view";
 
@@ -24,13 +24,22 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
   if (!cache || !isNumber(cache.at)) {
     return null;
   }
+
+  const isChanged = Boolean(facts.model && cache.model) && facts.model !== cache.model;
+  const total = cache.read + cache.written + cache.fresh;
+  const share = total > 0 ? cache.read / total : null;
+  // After a change of the model, the last count is about the cache of the model before.
+  const lastCount =
+    share === null || isChanged ? [] : [`At the last count, ${Math.round(share * 100)}% came from the cache`];
+  const withDetails = (part: Part): Part => (lastCount.length > 0 ? { ...part, details: lastCount } : part);
+
   // Each request of a running turn renews the cache.
   if (facts.isWorking) {
-    return { id: "cache", tone: "calm", runs: [LABEL, { text: "warm", style: "plain" }] };
+    return withDetails({ id: "cache", tone: "calm", runs: [LABEL, { text: "warm", style: "plain" }] });
   }
 
   const rewrite = isNumber(facts.tokens) && facts.tokens > 0 ? ` · ${count(facts.tokens)} to rewrite` : "";
-  if (facts.model && cache.model && facts.model !== cache.model) {
+  if (isChanged) {
     return { id: "cache", tone: "warn", runs: [{ text: `cache: model changed${rewrite}`, style: "warn" }] };
   }
 
@@ -41,7 +50,7 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
 
   if (left <= 0) {
     const cold: Part = { id: "cache", tone: "alert", runs: [{ text: `cache cold${rewrite}`, style: "alert" }] };
-    return isNumber(facts.tokens) && facts.tokens >= HINT_FROM ? { ...cold, extra: HINT } : cold;
+    return withDetails(isNumber(facts.tokens) && facts.tokens >= HINT_FROM ? { ...cold, extra: HINT } : cold);
   }
 
   const isSoon = left <= life / 6;
@@ -49,10 +58,10 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
     ? [{ text: `cache ${span(left)}`, style: "warn" }]
     : [LABEL, { text: span(left), style: "plain" }];
 
-  const total = cache.read + cache.written + cache.fresh;
-  if (total > 0 && cache.read / total < 0.9) {
-    runs.push({ text: ` · ${Math.round((cache.read / total) * 100)}% read`, style: "dim" });
+  if (share !== null && share < 0.9) {
+    runs.push({ text: ` · ${Math.round(share * 100)}% read`, style: "dim" });
   }
 
-  return { id: "cache", tone: isSoon ? "warn" : "calm", runs };
+  const details = [`Goes cold at ${clock(cache.at + life, facts.now)}`, ...lastCount];
+  return { id: "cache", tone: isSoon ? "warn" : "calm", runs, details };
 }

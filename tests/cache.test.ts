@@ -215,3 +215,44 @@ test("the states that warn are one run in their colour", () => {
     { text: "cache cold · 289k to rewrite", style: "alert" }
   ]);
 });
+
+test("the details say when the cache goes cold and how much came from it", async (t) => {
+  // 11 November 2026 is a Wednesday.
+  const now = new Date(2026, 10, 11, 23, 30).getTime();
+  const reading = (ago: number, more: Partial<CacheReading> = {}) => read(ago, { at: now - ago, read: 850, written: 100, fresh: 50, ...more });
+  const share = "At the last count, 85% came from the cache";
+  const none = { read: 0, written: 0, fresh: 0 };
+  const cases: [string, CacheReading, Partial<CacheFacts>, string[]][] = [
+    ["a warm cache", reading(40 * MINUTE), {}, ["Goes cold at 23:50", share]],
+    ["a cache that goes cold tomorrow", reading(8 * MINUTE), {}, ["Goes cold at Thu 00:22", share]],
+    ["a cache in its last sixth", reading(55 * MINUTE), {}, ["Goes cold at 23:35", share]],
+    ["a cache of five minutes", reading(2 * MINUTE), { life: 5 * MINUTE }, ["Goes cold at 23:33", share]],
+    ["an account with no limits", reading(2 * MINUTE), { isSubscription: false }, ["Goes cold at 23:33", share]],
+    ["a share that rounds", reading(40 * MINUTE, { read: 2, written: 1, fresh: 0 }), {}, ["Goes cold at 23:50", "At the last count, 67% came from the cache"]],
+    ["nothing from the cache", reading(40 * MINUTE, { read: 0 }), {}, ["Goes cold at 23:50", "At the last count, 0% came from the cache"]],
+    ["no input tokens", reading(40 * MINUTE, none), {}, ["Goes cold at 23:50"]],
+    ["a cold cache", reading(61 * MINUTE), {}, [share]],
+    ["a cold cache with a small context", reading(61 * MINUTE), { tokens: null }, [share]],
+    ["a running turn", reading(8 * MINUTE), { isWorking: true }, [share]],
+    ["a running turn with an unknown model", reading(8 * MINUTE), { isWorking: true, model: null }, [share]]
+  ];
+
+  for (const [name, cache, more, details] of cases) {
+    await t.test(name, () => assert.deepEqual(cachePart(cache, false, facts({ now, ...more }))?.details, details));
+  }
+});
+
+test("a cache with nothing to say about it has no details", async (t) => {
+  const none = read(61 * MINUTE, { read: 0, written: 0, fresh: 0 });
+  const cases: [string, Part | null][] = [
+    ["a changed model", cachePart(read(8 * MINUTE), false, facts({ model: "model-b" }))],
+    ["a changed model while a turn runs", cachePart(read(8 * MINUTE), false, facts({ model: "model-b", isWorking: true }))],
+    ["a compacted conversation", cachePart(read(8 * MINUTE), true, facts())],
+    ["a cold cache with no input tokens", cachePart(none, false, facts())],
+    ["a running turn with no input tokens", cachePart(none, false, facts({ isWorking: true }))]
+  ];
+
+  for (const [name, part] of cases) {
+    await t.test(name, () => assert.ok(part && !("details" in part)));
+  }
+});

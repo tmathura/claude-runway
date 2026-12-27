@@ -495,3 +495,45 @@ test("a bar that empties to a share that warns has the colours of the new part",
     { text: " 60%", style: "warn" }
   ]);
 });
+
+test("the details of a limit say when it resets and what the forecast is", async (t) => {
+  // 11 November 2026 is a Wednesday.
+  const on = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute).getTime();
+  const now = on(11, 10);
+  const five = (percentUsed: number, reset: number): Limit => ({ kind: "five_hour", percentUsed, resetsAt: new Date(reset).toISOString() });
+  const seven = (percentUsed: number, reset: number): Limit => ({ ...five(percentUsed, reset), kind: "seven_day" });
+  const rise = (from: number, to: number, reset: number): ShareReading[] => [
+    { at: now - 15 * MINUTE, percentUsed: from, resetsAt: new Date(reset).toISOString() },
+    { at: now, percentUsed: to, resetsAt: new Date(reset).toISOString() }
+  ];
+  const cases: [string, Limit, ShareReading[], string[]][] = [
+    ["no forecast", five(34, on(11, 12, 30)), [], ["Resets 12:30"]],
+    ["a reset on another day", seven(12, on(16, 14, 5)), [], ["Resets Mon 14:05"]],
+    ["an end at the average pace", five(60, on(11, 14)), [], ["Resets 14:00", "At this pace it ends at 10:40, before the reset"]],
+    ["an end at the recent pace", five(47, on(11, 12, 30)), rise(35, 47, on(11, 12, 30)), ["Resets 12:30", "At this pace it ends at 11:06, before the reset"]],
+    ["an end on another day", seven(50, on(16, 10)), [], ["Resets Mon 10:00", "At this pace it ends at Fri 10:00, before the reset"]],
+    ["a share at the reset", seven(30, on(14, 22)), [], ["Resets Sat 22:00", "At this pace about 60% is used at the reset"]],
+    ["a share just under 100%", seven(49.9, on(14, 22)), [], ["Resets Sat 22:00", "At this pace about 99% is used at the reset"]],
+    ["a limit that is reached", five(100, on(11, 10, 40)), rise(80, 100, on(11, 10, 40)), ["Resets 10:40"]]
+  ];
+
+  for (const [name, limit, recent, details] of cases) {
+    await t.test(name, () => assert.deepEqual(limitPart(limit, recent, now)?.details, details));
+  }
+});
+
+test("the end in the details counts workdays when the option is on", () => {
+  // Tuesday noon, in a window that started on Friday 00:00.
+  const now = new Date(2026, 10, 17, 12).getTime();
+  const limit = { kind: "seven_day", percentUsed: 75, resetsAt: new Date(2026, 10, 20).toISOString() };
+  const end = (workdays: boolean) => limitPart(limit, [], now, null, false, 0, workdays)?.details?.[1];
+
+  assert.equal(end(false), "At this pace it ends at Thu 00:00, before the reset");
+  assert.equal(end(true), "At this pace it ends at Wed 08:00, before the reset");
+});
+
+test("a limit with no reset time has no details", () => {
+  for (const limit of [{ kind: "five_hour", percentUsed: 34 }, { kind: "seven_day", percentUsed: 100 }, { ...fiveHour(34, HALF), resetsAt: "soon" }]) {
+    assert.ok(!("details" in (limitPart(limit, [], NOW) ?? { details: [] })));
+  }
+});

@@ -46,7 +46,7 @@ flowchart LR
 | `hooks/lib/meters.ts` | The cost part and the agents part. |
 | `hooks/lib/layout.ts` | Builds every part, orders them by urgency, and drops whole parts until the row fits the width. |
 | `hooks/lib/alerts.ts` | The short messages: which parts are red, the most urgent one, and the windows that had their message. |
-| `hooks/lib/format.ts` | Text for spans of time, token counts and money, and the shown number of a share. |
+| `hooks/lib/format.ts` | Text for spans of time, clock times, token counts and money, and the shown number of a share. |
 | `tests/runway.test.ts` | The hooks tests, run by `claude plugin test`. |
 
 The files under `hooks/lib/` are pure. They take the view and the time as arguments and return
@@ -134,13 +134,16 @@ sequenceDiagram
   L-->>H: the parts that have a reading
   H->>L: arrange(parts, width)
   L-->>H: parts in order, as many as fit
-  H-->>CC: one Box of Text runs, or nothing
+  H-->>CC: one Box with the row, or nothing
 ```
 
 - The order is alert, then warning, then calm. Inside one state it is `5h`, `7d`, `ctx`, `cache`,
   cost, agents.
 - A row that is too wide loses whole parts: the calm ones first, and inside one state agents, cost,
   `cache`, `ctx`, `7d`, `5h`.
+- A part can have lines of details. The draw hook puts them in a hidden `Box` in the `Box` of the part, and the surface
+  shows it while the pointer is on the part. No hook runs for it. The width and the order of the row do not count it. `layout.ts`
+  gives its width and its place, so that it stays inside the columns of the band.
 - A part can have an extra text (`~70% at reset`, `new task? /clear`). It is added after the parts are chosen, and only
   when the whole row then still fits. So it never pushes out a part. When two parts have one, the `7d` part gets the room
   first, and then the `cache` part: the reverse of the order above, whatever the state of the parts.

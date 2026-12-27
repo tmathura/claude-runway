@@ -96,6 +96,22 @@ The cache part can also say:
 Each bar of the context chart has a colour of its own: green under 75% of the window, yellow from 75% and red from 90%.
 All colours are in the [configuration page](https://github.com/tmathura/claude-runway/blob/main/docs/configuration.md#colours).
 
+## The details of a part
+
+In the desktop app, put the pointer on a part. A small card above it shows the details:
+
+| Part | The card says |
+| --- | --- |
+| `5h`, `7d` | The clock time of the reset. With a forecast: the clock time at which the limit ends, or the share that is used at the reset |
+| `cache` | The clock time at which the cache goes cold, and how much came from the cache at the last count |
+| Cost | What the two figures in the brackets mean |
+
+You miss no warning and no cost without the card: those are in the band itself. The terminal and VS Code show no card,
+because a terminal cuts off what is above the band and VS Code does not support it. The band is the same there.
+
+Nobody has seen the card in the desktop app yet: only its tests ran. If it is cut off or hard to read, please open an
+issue.
+
 ## The messages
 
 When the `5h`, `7d` or `ctx` part turns red, the mod also shows one short message, such as `5-hour limit: 92% used, ends in
