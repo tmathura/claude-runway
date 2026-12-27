@@ -100,7 +100,7 @@ The wisp has fixed colours ([wisp.md](wisp.md)).
 | Yellow (`warning`), red (`error`) | A part, or a piece of it, that warns | The states in the mod's README |
 | Yellow (`warning`), red (`error`) | A bar of the context chart | 75% of the window or more, and 90% or more |
 | Dim | The separators, the secondary figures, such as `~70% at reset`, and `new task? /clear` | Less important |
-| Red (`error`) and dim in turn | `ends in` of the `5h` part | The recent pace ends the limit within 30 minutes |
+| Red (`error`) and dim in turn. With `Less motion` on, only red | `ends in` of the `5h` part | The recent pace ends the limit within 30 minutes |
 | The colour of normal text | The other figures | Nothing |
 | Red `#e5341d`, orange `#d75f00`, yellow `#a87b00` | The 5-hour share, only while it burns | The last prompt took 1 point of the limit or more |
 
