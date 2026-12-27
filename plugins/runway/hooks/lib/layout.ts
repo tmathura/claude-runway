@@ -19,6 +19,8 @@ export type Facts = {
   // The bars that empty, and the frame that shows now.
   drains: Drain[];
   frame: number;
+  // The 7-day limit counts only workdays.
+  workdays?: boolean;
 };
 
 const URGENCY: Record<Tone, number> = { alert: 0, warn: 1, calm: 2 };
@@ -36,7 +38,7 @@ export function describe(view: View, facts: Facts): Part[] {
     }
     const drain = facts.drains.find((entry) => entry.kind === kind && entry.to === reading.percentUsed);
     const cells = drain ? drain.cells - facts.frame : 0;
-    return limitPart(reading, recent, facts.now, facts.burn, facts.isDim, cells);
+    return limitPart(reading, recent, facts.now, facts.burn, facts.isDim, cells, facts.workdays);
   };
 
   const parts = [

@@ -49,7 +49,7 @@ const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean 
 type Pulse = { timer: { cancel: () => void } | null; isDim: boolean };
 // askedAt is the start of the look that uses the store. contexts counts the times that the context
 // started again.
-type Talk = { askedAt: number | null; isContextTold: boolean; contexts: number };
+type Talk = { askedAt: number | null; isContextTold: boolean; contexts: number; workdays: boolean };
 type Emptying = { timer: { cancel: () => void } | null; drains: Drain[]; frame: number };
 
 export const register: Register = (on, options) => {
@@ -63,7 +63,8 @@ export const register: Register = (on, options) => {
   const emptying: Emptying = { timer: null, drains: [], frame: 0 };
   // Counts the starts and the ends, so that an event from before one leaves the animations alone.
   let era = 0;
-  const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0 };
+  const workdays = options.workdays === true;
+  const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0, workdays };
 
   const endBurn = () => {
     burning?.cancel();
@@ -237,7 +238,7 @@ export const register: Register = (on, options) => {
     const now = await $.clock.now();
     const model = await $.session.model().catch(() => null);
     const { drains, frame } = emptying;
-    const facts = { now, model, isWorking: e.props.isWorking, burn, isDim: pulse.isDim, drains, frame };
+    const facts = { now, model, isWorking: e.props.isWorking, burn, isDim: pulse.isDim, drains, frame, workdays };
     const parts = arrange(describe(await read($, view), facts), e.props.bodyColumns);
     if (parts.length === 0) {
       return next(e);
@@ -265,7 +266,7 @@ async function warn($: EngineInterface, talk: Talk, ownContexts: number) {
   let isAsking = false;
   try {
     const now = await $.clock.now();
-    const alerts = alertsOf(await read($, view), now);
+    const alerts = alertsOf(await read($, view), now, talk.workdays);
     if (talk.askedAt !== null && now - talk.askedAt < TICK_MS) {
       return;
     }

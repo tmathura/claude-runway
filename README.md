@@ -30,8 +30,8 @@ claude plugin marketplace add tmathura/claude-runway
 claude plugin install runway@tmathura-runway
 ```
 
-The band shows after the first answer of a session. The mod has one option, for its short messages:
-[docs/configuration.md](docs/configuration.md#options).
+The band shows after the first answer of a session. The mod has two options, for its short messages and
+for a workweek from Monday to Friday: [docs/configuration.md](docs/configuration.md#options).
 
 ## Usage
 

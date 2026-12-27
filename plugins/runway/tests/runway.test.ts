@@ -2519,3 +2519,24 @@ for (const alerts of [true, false]) {
     expect(it.store.has("alerts")).toBe(alerts);
   });
 }
+
+const WARNS = { row: "7d ▰▰▰▰▰▰▱▱ 75% 2d12h ends in 1d12h", said: [] };
+const ALERTS = { row: "7d ▰▰▰▰▰▰▱▱ 75% 2d12h ends in 20h", said: ["7-day limit: 75% used, ends in 20h"] };
+
+for (const [name, options, expected] of [
+  ["no option", {}, WARNS],
+  ["the option workdays off", { workdays: false }, WARNS],
+  ["the option workdays on", { workdays: true }, ALERTS]
+] as const) {
+  test(`with ${name} the band and the message of the 7-day limit agree`, { options }, async ($, on) => {
+    const resetsAt = new Date(2026, 10, 20).toISOString();
+    const it = world(on, [{ ...NOTHING, rateLimits: [{ kind: "seven_day", percentUsed: 75, resetsAt }] }]);
+    const said = messages(on);
+    // Tuesday noon, in a window that started on Friday 00:00.
+    await it.clock.advance(new Date(2026, 10, 17, 12).getTime() - NOW);
+    await after(it, $.session.start(START));
+
+    expect(await shown($, "terminal")).toBe(expected.row);
+    expect(textsOf(said)).toEqual(expected.said);
+  });
+}

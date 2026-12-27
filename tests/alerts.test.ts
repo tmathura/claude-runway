@@ -142,3 +142,29 @@ test("an entry goes one minute after its reset time", () => {
   assert.deepEqual(withTold([entry], [], NOW + MINUTE - 1), [entry]);
   assert.deepEqual(withTold([entry], [], NOW + MINUTE), []);
 });
+
+test("the 7-day limit counts only workdays when it is told to", () => {
+  // Tuesday noon, in a window that started on Friday 00:00.
+  const now = new Date(2026, 10, 17, 12).getTime();
+  const resetsAt = new Date(2026, 10, 20).toISOString();
+  const view = { ...EMPTY, limits: [{ kind: "seven_day", percentUsed: 75, resetsAt }] };
+
+  assert.deepEqual(alertsOf(view, now), []);
+  assert.deepEqual(alertsOf(view, now, true), [
+    { kind: "seven_day", resetsAt, text: "7-day limit: 75% used, ends in 20h" }
+  ]);
+});
+
+test("with workdays the real time until the end gives the order", () => {
+  // The 7-day limit has 22 minutes of workday time, which end on Monday. The 5-hour limit ends in 25 minutes.
+  const now = new Date(2026, 10, 13, 23, 45).getTime();
+  const limits = [
+    { kind: "seven_day", percentUsed: 98.5, resetsAt: new Date(2026, 10, 19, 23, 45).toISOString() },
+    { kind: "five_hour", percentUsed: 70, resetsAt: new Date(now + 4 * HOUR).toISOString() }
+  ];
+
+  assert.deepEqual(alertsOf({ ...EMPTY, limits }, now, true).map((alert) => alert.text), [
+    "5-hour limit: 70% used, ends in 25m",
+    "7-day limit: 99% used, ends in 2d"
+  ]);
+});

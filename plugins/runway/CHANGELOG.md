@@ -2,6 +2,11 @@
 
 ## Runway mod
 
+### 0.14.0
+
+- A new option, `Count only workdays`, for a workweek from Monday to Friday. The pace of the `7d` part then stands still
+  in the weekend, so a normal week gives no warning. It is off by default. Turn it on in `/config`.
+
 ### 0.13.0
 
 - When the `5h`, `7d` or `ctx` part turns red, the mod shows one short message for 8 seconds, such as `5-hour limit: 92%
