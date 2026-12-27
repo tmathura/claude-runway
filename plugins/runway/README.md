@@ -9,7 +9,7 @@ that run.
 ```
 
 The most urgent part comes first: an alert, then a warning, then the rest. When the window is narrow, the least urgent parts are
-dropped whole, so the band is always one row. Only with [the wisp](#the-wisp) it has three.
+dropped whole, so the band is always one row. Only with [the wisp](#the-wisp) it has three, and then no part is dropped.
 
 ## The parts
 
@@ -113,8 +113,9 @@ In the desktop app, put the pointer on a part. A small card above it shows the d
 You miss no warning and no cost without the card: those are in the band itself. The terminal and VS Code show no card,
 because a terminal cuts off what is above the band and VS Code does not support it. The band is the same there.
 
-With [the wisp](#the-wisp), a full-screen terminal has room for the card, so it shows there too. The card then
-has one line when that fits. When it does not fit, the terminal shows only its last words. A wider window helps.
+With [the wisp](#the-wisp), a full-screen terminal has room for the card, so it shows there too. The card of a part in the
+first two rows then opens below the part. It has one line when that fits. When it does not fit, the terminal can cut off a
+part of the card: the `cache` card then shows only the time at which the cache goes cold. A wider window helps.
 
 Nobody has seen the card in the desktop app yet: only its tests ran. If it is cut off or hard to read, please open an
 issue.
@@ -136,9 +137,11 @@ states. Each one has its own shape and colours while it is calm, while Claude wo
 When a limit is reached, the cache is cold, a part is red or yellow, or a prompt cost much, all four look the same. Only
 the short start of the sleep still has the look of your wisp.
 
-- With the wisp, the band has 3 rows, and the text is in the middle one.
-- It shows only when there is room: 3 rows, and enough columns for every part of the band and the wisp side by side,
-  with 4 free columns more to appear. Otherwise it goes away, and the band is one row as before. It never pushes out a part.
+- With the wisp, the band has 3 rows, and each part has its own: `5h` and `7d` in the first one, `ctx` and `cache` in the
+  second, the cost and the agents in the third. A yellow or red part comes first in its row.
+  [This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisp-band.svg) shows it.
+- It shows only when there is room: 3 rows, and enough columns for the wisp beside each of them, also for the flames while
+  agents run, with 4 free columns more to appear. Otherwise it goes away, and the band is one row as before. It never pushes out a part.
 
 The wisp shows the state of the session. When more than one of these holds, it shows the first one:
 
@@ -149,7 +152,7 @@ The wisp shows the state of the session. When more than one of these holds, it s
 | A part is red | Red, with wide eyes. It shakes for a moment |
 | A part is yellow | Yellow, with wide eyes and a drop of sweat |
 | Agents run | Small flames beside it, one for each agent, three at most |
-| Claude works | It looks up toward the text, with three dots beside it |
+| Claude works | It looks up toward the text, with three dots beside it. A dot that would cover text is left out |
 | Claude waits for you | Calm |
 
 Two things play once, and then the wisp shows the state again:

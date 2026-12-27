@@ -183,6 +183,14 @@ test("the race goes to the end of its way and back, by whole columns", () => {
   }
 });
 
+test("only the race may cover text", () => {
+  const others = [...COSTLY, ...STATES.flatMap((state) => [...actOf(state, 3).moves, actOf(state, 3).still])];
+  assert.ok(others.every((scene) => !scene.coversText));
+  for (let frame = 0; frame < RACE_FRAMES; frame += 1) {
+    assert.equal(raceScene(frame, 60).coversText, true);
+  }
+});
+
 test("the trail has four colours behind the wisp, and does not go farther than the wisp may", () => {
   const trail = (frame: number, way: number) => (raceScene(frame, way).beside ?? []).map(({ body, x, y }) => [body, x, y]);
 

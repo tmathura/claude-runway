@@ -69,13 +69,17 @@ export function width(parts: Part[]): number {
   return columnsOf(parts.map((part) => part.runs.map((run) => run.text).join("")).join(SEPARATOR));
 }
 
+// The column in which a part of the row starts.
+export function startOf(row: Part[], index: number): number {
+  return index === 0 ? 0 : width(row.slice(0, index)) + columnsOf(SEPARATOR);
+}
+
 // The width of the card of a part in the row, and how far it moves from the left edge of its part.
 export function placeCard(row: Part[], index: number, columns?: number): { width: number; left: number } {
   const room = isNumber(columns) ? columns : Infinity;
-  const start = index === 0 ? 0 : width(row.slice(0, index)) + columnsOf(SEPARATOR);
   const card = Math.min(room, Math.max(...(row[index]?.details ?? []).map(columnsOf)));
   // The surface cuts a card off at the edge of the band.
-  return { width: card, left: Math.min(0, room - card - start) };
+  return { width: card, left: Math.min(0, room - card - startOf(row, index)) };
 }
 
 export function arrange(parts: Part[], columns?: number): Part[] {

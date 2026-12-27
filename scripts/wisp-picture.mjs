@@ -3,7 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { COSTLY, actOf, raceScene } from "../plugins/runway/hooks/lib/acts.ts";
-import { cellsOf, drawings, elements, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
+import { gridOf, roomsOf, rowsOf } from "../plugins/runway/hooks/lib/grid.ts";
+import { arrange, columnsOf, describe } from "../plugins/runway/hooks/lib/layout.ts";
+import { EMPTY } from "../plugins/runway/hooks/lib/view.ts";
+import { CHARACTERS, cellsOf, drawings, elements, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
 
 const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "docs");
 
@@ -20,6 +23,33 @@ const STATES = ["reached", "asleep", "red", "yellow", "agents", "works", "calm"]
 
 const DARK = "#0c0c0c";
 const LIGHT = "#ffffff";
+
+const CELL = { width: 2 * DOT.width, height: 2 * DOT.height };
+const BAND = { columns: 90, margin: 24, baseline: 18 };
+const BAND_SIZE = { width: BAND.columns * CELL.width + 2 * BAND.margin, height: 3 * CELL.height + 2 * BAND.margin };
+// The band takes these colours from the theme. The key is the colour of the plain text.
+const STYLES = {
+  [LIGHT]: { dim: "#999999", label: "#b1b9f9", quiet: "#af87ff", good: "#4eba65" },
+  [DARK]: { dim: "#666666", label: "#5769f7", quiet: "#8700ff", good: "#2c7a39" }
+};
+
+const MINUTE = 60_000;
+const NOW = Date.parse("2026-11-13T10:00:00Z");
+const inMinutes = (minutes) => new Date(NOW + minutes * MINUTE).toISOString();
+// Made-up figures.
+const VIEW = {
+  ...EMPTY,
+  limits: [
+    { kind: "five_hour", percentUsed: 37, resetsAt: inMinutes(149) },
+    { kind: "seven_day", percentUsed: 30, resetsAt: inMinutes(83 * 60) }
+  ],
+  context: { tokens: 480_000, window: 1_000_000 },
+  history: [433_000, 447_000, 460_000, 480_000],
+  cache: { at: NOW - MINUTE, read: 9500, written: 300, fresh: 200, model: null },
+  usd: 42.08,
+  last: { usd: 1.58, fiveHourPoints: 1.5 },
+  agents: { running: 3, total: 12 }
+};
 
 function drawingPaths({ rows, body, light }) {
   // Only for its check: a drawing that the terminal cannot show must not get a picture.
@@ -67,6 +97,57 @@ function sceneTile([name, scene], index, top, textColour) {
     `<text x="${SCENE.width / 2}" y="${NAME_LINE}" fill="${textColour}">${name}</text>`,
     "</g>"
   ];
+}
+
+function bandRun({ text, style, color, backgroundColor }, column, y, textColour) {
+  const x = column * CELL.width;
+  if (color) {
+    return [...text].flatMap((character, i) =>
+      [color, backgroundColor].flatMap((colour, isBack) => {
+        // The place of a character is the sum of its dots, and the background has the other ones.
+        const place = CHARACTERS.indexOf(character) ^ (isBack ? 15 : 0);
+        const dots = [0, 1, 2, 3]
+          .filter((dot) => place & (2 ** dot))
+          .map((dot) => {
+            const left = x + i * CELL.width + (dot % 2) * DOT.width;
+            const top = y * CELL.height + Math.floor(dot / 2) * DOT.height;
+            return `M${left} ${top}h${DOT.width}v${DOT.height}h-${DOT.width}z`;
+          });
+        return colour && dots.length > 0 ? [`<path fill="${colour}" d="${dots.join("")}"/>`] : [];
+      })
+    );
+  }
+  // The length keeps each text in its columns, in every font.
+  const place = `x="${x}" y="${y * CELL.height + BAND.baseline}" textLength="${columnsOf(text) * CELL.width}"`;
+  const fill = STYLES[textColour][style] ?? textColour;
+  return style
+    ? [`<text ${place} lengthAdjust="spacingAndGlyphs" xml:space="preserve" fill="${fill}">${text}</text>`]
+    : [];
+}
+
+function bandTile(grid, _index, top, textColour) {
+  return [
+    `<g transform="translate(${BAND.margin} ${top + BAND.margin})" font-family="monospace" font-size="20" text-anchor="start">`,
+    ...grid.flatMap((runs, y) => {
+      let column = 0;
+      return runs.flatMap((run) => {
+        const start = column;
+        column += columnsOf(run.text);
+        return bandRun(run, start, y, textColour);
+      });
+    }),
+    "</g>"
+  ];
+}
+
+export function bandPicture() {
+  const { running } = VIEW.agents;
+  const facts = { now: NOW, model: null, isWorking: false, burn: null, isDim: false, drains: [], frame: 0 };
+  const rooms = roomsOf(BAND.columns, running);
+  const rows = rowsOf(describe(VIEW, facts)).map((row, y) => arrange(row, rooms[y]));
+  const grid = gridOf(rows, BAND.columns, actOf("agents", running).still);
+  const title = "The band with the wisp and three agents, on a dark and on a light background";
+  return svgOf(title, [grid], 1, BAND_SIZE, bandTile);
 }
 
 export function picture() {
@@ -125,4 +206,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.writeFileSync(path.join(DOCS, "wisp.svg"), picture());
   fs.writeFileSync(path.join(DOCS, "wisp-states.svg"), statesPicture());
   fs.writeFileSync(path.join(DOCS, "wisps.svg"), elementsPicture());
+  fs.writeFileSync(path.join(DOCS, "wisp-band.svg"), bandPicture());
 }

@@ -2746,6 +2746,9 @@ test("a band whose parts have no details has no card, on every surface", async (
 const WISP_ON = { options: { wisp: "water" } };
 const WISP = ["  ▄█▄  ", "▗▛▀█▀▜▖", "▝▜▀█▀▛▘"];
 const BARE_ROW = "5h ▰▰▰▱▱▱▱▱ 34% │ ctx 60k 30% │ ≈ $1.50";
+const BARE_ROWS = BARE_ROW.split(" │ ");
+// The first row is the longest one.
+const BARE_STAY = BARE_ROWS[0]!.length + 10;
 
 async function drawn($: Engine, surface: (typeof SURFACES)[number], columns: number, props = {}) {
   const ui = await $.ui.mount({ ...band(columns, false, props), surface } as never);
@@ -2764,11 +2767,14 @@ const lineOf = (element: Drawn): string => {
   return inFlow.map(lineOf).join("").padEnd(Number(element.props?.width ?? 0));
 };
 
-// The three rows with the wisp, or the one row without it.
-const linesOf = (root: Drawn) => (root.props?.mono ? elementsOf(root).map(lineOf) : [lineOf(root)]);
+const isCard = (element: Drawn) => element.props?.display === "none";
 
-const withWisp = (text: string, columns: number) =>
-  WISP.map((line, y) => `${(y === 1 ? text : "").padEnd(columns - 8)}${line} `);
+// The three rows with the wisp, or the one row without it.
+const linesOf = (root: Drawn) =>
+  root.props?.mono ? elementsOf(root).filter((child) => !isCard(child)).map(lineOf) : [lineOf(root)];
+
+const withWisp = (texts: string[], columns: number) =>
+  WISP.map((line, y) => `${(texts[y] ?? "").padEnd(columns - 7)}${line}`);
 
 for (const [name, options] of [
   ["no option", {}],
@@ -2797,15 +2803,15 @@ test("with the option on the band has three rows with the wisp, on every surface
   for (const surface of SURFACES) {
     const root = await drawn($, surface, 80);
     expect(root.props).toEqual({ mono: true, flexDirection: "column" });
-    expect(linesOf(root)).toEqual(withWisp(BARE_ROW, 80));
+    expect(linesOf(root)).toEqual(withWisp(BARE_ROWS, 80));
 
     // Each cell of the wisp has its own Box, and one Box holds what is between two of them.
     const rows = elementsOf(root);
     const widths = rows.map((row) => elementsOf(row).map((box) => box.props?.width));
     expect(widths).toEqual([
-      [74, 1, 1, 1, 3],
-      [72, 1, 1, 1, 1, 1, 1, 1, 1],
-      [72, 1, 1, 1, 1, 1, 1, 1, 1]
+      [75, 1, 1, 1, 2],
+      [73, 1, 1, 1, 1, 1, 1, 1],
+      [73, 1, 1, 1, 1, 1, 1, 1]
     ]);
     for (const row of rows) {
       expect(row.props).toEqual({ minHeight: 1 });
@@ -2826,16 +2832,14 @@ test("the texts keep their looks beside the wisp, on every surface", WISP_ON, as
     await ui.unmount();
 
     const looks = texts.map(({ text, props }) => [text, props.color ?? (props.dimColor ? "dim" : "none")]);
-    expect(looks.slice(3, -14)).toEqual([
+    expect(looks.filter(([, look]) => !String(look).startsWith("#"))).toEqual([
       ["5h ", "suggestion"],
       ["▰▰▰", "success"],
       ["▱▱▱▱▱", "dim"],
       [" 34%", "none"],
-      [" │ ", "dim"],
       ["ctx ", "suggestion"],
       ["60k", "none"],
       [" 30%", "dim"],
-      [" │ ", "dim"],
       ["≈ $1.50", "merged"]
     ]);
   }
@@ -2844,23 +2848,23 @@ test("the texts keep their looks beside the wisp, on every surface", WISP_ON, as
 test("a band with no room for the wisp, or with an error in it, is one row, on every surface", WISP_ON, async ($, on) => {
   world(on, [bare]);
   await $.session.start(START);
-  const stay = BARE_ROW.length + 10;
-  const cases: [string, number, Record<string, unknown>][] = [
+  const cases: [string, number, Record<string, unknown>, string?][] = [
     ["two rows", 80, { maxRows: 2 }],
     ["an unknown number of rows", 80, { maxRows: undefined }],
     ["an unknown number of columns", 80, { bodyColumns: undefined }],
-    ["too few columns", stay - 1, {}],
+    // The one row then drops parts.
+    ["too few columns", BARE_STAY - 1, {}, BARE_ROWS[0]],
     ["a collapsed band", 80, { isCollapsed: true }],
     ["more columns than a computer can hold", Number.MAX_SAFE_INTEGER, {}]
   ];
 
   for (const surface of SURFACES) {
-    for (const [name, columns, props] of cases) {
+    for (const [name, columns, props, row = BARE_ROW] of cases) {
       expect([name, linesOf(await drawn($, surface, 80)).length]).toEqual([name, 3]);
       const root = await drawn($, surface, columns, props);
-      expect([name, root.props ?? {}, linesOf(root)]).toEqual([name, {}, [BARE_ROW]]);
+      expect([name, root.props ?? {}, linesOf(root)]).toEqual([name, {}, [row]]);
       // The wisp has to come again, and that takes more room.
-      expect([name, linesOf(await drawn($, surface, stay + 3)).length]).toEqual([name, 1]);
+      expect([name, linesOf(await drawn($, surface, BARE_STAY + 3)).length]).toEqual([name, 1]);
     }
   }
 });
@@ -2868,13 +2872,12 @@ test("a band with no room for the wisp, or with an error in it, is one row, on e
 test("a survey or a row with no part takes the wisp away, on every surface", WISP_ON, async ($, on) => {
   world(on, [bare]);
   await $.session.start(START);
-  const stay = BARE_ROW.length + 10;
 
   for (const surface of SURFACES) {
     for (const [columns, props] of [[80, { hasSurvey: true }], [5, {}], [0, {}]] as const) {
       expect(linesOf(await drawn($, surface, 80))).toHaveLength(3);
       expect(await shown($, surface, columns, props)).toBe("");
-      expect(linesOf(await drawn($, surface, stay))).toHaveLength(1);
+      expect(linesOf(await drawn($, surface, BARE_STAY))).toHaveLength(1);
     }
   }
 });
@@ -2892,7 +2895,7 @@ test("with no reading there is no wisp, on every surface", WISP_ON, async ($, on
 test("each surface remembers if its wisp shows", WISP_ON, async ($, on) => {
   world(on, [bare]);
   await $.session.start(START);
-  const stay = BARE_ROW.length + 10;
+  const stay = BARE_STAY;
   const rows = async (columns: number) => {
     const counts: number[] = [];
     for (const surface of SURFACES) {
@@ -2920,83 +2923,201 @@ const CALM_PARTS = [
   "1 agent running"
 ];
 
-async function startFull($: Engine, on: On) {
-  const both = (percentUsed: number, tokens: number, usd: number) => {
-    const reading = usage(percentUsed, tokens, usd);
-    return { ...reading, rateLimits: [...reading.rateLimits, SEVEN] };
-  };
+// The three rows of these parts.
+const CALM_ROWS = [0, 2, 4].map((first) => CALM_PARTS.slice(first, first + 2).join(" │ "));
+// The first row is as long as the last one, which needs 2 columns more for the flame of its agent.
+const CALM_STAY = CALM_ROWS[2]!.length + 12;
+
+const both = (percentUsed: number, tokens: number, usd: number) => {
+  const reading = usage(percentUsed, tokens, usd);
+  return { ...reading, rateLimits: [...reading.rateLimits, SEVEN] };
+};
+
+async function startFull($: Engine, on: On, agents = 1) {
   const it = world(on, [both(34, 60_000, 1), both(35, 60_000, 1.5), both(36.5, 80_000, 2.08)]);
-  it.agents = [{ status: "running" }];
+  it.agents = Array.from({ length: agents }, () => ({ status: "running" }));
   await $.session.start(START);
   await $.turn.complete(TURN as never);
   await $.turn.complete(TURN as never);
   // The burn of the 5-hour share ends.
   await it.clock.advance(1000);
+  return it;
 }
+
+// The rows of the texts with the wisp and one flame for each agent, three at most.
+const withFlames = (texts: string[], columns: number, agents: number) => {
+  const flames = Math.min(agents, 3);
+  const rows = withWisp(texts, columns);
+  rows[2] = `${texts[2]!.padEnd(columns - 7 - 4 * flames)}${"▄▀▄ ".repeat(flames)}${WISP[2]}`;
+  return rows;
+};
 
 test("the card of a part stays beside the wisp, in one line when it fits, on every surface", WISP_ON, async ($, on) => {
   await startFull($, on);
-  const row = CALM_PARTS.join(" │ ");
 
   for (const surface of SURFACES) {
-    for (const [columns, isCostInOneLine] of [[row.length + 14, false], [220, true]] as const) {
+    for (const [columns, inOneLine] of [
+      [CALM_STAY + 4, ["5h"]],
+      [120, ["5h", "7d", "cache"]],
+      [220, ["5h", "7d", "cache", "cost"]]
+    ] as const) {
       const ui = await $.ui.mount({ ...band(columns), surface } as never);
       expect(await ui.findAll({ type: "Box", key: "context" })).toEqual([]);
+      const root = (await ui.drawn()) as unknown as Drawn;
+      // The cards that open downward come after the rows, so that they are on top of them.
+      expect(elementsOf(root).map(isCard)).toEqual([false, false, false, true, true, true]);
+      const down = elementsOf(root).slice(3);
+      const partBoxes = elementsOf(root).slice(0, 3).map((row) =>
+        elementsOf(row).flatMap(elementsOf).filter((element) => element.type === "Box")
+      );
+      expect(partBoxes.map((boxes) => boxes.map((box) => box.hover))).toEqual([
+        [{ scope: "5h" }, { scope: "7d" }],
+        [{ scope: "cache" }],
+        [undefined]
+      ]);
 
-      for (const [id, index, isInOneLine] of [
-        ["5h", 0, true],
-        ["7d", 1, true],
-        ["cache", 3, true],
-        ["cost", 4, isCostInOneLine]
+      for (const [id, y, index] of [
+        ["5h", 0, 0],
+        ["7d", 0, 1],
+        ["cache", 1, 3],
+        ["cost", 2, 4]
       ] as const) {
         const [part, ...others] = await ui.findAll({ type: "Box", key: id });
         expect(others).toEqual([]);
-        const card = part?.children.at(-1) as Drawn;
+        const isDown = y < 2;
+        const inside = (part?.children as unknown as Drawn[]).filter(isCard);
+        expect(inside).toHaveLength(isDown ? 0 : 1);
+        const card = isDown ? down[["5h", "7d", "cache"].indexOf(id)]! : inside[0]!;
+
         const lines = elementsOf(card).map(lineOf);
-        expect(lines).toHaveLength(isInOneLine ? 1 : 2);
+        expect([columns, id, lines.length]).toEqual([columns, id, (inOneLine as readonly string[]).includes(id) ? 1 : 2]);
         expect(lines.join(" · ").split(" · ")).toHaveLength(id === "5h" ? 1 : 2);
 
-        const text = CALM_PARTS[index]!;
-        const extra = columns === 220 && index > 1 ? EXTRA.length : 0;
+        const start = CALM_ROWS[y]!.indexOf(CALM_PARTS[index]!);
         const width = Math.min(columns - 10, Math.max(...lines.map((line) => line.length)));
+        const left = Math.min(0, columns - 10 - start - width);
+        expect(start + left >= 0 && start + left + width <= columns - 10).toBe(true);
         expect(card.props).toEqual({
           position: "absolute",
-          bottom: 1,
-          left: Math.min(0, columns - 10 - row.indexOf(text) - extra - width),
+          ...(isDown ? { top: y + 1, left: start + left } : { bottom: 1, left }),
           width,
           flexDirection: "column",
           backgroundColor: "userMessageBackground",
           display: "none"
         });
-        expect(card.hover).toEqual({ display: "flex" });
+        // A card that is no child of its part shows with it through the group that both name.
+        expect(card.hover).toEqual(isDown ? { display: "flex", scope: id } : { display: "flex" });
       }
       await ui.unmount();
     }
   }
 });
 
+test("a card is inside the columns beside the wisp at each width", WISP_ON, async ($, on) => {
+  await startFull($, on);
+  await drawn($, "terminal", 200);
+
+  for (let columns = 200; columns >= CALM_STAY; columns -= 1) {
+    const cards = elementsOf(await drawn($, "terminal", columns)).filter(isCard);
+    expect(cards).toHaveLength(3);
+    for (const { props } of cards) {
+      const [left, width] = [Number(props?.left), Number(props?.width)];
+      expect([columns, left >= 0 && left + width <= columns - 10]).toEqual([columns, true]);
+    }
+  }
+});
+
+test("a part with a colour goes to the front of its own row, and its card goes with it, on every surface", WISP_ON, async ($, on) => {
+  const it = await startFull($, on);
+  // The cache is cold.
+  await it.clock.advance(61 * MINUTE);
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...band(100), surface } as never);
+    const root = (await ui.drawn()) as unknown as Drawn;
+    await ui.unmount();
+    const texts = linesOf(root).map((line) => line.slice(0, 80).trimEnd());
+    expect(texts[0]!.startsWith("5h ▰▰▰▱▱▱▱▱ 37% 1h28m │ 7d ▰▰▱▱▱▱▱▱ 30% 3d10h")).toBe(true);
+    expect(texts[1]).toBe("cache cold · 80k to rewrite │ ctx 80k 40% ▁█ +20k");
+    expect(texts[2]!.startsWith(CALM_ROWS[2]!)).toBe(true);
+    const card = elementsOf(root).find((child) => (child.hover as { scope?: string } | undefined)?.scope === "cache");
+    expect([card?.props?.top, card?.props?.left]).toEqual([2, 0]);
+  }
+});
+
+test("a part with no reading leaves no gap, and the band keeps its three rows, on every surface", WISP_ON, async ($, on) => {
+  world(on, [{ ...NOTHING, context: { tokens: 60_000, window: 200_000 } }]);
+  await $.session.start(START);
+
+  for (const surface of SURFACES) {
+    expect(linesOf(await drawn($, surface, 80))).toEqual(withWisp(["", "ctx 60k 30%", ""], 80));
+  }
+});
+
+test("three agents have their flames at a width at which one row has no room for the wisp, on every surface", WISP_ON, async ($, on) => {
+  await startFull($, on, 3);
+  const texts = [CALM_ROWS[0]!, CALM_ROWS[1]!, CALM_ROWS[2]!.replace("1 agent", "3 agents")];
+  const stay = texts[2]!.length + 20;
+  expect(texts.join(" │ ").length + 10 > stay + 4).toBe(true);
+
+  for (const surface of SURFACES) {
+    expect(linesOf(await drawn($, surface, stay + 3))).toHaveLength(1);
+    const withExtra = [texts[0]! + EXTRA, ...texts.slice(1)];
+    expect(linesOf(await drawn($, surface, stay + 4))).toEqual(withFlames(withExtra, stay + 4, 3));
+    expect(linesOf(await drawn($, surface, stay))).toHaveLength(3);
+    expect(linesOf(await drawn($, surface, stay - 1))).toHaveLength(1);
+  }
+});
+
+test("agents that start take the wisp away when only their flames have no room, and it comes back after them", WISP_ON, async ($, on) => {
+  const it = await startFull($, on, 0);
+  // The first row is the longest one until an agent runs.
+  const columns = CALM_STAY - 1;
+  const rowsAt = async (width: number) => linesOf(await drawn($, "terminal", width)).length;
+  expect(await rowsAt(WIDE)).toBe(3);
+  expect(await rowsAt(columns)).toBe(3);
+
+  await runAgents($, it, 1);
+  expect(await rowsAt(columns)).toBe(1);
+  await runAgents($, it, 0);
+  expect(await rowsAt(columns)).toBe(1);
+  expect(await rowsAt(CALM_ROWS[0]!.length + 14)).toBe(3);
+});
+
+test("the flames keep their room while a red part hides them", WISP_ON, async ($, on) => {
+  await startFull($, on);
+  await $.session.measure({ ...both(36.5, 196_000, 2.08), changed: ["context"] } as never);
+  expect(await pose($)).toEqual(POSES.red);
+
+  const lines = linesOf(await drawn($, "terminal", CALM_STAY));
+  expect(lines).toHaveLength(3);
+  expect(lines[2]).toBe(withWisp(CALM_ROWS, CALM_STAY)[2]);
+  expect(linesOf(await drawn($, "terminal", CALM_STAY - 1))).toHaveLength(1);
+});
+
 // The expected parts do not depend on the option, so the band has the same ones with it on and off.
 for (const wisp of ["off", "water"]) {
   test(`with the option ${wisp} the band has every part that fits, at each width`, { options: { wisp } }, async ($, on) => {
     await startFull($, on);
-    const all = CALM_PARTS.join(" │ ").length;
+    const up = Array.from({ length: 200 }, (_, index) => index + 1);
 
-    for (let columns = 1; columns <= 200; columns += 1) {
-      const fits = CALM_PARTS.map((_, index) => CALM_PARTS.slice(0, index + 1).join(" │ "));
-      const expected = fits.findLast((text) => text.length <= columns) ?? "";
-      const root = await drawn($, "terminal", columns);
-      const lines = linesOf(root);
-      const isShown = wisp === "water" && columns >= all + 14;
+    // A wisp that shows stays down to fewer columns than it needs to come.
+    for (const [widths, limit] of [[up, CALM_STAY + 4], [[...up].reverse(), CALM_STAY]] as const) {
+      for (const columns of widths) {
+        const lines = linesOf(await drawn($, "terminal", columns));
+        if (wisp === "water" && columns >= limit) {
+          const hasExtra = CALM_ROWS[0]!.length + EXTRA.length <= columns - 10;
+          const texts = [CALM_ROWS[0]! + (hasExtra ? EXTRA : ""), ...CALM_ROWS.slice(1)];
+          expect([columns, lines]).toEqual([columns, withFlames(texts, columns, 1)]);
+          continue;
+        }
 
-      expect([columns, lines.length]).toEqual([columns, isShown ? 3 : 1]);
-      if (isShown) {
-        const [top, middle, bottom] = withWisp(lines[1]!.slice(0, columns - 8).trimEnd(), columns);
-        // The small flame of the agent that runs.
-        expect(lines).toEqual([top, middle, `${bottom!.slice(0, columns - 12)}▄▀▄${bottom!.slice(columns - 9)}`]);
+        const fits = CALM_PARTS.map((_, index) => CALM_PARTS.slice(0, index + 1).join(" │ "));
+        const expected = fits.findLast((text) => text.length <= columns) ?? "";
+        expect([columns, lines.length]).toEqual([columns, 1]);
+        expect([columns, lines[0]!.replace(EXTRA, "")]).toEqual([columns, expected]);
+        expect(lines[0]!.length <= columns).toBe(true);
       }
-      const text = isShown ? lines[1]!.slice(0, columns - 8).trimEnd() : lines[0]!;
-      expect([columns, text.replace(EXTRA, "")]).toEqual([columns, expected]);
-      expect(text.length <= (isShown ? columns - 10 : columns)).toBe(true);
     }
   });
 }
@@ -3007,13 +3128,13 @@ const WORKING = { isWorking: true };
 
 // The still pose of each state: the last 20 columns of the three rows.
 const POSES = {
-  calm: ["              ▄█▄   ", "            ▗▛▀█▀▜▖ ", "            ▝▜▀█▀▛▘ "],
-  works: ["     ▀ ▀ ▀    ▄█▄   ", "            ▗▌▌▌▌▜▖ ", "            ▝▜███▛▘ "],
-  agents: ["              ▄█▄   ", "            ▗▛▀█▀▜▖ ", "        ▄▀▄ ▝▜▀█▀▛▘ "],
-  yellow: ["           ▙  ▄▄█▖  ", "            ▗▛███▜▖ ", "            ▝▜▀█▀▛▘ "],
-  red: ["             ▗▖▄▗▖  ", "            ▗▛███▜▖ ", "            ▝▜▀█▀▛▘ "],
-  asleep: ["          ▀█  ▄▄▄   ", "          █▄▗▛███▜▖ ", "            ▝▜▀█▀▛▘ "],
-  reached: ["                    ", "                    ", "             ▗▄█▄▖  "]
+  calm: ["               ▄█▄  ", "             ▗▛▀█▀▜▖", "             ▝▜▀█▀▛▘"],
+  works: ["      ▀ ▀ ▀    ▄█▄  ", "             ▗▌▌▌▌▜▖", "             ▝▜███▛▘"],
+  agents: ["               ▄█▄  ", "             ▗▛▀█▀▜▖", "         ▄▀▄ ▝▜▀█▀▛▘"],
+  yellow: ["            ▙  ▄▄█▖ ", "             ▗▛███▜▖", "             ▝▜▀█▀▛▘"],
+  red: ["              ▗▖▄▗▖ ", "             ▗▛███▜▖", "             ▝▜▀█▀▛▘"],
+  asleep: ["           ▀█  ▄▄▄  ", "           █▄▗▛███▜▖", "             ▝▜▀█▀▛▘"],
+  reached: ["                    ", "                    ", "              ▗▄█▄▖ "]
 };
 const poseOf = (root: Drawn) => linesOf(root).map((line) => line.slice(-20));
 const coloursOf = (element: Drawn): unknown[] => [
@@ -3032,7 +3153,7 @@ const reading = (tokens: number, percentUsed = 34) => ({
 const measure = ($: Engine, tokens: number, percentUsed?: number) =>
   $.session.measure(reading(tokens, percentUsed) as never);
 // The end of a subagent's turn counts the agents, and changes nothing else.
-const runAgents = async ($: Engine, it: World, count: number) => {
+const runAgents = async ($: Engine, it: Pick<World, "agents">, count: number) => {
   it.agents = Array.from({ length: count }, () => ({ status: "running" }));
   await $.turn.complete({ ...TURN, agentId: "a1" } as never);
 };
@@ -3117,7 +3238,7 @@ test("a state that ends goes back to calm with a move", WISP_ON, async ($, on) =
   await it.clock.advance(9 * FRAME);
   it.draws = 0;
 
-  expect((await pose($))[0]).toBe("              ▟▙▄   ");
+  expect((await pose($))[0]).toBe("               ▟▙▄  ");
   await it.clock.advance(8 * FRAME);
   expect(it.draws).toBe(8);
   expect(await pose($)).toEqual(POSES.calm);
@@ -3134,7 +3255,7 @@ test("a compaction that changes the state shows the new one with a move", WISP_O
   expect(await pose($)).toEqual(POSES.asleep);
 
   await $.session.compact({ trigger: "manual", messages } as never);
-  expect((await pose($))[0]).toBe("              ▟▙▄   ");
+  expect((await pose($))[0]).toBe("               ▟▙▄  ");
   await it.clock.advance(8 * FRAME);
   expect(await pose($)).toEqual(POSES.calm);
   await expectNoTimer(it);
@@ -3269,47 +3390,55 @@ test("a window that starts again makes the wisp race once, and the text is whole
   const it = await raceWorld($, on);
   await startRace($);
 
+  const texts = ["4% 4h59m", "ctx 60k 30%", "≈ $1.50"];
+  const covered = new Set<number>();
   const seen = new Set<string>();
   for (let frame = 0; frame < 26; frame += 1) {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount({ ...band(70), surface } as never);
       const root = (await ui.drawn()) as unknown as Drawn;
+      expect((await ui.findAll({ type: "Box" })).filter((box) => box.props.display === "none")).toEqual([]);
       expect(await ui.findAll({ type: "Box", key: "5h" })).toEqual([]);
       expect(await ui.findAll({ type: "Box", key: "context" })).toEqual([]);
       await ui.unmount();
       expect(linesOf(root).map((line) => line.length)).toEqual([70, 70, 70]);
       seen.add(linesOf(root)[1]!);
+      linesOf(root).forEach((line, y) => line.includes(texts[y]!) || covered.add(y));
     }
     await it.clock.advance(FRAME);
   }
   expect(seen.size > 12).toBe(true);
-  expect([...seen].some((line) => !line.includes("ctx 60k 30%"))).toBe(true);
+  expect(covered.size).toBe(3);
   // 5 frames of the bar, and 26 of the wisp.
   expect(it.draws).toBe(31);
 
   for (const surface of SURFACES) {
     const root = await drawn($, surface, 70);
-    expect(linesOf(root)).toEqual(withWisp("5h ▰▱▱▱▱▱▱▱ 4% 4h59m │ ctx 60k 30% │ ≈ $1.50", 70));
+    expect(linesOf(root)).toEqual(withWisp(["5h ▰▱▱▱▱▱▱▱ 4% 4h59m", ...BARE_ROWS.slice(1)], 70));
     const ui = await $.ui.mount({ ...band(70), surface } as never);
     expect(await ui.findAll({ type: "Box", key: "5h" })).toHaveLength(1);
+    expect((await ui.findAll({ type: "Box" })).filter((box) => box.props.display === "none")).toHaveLength(1);
     await ui.unmount();
   }
   await expectNoTimer(it);
 });
 
-test("the race turns before a red part", WISP_ON, async ($, on) => {
+test("the race turns before a red part, in all three rows", WISP_ON, async ($, on) => {
   const it = await raceWorld($, on, ["terminal"], { ...windows(OVER, 80), context: { tokens: 196_000, window: 200_000, percent: 98 } });
   await $.session.measure(named({ ...windows(NEXT, 4), context: { tokens: 196_000, window: 200_000, percent: 98 } }));
 
   let covered = 0;
   for (let frame = 0; frame < 26; frame += 1) {
-    const line = linesOf(await drawn($, "terminal", 60))[1]!;
-    expect(line.startsWith("ctx 196k 98% │ ")).toBe(true);
-    covered += line.includes("4% 4h59m") ? 0 : 1;
+    const [top, middle, bottom] = linesOf(await drawn($, "terminal", 60));
+    // The end of the red part is the end of the way, so what is left of it stays in each row.
+    expect(top).toMatch(/^5h [▰▱]{8} /);
+    expect(middle!.startsWith("ctx 196k 98%")).toBe(true);
+    expect(bottom!.startsWith("≈ $1.50")).toBe(true);
+    covered += top!.includes("4% 4h59m") ? 0 : 1;
     await it.clock.advance(FRAME);
   }
   expect(covered > 0).toBe(true);
-  expect(linesOf(await drawn($, "terminal", 60))[1]).toContain("4% 4h59m │ ≈ $1.50");
+  expect(linesOf(await drawn($, "terminal", 60))[0]).toContain("4% 4h59m");
 });
 
 // The tip of each element, as the characters of the first row, and its two colours.
@@ -3351,7 +3480,8 @@ for (const [wisp, { tip, colours }] of Object.entries(ELEMENTS)) {
     for (let frame = 0; frame < 26; frame += 1) {
       for (const surface of SURFACES) {
         const root = await drawn($, surface, WIDE);
-        expect(linesOf(root)[0]!.trim()).toBe(tip.trim());
+        // The text of the first row ends before the place where the race turns.
+        expect(linesOf(root)[0]!.slice(100).trim()).toBe(tip.trim());
         expect(elementColoursOf(root)).toEqual(colours);
       }
       raced += (await acts($)) === "race" ? 1 : 0;
@@ -3376,14 +3506,14 @@ for (const [wisp, { tip, colours }] of Object.entries(ELEMENTS)) {
     await $.session.start(START);
 
     for (const surface of SURFACES) {
-      for (const [columns, props] of [
-        [BARE_ROW.length + 9, {}],
-        [80, { maxRows: 2 }],
-        [80, { isCollapsed: true }]
+      for (const [columns, props, row] of [
+        [BARE_STAY - 1, {}, BARE_ROWS[0]],
+        [80, { maxRows: 2 }, BARE_ROW],
+        [80, { isCollapsed: true }, BARE_ROW]
       ] as const) {
         expect(linesOf(await drawn($, surface, 80))).toHaveLength(3);
         const root = await drawn($, surface, columns, props);
-        expect([root.props ?? {}, linesOf(root)]).toEqual([{}, [BARE_ROW]]);
+        expect([root.props ?? {}, linesOf(root)]).toEqual([{}, [row]]);
       }
     }
   });
@@ -3533,10 +3663,10 @@ for (const [name, leaveBand] of Object.entries(LEAVE)) {
   test(`after ${name} the wisp stays with 10 free columns`, WISP_ON, async ($, on) => {
     await calmWorld($, on);
     await leaveBand($);
-    const row = linesOf(await drawn($, "terminal", WIDE))[1]!.slice(0, -10).trimEnd();
+    const rows = linesOf(await drawn($, "terminal", WIDE)).map((line) => line.slice(0, -10).trimEnd().length);
     await leaveBand($);
 
-    expect(linesOf(await drawn($, "terminal", row.length + 10))).toHaveLength(3);
+    expect(linesOf(await drawn($, "terminal", Math.max(...rows) + 10))).toHaveLength(3);
   });
 
   test(`a draw that starts before ${name} and ends after it leaves the new state alone`, WISP_ON, async ($, on) => {
@@ -3583,7 +3713,7 @@ test("the end of the session ends the move and the event of the wisp, and no tim
 
 for (const [name, columns, props] of [
   ["a survey", WIDE, { hasSurvey: true }],
-  ["too little room", 50, {}],
+  ["too little room", 30, {}],
   ["a collapsed band", WIDE, { isCollapsed: true }],
   ["no room for a part", 5, {}],
   ["an error", Number.MAX_SAFE_INTEGER, {}]

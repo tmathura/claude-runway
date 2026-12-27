@@ -1,5 +1,5 @@
 import { atom, read, update } from "claude-code";
-import type { EngineInterface, Register } from "claude-code";
+import type { BoxProps, EngineInterface, Register } from "claude-code";
 
 import { COSTLY, RACE_FRAMES, actOf, raceScene, stateOf } from "./lib/acts";
 import type { WispState } from "./lib/acts";
@@ -7,9 +7,9 @@ import { alertsOf, untold, withTold } from "./lib/alerts";
 import type { Alert } from "./lib/alerts";
 import { burnOf } from "./lib/burn";
 import type { Burn } from "./lib/burn";
-import { WISP_COLUMNS, gridOf, groupsOf, hasRoom, inOneLine, wayOf } from "./lib/grid";
+import { WISP_COLUMNS, gridOf, groupsOf, hasRoom, inOneLine, roomsOf, rowsOf, wayOf } from "./lib/grid";
 import type { GridRun } from "./lib/grid";
-import { SEPARATOR, arrange, columnsOf, describe, placeCard } from "./lib/layout";
+import { SEPARATOR, arrange, columnsOf, describe, placeCard, startOf } from "./lib/layout";
 import { PULSE_MS, cellsOf, drainsOf, goesOn, pulseSteps } from "./lib/limits";
 import type { Drain } from "./lib/limits";
 import {
@@ -285,29 +285,33 @@ export const register: Register = (on, options) => {
 
     const { Box, Text } = $.ui.resolve(e);
     const textsOf = (runs: Run[]) => runs.map((run) => Text({ ...LOOKS[run.style], children: run.text }));
-    const partOf = (row: Part[], index: number, runs: Run[], room?: number) => {
+    const cardOf = (details: string[], place: BoxProps, group?: BoxProps["hover"]) =>
+      Box({
+        position: "absolute",
+        ...place,
+        flexDirection: "column",
+        backgroundColor: "userMessageBackground",
+        display: "none",
+        hover: { ...group, display: "flex" },
+        children: details.map((line) => Text({ children: line }))
+      });
+    const partOf = (row: Part[], index: number, runs: Run[], room?: number, isCardApart = false) => {
       const part = row[index];
       if (!part?.details) {
         return textsOf(runs);
       }
+      if (isCardApart) {
+        return [Box({ key: part.id, hover: { scope: part.id }, children: textsOf(runs) })];
+      }
 
       // The surface shows the card while the pointer is on the Box with the key.
-      const card = Box({
-        position: "absolute",
-        bottom: 1,
-        ...placeCard(row, index, room),
-        flexDirection: "column",
-        backgroundColor: "userMessageBackground",
-        display: "none",
-        hover: { display: "flex" },
-        children: part.details.map((line) => Text({ children: line }))
-      });
+      const card = cardOf(part.details, { bottom: 1, ...placeCard(row, index, room) });
       return [Box({ key: part.id, children: [...textsOf(runs), card] })];
     };
 
     const element = elementOf(options.wisp);
     try {
-      if (element && !isCollapsed && hasRoom(all, columns, maxRows, wisps.shown.has(e.surface))) {
+      if (element && !isCollapsed && hasRoom(all, columns, maxRows, current.agents.running, wisps.shown.has(e.surface))) {
         const room = columns - WISP_COLUMNS;
         const state = stateOf(all, current, e.props.isWorking, now);
         const { moves, still } = actOf(state, current.agents.running, element);
@@ -316,18 +320,21 @@ export const register: Register = (on, options) => {
         }
         const { shown, event } = wisps;
         const playing = event.surfaces.has(e.surface) ? event.name : null;
-        let row = inOneLine(arrange(all, room), columns);
+        const rooms = roomsOf(columns, current.agents.running);
+        let rows = rowsOf(all).map((row, y) => inOneLine(arrange(row, rooms[y]), columns));
         let scene = moves[shown.get(e.surface)?.frame ?? moves.length] ?? still;
         if (playing === "costly") {
           scene = COSTLY[event.frame] ?? still;
         } else if (playing === "race") {
-          scene = raceScene(event.frame, wayOf(row, columns), element);
+          scene = raceScene(event.frame, wayOf(rows, columns), element);
           // The race can cut a part in two, and a card needs one Box for its part.
-          row = row.map((part) => ({ ...part, details: undefined }));
+          rows = rows.map((row) => row.map((part) => ({ ...part, details: undefined })));
         }
+        // Below the last row there is no row of the band for a card.
+        const opensDown = (y: number) => y < rows.length - 1;
         // A letter that the font does not have can be wider than its cell. In these boxes it does not
         // move the drawing.
-        const boxesOf = ([first, ...more]: [GridRun, ...GridRun[]]) => {
+        const boxesOf = ([first, ...more]: [GridRun, ...GridRun[]], y: number) => {
           const { text, color, backgroundColor } = first;
           if (color) {
             return [...text].map((dots) =>
@@ -337,14 +344,27 @@ export const register: Register = (on, options) => {
           const runs = [first, ...more];
           const children = groupsOf(runs, (a, b) => a.part === b.part).flatMap((group) => {
             const texts = group.flatMap(({ style, text }) => (style ? [{ style, text }] : []));
-            return partOf(row, group[0].part ?? -1, texts, room);
+            return partOf(rows[y] ?? [], group[0].part ?? -1, texts, room, opensDown(y));
           });
           return [Box({ width: columnsOf(runs.map((run) => run.text).join("")), flexShrink: 0, children })];
         };
-        const rows = gridOf(row, columns, scene).map((runs) =>
-          Box({ minHeight: 1, children: groupsOf(runs, (a, b) => !a.color && !b.color).flatMap(boxesOf) })
+        const lines = gridOf(rows, columns, scene).map((runs, y) =>
+          Box({
+            minHeight: 1,
+            children: groupsOf(runs, (a, b) => !a.color && !b.color).flatMap((group) => boxesOf(group, y))
+          })
         );
-        return Box({ mono: true, flexDirection: "column", children: rows });
+        // The rows below would be painted over a card inside its part, so these cards come after all rows.
+        const cards = rows.flatMap((row, y) =>
+          row.flatMap((part, index) => {
+            if (!part.details || !opensDown(y)) {
+              return [];
+            }
+            const { width, left } = placeCard(row, index, room);
+            return [cardOf(part.details, { top: y + 1, width, left: startOf(row, index) + left }, { scope: part.id })];
+          })
+        );
+        return Box({ mono: true, flexDirection: "column", children: [...lines, ...cards] });
       }
     } catch {
       // The band goes on without the wisp.
