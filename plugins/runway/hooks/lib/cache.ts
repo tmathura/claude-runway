@@ -4,6 +4,10 @@ import type { CacheReading, Part, Run } from "./view";
 
 const LABEL: Run = { text: "cache ", style: "label" };
 
+// Not /compact: with a cold cache it reads the whole context again, so it does not avoid the cost.
+const HINT: Run = { text: " · new task? /clear", style: "dim" };
+const HINT_FROM = 100_000;
+
 export type CacheFacts = {
   now: number;
   life: number | null;
@@ -36,7 +40,8 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
   const left = cache.at + life - facts.now;
 
   if (left <= 0) {
-    return { id: "cache", tone: "alert", runs: [{ text: `cache cold${rewrite}`, style: "alert" }] };
+    const cold: Part = { id: "cache", tone: "alert", runs: [{ text: `cache cold${rewrite}`, style: "alert" }] };
+    return isNumber(facts.tokens) && facts.tokens >= HINT_FROM ? { ...cold, extra: HINT } : cold;
   }
 
   const isSoon = left <= life / 6;

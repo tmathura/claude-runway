@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.12.0
+
+- When the prompt cache is cold and the context has 100,000 tokens or more, the `cache` part adds a hint in dim text:
+  `new task? /clear`. It says how to avoid the cost of a new cache when your next message is for a new task.
+- The text takes only room that is left in the band. It never pushes out another part.
+
 ### 0.11.0
 
 - When your average pace does not reach the 7-day limit, the `7d` part shows the share that is used at

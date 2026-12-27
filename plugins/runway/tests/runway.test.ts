@@ -1037,6 +1037,28 @@ test("the share that the 7-day limit reaches at its reset is dim, on every surfa
   }
 });
 
+test("the hint of a cold cache is dim and the rest of its part is red, on every surface", async ($, on) => {
+  const context = { tokens: 289_000, window: 1_000_000, percent: 28.9 };
+  const { clock } = world(on, [{ ...usage(34, 289_000, 1.5), context, rateLimits: [] }]);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+  await clock.advance(5 * MINUTE);
+
+  for (const surface of SURFACES) {
+    expect(await shown($, surface)).toBe("cache cold · 289k to rewrite · new task? /clear │ ctx 289k 29% │ $1.50");
+    expect(await shown($, surface, 60)).toBe("cache cold · 289k to rewrite │ ctx 289k 29% │ $1.50");
+    const ui = await $.ui.mount({ ...band(120), surface } as never);
+    const cold = await ui.find({ type: "Text", text: /cache cold/ });
+    const hint = await ui.find({ type: "Text", text: /new task/ });
+    await ui.unmount();
+    expect(cold?.text).toBe("cache cold · 289k to rewrite");
+    expect(cold?.props.color).toBe("error");
+    expect(hint?.text).toBe(" · new task? /clear");
+    expect(hint?.props.dimColor).toBe(true);
+    expect(hint?.props.color).toBe(undefined);
+  }
+});
+
 const FRAME = 150;
 const share = (percentUsed: number) => usage(percentUsed, 60_000, 1);
 const STILL = [[" 41%", "none"]];
