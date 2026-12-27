@@ -92,7 +92,36 @@ test("another model than the one that wrote the cache warns", () => {
   const part = cachePart(read(8 * MINUTE), false, facts({ model: "model-b" }));
 
   assert.equal(part?.tone, "warn");
-  assert.equal(text(part), "cache: model changed");
+  assert.equal(text(part), "cache: model changed · 289k to rewrite");
+});
+
+test("a changed model shows the tokens of the context as the size to rewrite", () => {
+  const part = cachePart(read(8 * MINUTE), false, facts({ model: "model-b", tokens: 412_000 }));
+
+  assert.equal(text(part), "cache: model changed · 412k to rewrite");
+});
+
+test("a changed model with no token count, or a count of zero, shows no size", () => {
+  for (const tokens of [null, 0]) {
+    const part = cachePart(read(8 * MINUTE), false, facts({ model: "model-b", tokens }));
+
+    assert.equal(part?.tone, "warn");
+    assert.equal(text(part), "cache: model changed");
+  }
+});
+
+test("the model before gets its countdown back", () => {
+  const cache = read(8 * MINUTE);
+
+  assert.equal(cachePart(cache, false, facts({ model: "model-b" }))?.tone, "warn");
+  assert.equal(text(cachePart(cache, false, facts({ model: "model-a" }))), "cache 52m");
+});
+
+test("a changed model wins over a cache past its life", () => {
+  const part = cachePart(read(61 * MINUTE), false, facts({ model: "model-b" }));
+
+  assert.equal(part?.tone, "warn");
+  assert.deepEqual(part?.runs, [{ text: "cache: model changed · 289k to rewrite", style: "warn" }]);
 });
 
 test("an unknown model is not a changed model", () => {
@@ -138,7 +167,7 @@ test("the calm states have a coloured label", () => {
 test("the states that warn are one run in their colour", () => {
   assert.deepEqual(cachePart(read(55 * MINUTE), false, facts())?.runs, [{ text: "cache 5m", style: "warn" }]);
   assert.deepEqual(cachePart(read(8 * MINUTE), false, facts({ model: "model-b" }))?.runs, [
-    { text: "cache: model changed", style: "warn" }
+    { text: "cache: model changed · 289k to rewrite", style: "warn" }
   ]);
   assert.deepEqual(cachePart(read(61 * MINUTE), false, facts())?.runs, [
     { text: "cache cold · 289k to rewrite", style: "alert" }

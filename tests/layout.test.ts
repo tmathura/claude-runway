@@ -97,6 +97,21 @@ test("a narrow row keeps an alert and drops the calm parts", () => {
   assert.deepEqual(ids(arrange(describe(view, facts), 30)), ["cache"]);
 });
 
+test("a changed model shows the whole text with the size in one row at 80 columns", () => {
+  const view: View = {
+    ...FULL,
+    context: { tokens: 412_000, window: 1_000_000 },
+    history: [412_000],
+    pace: [412_000]
+  };
+  const row = arrange(describe(view, { ...facts, model: "model-b" }), 80);
+
+  assert.ok(width(row) <= 80);
+  assert.deepEqual(row.filter((part) => part.tone !== "calm"), [
+    { id: "cache", tone: "warn", runs: [{ text: "cache: model changed · 412k to rewrite", style: "warn" }] }
+  ]);
+});
+
 test("a row too narrow for any part is empty", () => {
   assert.deepEqual(arrange(describe(FULL, facts), 5), []);
 });

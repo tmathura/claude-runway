@@ -72,8 +72,8 @@ glows after a cheap prompt. From 3 points, the whole number burns, for less than
 The cache part can also say:
 
 - `cache warm`: a turn runs, and each request renews the cache.
-- `cache: model changed`: you changed the model with `/model`. A cache belongs to one model, so the
-  next message writes the context again.
+- `cache: model changed · 412k to rewrite`: you changed the model with `/model`. A cache belongs to one
+  model, so the next message writes the context again. The figure is the size of that context.
 - `cache cold · 289k to rewrite`: the cache lapsed. The figure is the context that the next message
   writes again.
 - `cache compacted`: the session was compacted. The next answer writes a new cache.

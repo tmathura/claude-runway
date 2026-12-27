@@ -24,8 +24,10 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
   if (facts.isWorking) {
     return { id: "cache", tone: "calm", runs: [LABEL, { text: "warm", style: "plain" }] };
   }
+
+  const rewrite = isNumber(facts.tokens) && facts.tokens > 0 ? ` · ${count(facts.tokens)} to rewrite` : "";
   if (facts.model && cache.model && facts.model !== cache.model) {
-    return { id: "cache", tone: "warn", runs: [{ text: "cache: model changed", style: "warn" }] };
+    return { id: "cache", tone: "warn", runs: [{ text: `cache: model changed${rewrite}`, style: "warn" }] };
   }
 
   // With no life reported yet, the usual one of the account: one hour with a subscription, five
@@ -34,7 +36,6 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
   const left = cache.at + life - facts.now;
 
   if (left <= 0) {
-    const rewrite = isNumber(facts.tokens) && facts.tokens > 0 ? ` · ${count(facts.tokens)} to rewrite` : "";
     return { id: "cache", tone: "alert", runs: [{ text: `cache cold${rewrite}`, style: "alert" }] };
   }
 
