@@ -2,12 +2,12 @@
 kind: "issue"
 number: 211
 title: "Take the life of the prompt cache from the figures that Claude Code reports"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-26T19:35:51Z"
-closed_at: null
+closed_at: "2026-12-27T01:12:46Z"
 url: "https://github.com/tmathura/claude-runway/issues/211"
 headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
@@ -55,9 +55,42 @@ The countdown uses the life of the cache that the last turns really wrote. The g
 
 ## Plan comparison
 
-- **All three plans agree:** one new field in the view for the life that was seen last, a new shape tag, the guess of today as the fallback, yellow at one sixth, no new hook. The life stays after a compaction and a change of the model, and goes after `/clear` and a resume.
+- **All three plans agree:** one new field in the view for the life that was seen last, a new shape tag, the guess of today as the fallback, yellow at one sixth, no new hook. The life stays after a compaction and a change of the model.
 - **Writes of both kinds in one turn:** all three take 5 minutes, because the first part of the cache is then cold after 5 minutes. Claude Code 2.1.323 has the same rule in its own code. In local usage figures of about 60,000 answers, none had both kinds.
 - **The oldest supported version:** Codex could not check it, and Copilot CLI says that it does not have the counts. Checked in the published package of 2.1.323: the usage of `turn.complete` there has only the four token counts and the model. So the guess stays in use there.
 - **What counts as a wrong pair:** Codex also wants whole numbers, and a sum that is not above all cache writes. Not taken: a pair counts when both are numbers of 0 or more, as the mod checks the other counts, and one is above 0.
-- **A late answer after `/clear`:** Codex wants a guard, so that it does not bring the old conversation's cache back. Not taken: `main` has the same behaviour for all figures of the cache, and this ticket does not ask for a change of it.
+- **`/clear` and a resume:** all three plans removed the life there. Changed by the plan review: it stays, because the account and its settings give the life, not the conversation. So a late answer of the old conversation cannot bring back a life that should be gone, and no guard is needed.
+- **Added by the plan review:** the two counts stand on their own, so another wrong token count of the turn does not matter. The text rounds down as before: `cache 4m` from one millisecond after the answer.
 - **Dropped:** the life inside the cache reading of a turn (Copilot CLI names it), because a compaction clears that reading.
+
+Analyze: clean after 6 passes; left: none
+
+Plan review: 2 rounds, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/211-cache-life-from-figures/
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T00:36:26Z, https://github.com/tmathura/claude-runway/issues/211#issuecomment-8107647821
+
+Plan review round 1 (2026-12-27): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 1 finding
+
+fixed: Codex, Copilot CLI: an answer that ends after `/clear` or a resume could bring back the life that these remove. The life stays there now, because the account and its settings give it, not the conversation.
+
+fixed: Codex: the success criterion did not say when the band shows `cache 5m`. It says now "at the moment of the answer", with the rounding and the redraw of today.
+
+fixed: Codex: the spec did not say what an update of the mod does to a running session. It says now that the view starts empty, as after each change of its fields.
+
+rejected: Codex: add a test for a stored view of the old shape: by design: Claude Code declines a value of another shape, and the mod has no code for it.
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T00:39:06Z, https://github.com/tmathura/claude-runway/issues/211#issuecomment-8107696719
+
+Plan review round 2 (2026-12-27): Codex needs-attention, 2 findings; Copilot CLI needs-attention, 1 finding
+
+fixed: Copilot CLI: the plan took the life only from a turn whose other token counts were right. The two counts stand on their own now, as FR-002 says, and a test covers it.
+
+fixed: Codex: the success criterion promised `cache 5m`, but the text rounds down, so it is `cache 4m` one millisecond after the answer. The criterion and a test say both now.
+
+rejected: Codex: an older answer that ends after a newer one can replace its life: rare case: it needs a `/clear` within the seconds of an open answer and a change of the life between the two. The next answer that names a life corrects it, and the other cache figures on `main` work the same way.

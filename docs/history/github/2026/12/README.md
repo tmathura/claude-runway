@@ -57,7 +57,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #141: Bring the bug skills and the upgrade text in line with a same-version Spec Kit upgrade](issue-141.md), closed
 - [Issue #207: Decide in April 2027 whether to raise the minimum Node version](issue-207.md), open
 - [Issue #208: Keep the Node types at the minimum Node version](issue-208.md), closed
-- [Issue #211: Take the life of the prompt cache from the figures that Claude Code reports](issue-211.md), open
+- [Issue #211: Take the life of the prompt cache from the figures that Claude Code reports](issue-211.md), closed
 - [Issue #212: Show how much the next message writes again after a model change](issue-212.md), open
 - [Issue #213: Wait longer before the 7-day forecast warns](issue-213.md), closed
 - [Issue #214: Show where the 7-day limit ends at the present pace](issue-214.md), open
@@ -138,6 +138,7 @@ Built by `npm run history`. Do not edit.
 - [PR #209: [#208] Keep the Node types at the minimum Node version](pull-209.md), merged
 - [PR #225: [#213] Wait longer before the 7-day forecast warns](pull-225.md), merged
 - [PR #227: [#220] Write the rules for a wisp in the band](pull-227.md), merged
+- [PR #229: [#211] Take the cache life from the reported figures](pull-229.md), merged
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published
@@ -145,3 +146,4 @@ Built by `npm run history`. Do not edit.
 - [Release v0.6.0](release-v0.6.0.md), published
 - [Release v0.7.0](release-v0.7.0.md), published
 - [Release v0.8.0](release-v0.8.0.md), published
+- [Release v0.9.0](release-v0.9.0.md), published
