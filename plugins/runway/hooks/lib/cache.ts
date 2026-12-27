@@ -1,17 +1,12 @@
 import { count, isNumber, span } from "./format";
+import { LONG_LIFE, SHORT_LIFE } from "./view";
 import type { CacheReading, Part, Run } from "./view";
-
-const MINUTE = 60_000;
-
-// Claude Code does not report how long a cache entry lives. A subscription gets one hour, an
-// API key five minutes.
-const LIFE_SUBSCRIPTION = 60 * MINUTE;
-const LIFE_API_KEY = 5 * MINUTE;
 
 const LABEL: Run = { text: "cache ", style: "label" };
 
 export type CacheFacts = {
   now: number;
+  life: number | null;
   isSubscription: boolean;
   model: string | null;
   isWorking: boolean;
@@ -33,7 +28,9 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
     return { id: "cache", tone: "warn", runs: [{ text: "cache: model changed", style: "warn" }] };
   }
 
-  const life = facts.isSubscription ? LIFE_SUBSCRIPTION : LIFE_API_KEY;
+  // With no life reported yet, the usual one of the account: one hour with a subscription, five
+  // minutes with an API key.
+  const life = facts.life ?? (facts.isSubscription ? LONG_LIFE : SHORT_LIFE);
   const left = cache.at + life - facts.now;
 
   if (left <= 0) {

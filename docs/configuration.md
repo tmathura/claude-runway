@@ -31,14 +31,16 @@ The band draws in the terminal, the desktop app and VS Code. A run with no perso
 | A subscription, with usage limits | All parts. The cost has `≈`, because it is what the API would charge and not a bill. |
 | An API key, Bedrock or Vertex, with no usage limits | No `5h` and `7d` parts. The other parts draw. |
 
-Claude Code does not report how long the prompt cache lasts. The mod takes 60 minutes when the
-account has a `five_hour` or `seven_day` limit, and 5 minutes on any other account.
+The prompt cache lasts 5 or 60 minutes. The mod takes the life from the last answer that says which kind of cache it
+wrote, and 5 minutes when it wrote both kinds. Until such an answer, the mod guesses: 60 minutes when the account has a
+`five_hour` or `seven_day` limit, and 5 minutes on any other account. An older version of Claude Code, such as 2.1.323,
+does not say the kind, so the guess stays there.
 
 ## What the mod keeps
 
 | What | Where | How long |
 | --- | --- | --- |
-| The view of the session: the limits, the context, the context after each of the last 8 prompts, the cache counts of the last turn, the cost marks, the agents count | The session's state in Claude Code (`$.state`) | The session. `/clear` and a resume reset all but the limits, the 5-hour readings and the agents count |
+| The view of the session: the limits, the context, the context after each of the last 8 prompts, the cache counts of the last turn, the life of the cache, the cost marks, the agents count | The session's state in Claude Code (`$.state`) | The session. `/clear` and a resume reset all but the limits, the 5-hour readings, the life of the cache and the agents count |
 | The 5-hour readings of the last 15 minutes, from any session: for each its time, the share used and the reset time | The session's state in Claude Code (`$.state`) | Each new reading drops the ones that are more than 15 minutes older than it. A reading of another window drops them all |
 | The latest limits reading: the time of the answer that brought it, and for each window whose reset time is a date, its name, the share used and the reset time. Any other limit is not saved | The mod's local storage in Claude Code (`$.store`, key `limits`) | Until a later reading that has such a limit replaces it, from any session on this computer. Every open session reads it every 30 seconds, and shows it when it is newer than its own, unless its own last answer said that the account has no limits. A session that saved a reading of its own since the last 30 seconds skips one read. A reading that version 0.1.2 or earlier saved has no time and counts as the oldest. The mod deletes the reading when an answer shows that the account has no limits any more, unless another session saved a later one. A saved limit whose reset time has passed is not shown. At the start of a session, the mod deletes a saved reading that has no limit left in its window |
 

@@ -45,6 +45,7 @@ export function describe(view: View, facts: Facts): Part[] {
     contextPart(view.context, view.history, view.pace),
     cachePart(view.cache, view.isCompacted, {
       now: facts.now,
+      life: view.cacheLife,
       isSubscription,
       model: facts.model,
       isWorking: facts.isWorking,

@@ -204,6 +204,49 @@ test("a compaction clears the cache until the next turn with counts", () => {
   assert.equal(withTurn(compacted, { reading: {}, tokens, now: NOW, model: null }).isCompacted, false);
 });
 
+const lifeAfter = (before: View, more: object | null) =>
+  withTurn(before, { reading: {}, tokens: more && { ...tokens, ...more }, now: NOW, model: "model-b" }).cacheLife;
+const writes = (short: unknown, long: unknown) => ({
+  ephemeral_5m_input_tokens: short,
+  ephemeral_1h_input_tokens: long
+});
+const SHORT: View = { ...EMPTY, cacheLife: 5 * 60_000 };
+const LONG: View = { ...EMPTY, cacheLife: 60 * 60_000 };
+
+test("a turn that wrote cache names its life, and the shorter one when it wrote both kinds", () => {
+  assert.equal(EMPTY.cacheLife, null);
+  assert.equal(lifeAfter(EMPTY, writes(300, 0)), 5 * 60_000);
+  assert.equal(lifeAfter(LONG, writes(300, 0)), 5 * 60_000);
+  assert.equal(lifeAfter(SHORT, writes(0, 300)), 60 * 60_000);
+  assert.equal(lifeAfter(LONG, writes(1, 299)), 5 * 60_000);
+});
+
+test("a turn names the life of the cache also when its other token counts are wrong", () => {
+  assert.equal(lifeAfter(LONG, { ...writes(300, 0), input_tokens: "many" }), 5 * 60_000);
+  assert.equal(lifeAfter(LONG, { ...writes(300, 0), cache_read_input_tokens: undefined }), 5 * 60_000);
+});
+
+test("a turn that names no life of the cache keeps the one before", () => {
+  const silent = [null, {}, writes(0, 0)];
+  for (const wrong of [undefined, -1, "300", Number.NaN]) {
+    silent.push(writes(wrong, 300), writes(300, wrong));
+  }
+
+  for (const more of silent) {
+    assert.equal(lifeAfter(EMPTY, more), null);
+    assert.equal(lifeAfter(SHORT, more), 5 * 60_000);
+    assert.equal(lifeAfter(LONG, more), 60 * 60_000);
+  }
+});
+
+test("a new conversation, a compaction and another model keep the life of the cache", () => {
+  const first = withTurn(EMPTY, { reading: {}, tokens: { ...tokens, ...writes(300, 0) }, now: NOW, model: "model-a" });
+
+  assert.equal(withClear(first).cacheLife, 5 * 60_000);
+  assert.equal(withCompact(first).cacheLife, 5 * 60_000);
+  assert.equal(lifeAfter(first, {}), 5 * 60_000);
+});
+
 test("agents are counted by their state", () => {
   const list = [{ status: "running" }, { status: "completed" }, { status: "running" }, { status: "idle" }, null];
 

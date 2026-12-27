@@ -26,6 +26,7 @@ const FULL: View = {
   history: [60_000],
   pace: [60_000],
   cache: { at: NOW - 8 * MINUTE, read: 9500, written: 300, fresh: 200, model: "model-a" },
+  cacheLife: null,
   isCompacted: false,
   usd: 41.07,
   mark: null,
