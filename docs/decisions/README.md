@@ -22,3 +22,4 @@ Built by `npm run history`. Do not edit. The rules for a record are in [docs/dev
 - [0018. No CI check for a `specs/` folder at the repo root](0018-no-ci-check-for-a-root-specs-folder.md): accepted, 2026-11-15
 - [0019. Publish v0.2.0 and the releases of the band backlog without a band reading](0019-publish-the-band-backlog-without-a-band-reading.md): accepted, 2026-12-26
 - [0020. Publish the releases of #211 to #224 without a band reading](0020-publish-the-wisp-backlog-without-a-band-reading.md): accepted, 2026-12-27
+- [0021. A wisp in the band](0021-a-wisp-in-the-band.md): accepted, 2026-12-26
