@@ -26,7 +26,8 @@ export function workdayTime(from: number, to: number): number {
 
 // A time that is over at the start of a weekend ends on Monday.
 export function afterWorkdayTime(from: number, ms: number): number {
-  let rest = ms;
+  // A calculated time can be a little less than the rest of a Friday.
+  let rest = Math.round(ms);
   for (const { start, end } of workdaysFrom(from)) {
     if (rest < end - start) {
       return start + rest;

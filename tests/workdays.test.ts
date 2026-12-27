@@ -169,6 +169,14 @@ test("the forecast with workdays", async (t) => {
   }
 });
 
+test("an end at the start of a weekend moves also when its time is not a whole number", () => {
+  // The exact time is the rest of Friday, and the calculated one is a little less.
+  const part = week(95.2, local(11, 15, 12), local(11, 13, 18, 14) + 24_000);
+
+  assert.equal(part?.tone, "warn");
+  assert.equal(endOf(part), null);
+});
+
 test("of a window that starts in the middle of a day only the rest of that day counts", () => {
   const reset = local(11, 18, 15);
 
