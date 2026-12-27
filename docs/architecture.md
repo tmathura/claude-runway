@@ -46,6 +46,7 @@ flowchart LR
 | `hooks/lib/meters.ts` | The cost part and the agents part. |
 | `hooks/lib/layout.ts` | Builds every part, orders them by urgency, and drops whole parts until the row fits the width. |
 | `hooks/lib/alerts.ts` | The short messages: which parts are red, the most urgent one, and the windows that had their message. |
+| `hooks/lib/wisp.ts` | The drawings of the wisp, and the function that changes dots into characters with colours. The standard is in [wisp.md](wisp.md). Nothing draws the wisp yet. |
 | `hooks/lib/format.ts` | Text for spans of time, clock times, token counts and money, and the shown number of a share. |
 | `tests/runway.test.ts` | The hooks tests, run by `claude plugin test`. |
 

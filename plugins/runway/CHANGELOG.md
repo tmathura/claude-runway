@@ -2,6 +2,11 @@
 
 ## Runway mod
 
+### 0.15.1
+
+- The mod now holds the drawings of the wisp, a small flame with two eyes. The band does not show it yet, so nothing
+  changes for you.
+
 ### 0.15.0
 
 - In the desktop app, put the pointer on the `5h`, `7d`, `cache` or cost part: a small card shows its details, such as
