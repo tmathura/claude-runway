@@ -36,13 +36,14 @@ module saves the windows and then shows the most urgent message with `$.ui.toast
   the clock, reads the store only when a limit is red, writes the list, sets the mark of the context, and then calls
   `$.ui.toast` with the time of FR-005 ([spec.md](spec.md)). It runs at the moments of FR-006: in a hook after the view
   is written, and at every tick, after `takeNewer` when the tick calls it. No hook waits for it, so that a slow store
-  cannot hold an event. It runs only when the option is on and the slow timer runs. The start time of a look stops a
-  second one, until the first has run for the time of one tick. A look that lost its place shows, marks and saves
-  nothing. It catches every error, and an error of the store on its own, so that the context can still speak. One
-  function `forget` clears the mark of the context at the moments of FR-003 and raises a counter. It runs after the view
-  is written, so that no look can see the old context with the new counter. Each hook and each tick reads the counter at
-  its start and gives it to `warn`, because inside one event the view can be older than the counter of now. After its
-  waits, `warn` compares the two: when the counter changed, the look leaves the context alone.
+  cannot hold an event. It runs only when the option is on and the slow timer runs. The start time of a look that uses
+  the store stops a second one, until the first has run for the time of one tick. After that, a new look goes on without
+  the store, so there is never more than one open call on the key `alerts`. A look that is late shows and marks nothing,
+  and starts no write. It catches every error, and an error of the store on its own, so that the context can still
+  speak. One function `forget` clears the mark of the context at the moments of FR-003 and raises a counter. It runs
+  after the view is written, so that no look can see the old context with the new counter. Each hook and each tick reads
+  the counter at its start and gives it to `warn`, because inside one event the view can be older than the counter of
+  now. After its waits, `warn` compares the two: when the counter changed, the look leaves the context alone.
 - `plugins/runway/.claude-plugin/plugin.json`: `userConfig.alerts`, a boolean, default `true`.
 - `tests/alerts.test.ts` (new) and `plugins/runway/tests/runway.test.ts`: the cases of the spec.
 - Docs: `docs/operations.md` (how to turn the messages off), `docs/decisions/0022-a-message-when-a-part-turns-red.md`,

@@ -2265,63 +2265,94 @@ test("a store that does not answer the look does not hold the event", async ($, 
   expect(textsOf(said)).toEqual([RED_LIMIT]);
 });
 
-test("a look that never gets its answer gives up its place after one tick", async ($, on) => {
-  const it = world(on, [NOTHING]);
+// A world whose calls on the told windows can wait. A read takes its value before the wait, and a
+// write lands after it.
+function slowWorld(on: On) {
+  const calls = { open: 0, most: 0, wait: {} as Record<string, (() => Promise<void>) | undefined> };
+  const slow = (name: string, ...rest: unknown[]) => {
+    const answer = rest.pop() as (...args: unknown[]) => unknown;
+    const hook = async (...args: unknown[]) => {
+      if ((args[1] as { key: string }).key !== "alerts") {
+        return answer(...args);
+      }
+      calls.open += 1;
+      calls.most = Math.max(calls.most, calls.open);
+      const early = name === "store.get" ? await answer(...args) : null;
+      await calls.wait[name]?.();
+      calls.open -= 1;
+      return early ?? answer(...args);
+    };
+    const isSlow = name === "store.get" || name === "store.set";
+    return (on as unknown as (...args: unknown[]) => void)(name, ...rest, isSlow ? hook : answer);
+  };
+  return Object.assign(world(slow as unknown as On, [NOTHING]), { calls });
+}
+
+for (const call of ["store.get", "store.set"]) {
+  test(`a ${call} that never answers leaves the message of the context`, async ($, on) => {
+    const it = slowWorld(on);
+    const said = messages(on);
+    await after(it, $.session.start(START));
+    it.calls.wait[call] = () => new Promise(() => {});
+    await after(it, $.session.measure(filled(60_000, 85)));
+    await it.clock.advance(TICK - 1000);
+    await after(it, $.session.measure(filled(184_000, 85)));
+    expect(said).toEqual([]);
+
+    await it.clock.advance(1000);
+    expect(textsOf(said)).toEqual([FULL]);
+    await it.clock.advance(3 * TICK);
+    expect(await endLook($)).toBe("error");
+    expect(textsOf(said)).toEqual([FULL]);
+    expect(it.calls.most).toBe(1);
+  });
+}
+
+test("a write that answers after a tick undoes nothing, and no window gives a second message", async ($, on) => {
+  const it = slowWorld(on);
   const said = messages(on);
   await after(it, $.session.start(START));
-  const lost = holdLook(it);
+  const pause = hold();
+  it.calls.wait["store.set"] = pause.wait;
   await $.session.measure(measured(85, ["rateLimits"]));
-  await lost.reached;
-  await it.clock.advance(TICK - 1000);
-  await after(it, $.session.measure({ ...usage(0, 184_000, 1.5), rateLimits: [], changed: ["context", "rateLimits"] } as never));
+  await pause.reached;
+  it.calls.wait = {};
+  const resetsAt = new Date(NOW + 100 * HOUR).toISOString();
+  const seven = { kind: "seven_day", percentUsed: 100, resetsAt };
+  await it.clock.advance(TICK);
+  await after(it, $.session.measure(named({ ...usage(85, 60_000, 1.5), rateLimits: [...usage(85, 0, 0).rateLimits, seven] })));
+  pause.release();
+  await it.clock.settle();
   expect(said).toEqual([]);
 
-  await it.clock.advance(1000);
-  expect(textsOf(said)).toEqual([FULL]);
+  await it.clock.advance(3 * TICK);
+  // The late write told the 5-hour window, so only the other one speaks.
+  expect(textsOf(said)).toEqual(["7-day limit reached, resets in 4d3h"]);
+  expect(it.store.get("alerts")).toEqual([...TOLD, { kind: "seven_day", resetsAt }]);
+  expect(it.calls.most).toBe(1);
 });
 
-test("an answer that comes after a newer look shows, marks and saves nothing", async ($, on) => {
-  const it = world(on, [NOTHING]);
+test("a read that answers after a tick shows, marks and saves nothing, and a later look tells the limit", async ($, on) => {
+  const it = slowWorld(on);
   const said = messages(on);
   await after(it, $.session.start(START));
-  const lost = holdLook(it);
+  const pause = hold();
+  it.calls.wait["store.get"] = pause.wait;
   await $.session.measure(filled(184_000, 85));
-  await lost.reached;
+  await pause.reached;
+  it.calls.wait = {};
   await after(it, $.session.measure(filled(150_000, 85)));
   await it.clock.advance(TICK);
-  expect(textsOf(said)).toEqual([RED_LIMIT]);
-
-  // The late answer is from before the newer look saved the window.
-  it.store.delete("alerts");
-  lost.release();
+  pause.release();
   await it.clock.settle();
-  expect(said.length).toBe(1);
+  expect(said).toEqual([]);
   expect(it.store.has("alerts")).toBe(false);
 
-  it.store.set("alerts", TOLD);
+  await it.clock.advance(TICK);
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
   await after(it, $.session.measure(filled(184_000, 85)));
   expect(textsOf(said)).toEqual([RED_LIMIT, FULL]);
-});
-
-test("the end of a look that lost its place leaves the newer look in its place", async ($, on) => {
-  const it = world(on, [NOTHING]);
-  const said = messages(on);
-  await after(it, $.session.start(START));
-  const lost = holdLook(it);
-  await $.session.measure(measured(85, ["rateLimits"]));
-  await lost.reached;
-  // The tick after a save does not read the saved limits.
-  const newer = holdLook(it, 0);
-  await it.clock.advance(TICK);
-  await newer.reached;
-  lost.release();
-  await it.clock.settle();
-  await after(it, $.session.measure(measured(86, ["rateLimits"])));
-  expect(said).toEqual([]);
-
-  newer.release();
-  await it.clock.settle();
-  expect(textsOf(said)).toEqual([RED_LIMIT]);
+  expect(it.calls.most).toBe(1);
 });
 
 test("a context that turns red gives one message, also when it turns red again", async ($, on) => {

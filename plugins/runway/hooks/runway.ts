@@ -47,9 +47,9 @@ const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean 
 };
 
 type Pulse = { timer: { cancel: () => void } | null; isDim: boolean };
-type Look = { at: number };
-// look is the one that runs. contexts counts the times that the context started again.
-type Talk = { look: Look | null; isContextTold: boolean; contexts: number };
+// askedAt is the start of the look that uses the store. contexts counts the times that the context
+// started again.
+type Talk = { askedAt: number | null; isContextTold: boolean; contexts: number };
 type Emptying = { timer: { cancel: () => void } | null; drains: Drain[]; frame: number };
 
 export const register: Register = (on, options) => {
@@ -63,7 +63,7 @@ export const register: Register = (on, options) => {
   const emptying: Emptying = { timer: null, drains: [], frame: 0 };
   // Counts the starts and the ends, so that an event from before one leaves the animations alone.
   let era = 0;
-  const talk: Talk = { look: null, isContextTold: false, contexts: 0 };
+  const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0 };
 
   const endBurn = () => {
     burning?.cancel();
@@ -262,18 +262,20 @@ function forget(talk: Talk) {
 // No event waits for a look. ownContexts is the count at the start of the event, because inside one
 // event the view can be older than the count of now.
 async function warn($: EngineInterface, talk: Talk, ownContexts: number) {
-  const look: Look = { at: 0 };
+  let isAsking = false;
   try {
     const now = await $.clock.now();
-    // The store can fail to answer, so an old look loses its place to a new one.
-    if (talk.look && now - talk.look.at < TICK_MS) {
+    const alerts = alertsOf(await read($, view), now);
+    if (talk.askedAt !== null && now - talk.askedAt < TICK_MS) {
       return;
     }
-    look.at = now;
-    talk.look = look;
-    const alerts = alertsOf(await read($, view), now);
-    const news = alerts.some((alert) => alert.resetsAt !== null) ? await tell($, talk, look, alerts) : [];
-    if (talk.look !== look) {
+    // While an older look waits for the store, a second call could undo what the first one saves.
+    isAsking = talk.askedAt === null && alerts.some((alert) => alert.resetsAt !== null);
+    if (isAsking) {
+      talk.askedAt = now;
+    }
+    const news = isAsking ? await tell($, alerts, now) : [];
+    if (await isLate($, now)) {
       return;
     }
     const context = alerts.find((alert) => alert.resetsAt === null);
@@ -287,21 +289,25 @@ async function warn($: EngineInterface, talk: Talk, ownContexts: number) {
   } catch {
     // The band shows the part in red.
   } finally {
-    if (talk.look === look) {
-      talk.look = null;
+    if (isAsking) {
+      talk.askedAt = null;
     }
   }
 }
 
+// The looks after a late one spoke in its place.
+async function isLate($: EngineInterface, startedAt: number) {
+  return (await $.clock.now()) - startedAt >= TICK_MS;
+}
+
 // Saves the red windows that had no message, and returns their alerts. A window that cannot be saved
 // has none, because its message would come at each look.
-async function tell($: EngineInterface, talk: Talk, look: Look, alerts: Alert[]): Promise<Alert[]> {
+async function tell($: EngineInterface, alerts: Alert[], now: number): Promise<Alert[]> {
   try {
     const saved = await $.store.get(TOLD_WINDOWS);
-    const news = untold(alerts, saved, look.at);
-    // A late answer is old: a write of it could undo what a newer look saved.
-    if (news.length > 0 && talk.look === look) {
-      await $.store.set(TOLD_WINDOWS, withTold(saved, news, look.at));
+    const news = untold(alerts, saved, now);
+    if (news.length > 0 && !(await isLate($, now))) {
+      await $.store.set(TOLD_WINDOWS, withTold(saved, news, now));
     }
     return news;
   } catch {

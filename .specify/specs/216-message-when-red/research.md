@@ -22,7 +22,8 @@ can.
 - A list, not one entry for each window name: two sessions with two accounts would else replace each other's entry, and
   the message would come at each tick.
 - An entry goes some time after its reset (FR-008). The list then holds a few entries at most.
-- Inside one session, a flag stops a second look while one runs. The next tick looks again (FR-006).
+- Inside one session, a look that uses the store stops a second one, for the time of one tick at most (§7). The next
+  tick looks again (FR-006).
 - Two sessions can read the list at the same instant, before one of them writes. Then both show the message once. When
   their red windows differ, the second write can also drop the entry of the first one, and a later look shows that
   message once more. The store of 2.1.323 has no write that depends on what was read. Codex named that write, which came
@@ -68,3 +69,10 @@ part in red.
 
 **Changed in code review round 1**: a look has a start time, not only a flag. With the flag, one look that never ended
 would stop all later messages of the session (found by all three code reviews).
+
+**Changed in code review round 2**: a new look does not use the store while an older look still waits for it. In round
+1, the new look took the place of the old one and called the store again. A store that never answers then kept a red
+context quiet while a limit was red, and an old write could undo a newer one (found by all three code reviews).
+
+**Risk**: when an answer never comes, the limits give no message until the mod loads again. When the answer of a write
+comes late, its window is saved and gives no message. The band shows them in red.
