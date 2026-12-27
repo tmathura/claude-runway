@@ -17,14 +17,14 @@ that the surface shows while the pointer is on the part.
 **Target Platform**: Claude Code 2.1.323 or later; terminal, desktop app, VS Code; Windows, macOS, Linux
 **Project Type**: a Claude Code plugin with one hooks module
 **Constraints**: the row stays the same
-**Scale/Scope**: about 60 lines of code
+**Scale/Scope**: about 90 lines of code
 
 ## The change
 
 - `plugins/runway/hooks/lib/view.ts`: `Part` gets `details?: string[]`.
 - `plugins/runway/hooks/lib/format.ts`: `clock(at, now)`, the clock time, with the day when it is not today.
 - `plugins/runway/hooks/lib/limits.ts`: `Resets Thu 14:05`, and `At this pace it ends at 13:10, before the reset` or
-  `At this pace about 70% is used at the reset`.
+  `At this pace about 70% is used at the reset` (`7d` only).
 - `plugins/runway/hooks/lib/cache.ts`: `Goes cold at 14:05`, and `At the last count, 85% came from the cache` (an
   interrupted turn brings no count, and the one from before stands).
 - `plugins/runway/hooks/lib/meters.ts`: `+$0.58: the cost of the last prompt`, or on an account with limits `+$0.58:

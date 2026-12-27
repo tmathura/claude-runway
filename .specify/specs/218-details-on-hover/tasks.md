@@ -36,5 +36,5 @@ tests on `main` that can change.
 - [x] T006 Raise the version to 0.15.0 with `npm run bump-version -- 0.15.0`, and add the entry in
   `plugins/runway/CHANGELOG.md`
 - [x] T007 Run every command in `CLAUDE.md`
-- [ ] T008 Put the table of the surfaces in the PR, and say there and in `plugins/runway/README.md` that nobody has seen
+- [x] T008 Put the table of the surfaces in the PR, and say there and in `plugins/runway/README.md` that nobody has seen
   the card in the desktop app (SC-002)

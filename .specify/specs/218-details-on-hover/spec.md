@@ -29,7 +29,8 @@ A person in the desktop app puts the pointer on a part and sees its details in a
 1. **Given** a `5h` or `7d` part with a reset time, **When** the pointer is on it, **Then** the card says when the limit
    resets, as a clock time of the computer, with the day when that is not today.
 2. **Given** such a part with a forecast, **When** the pointer is on it, **Then** the card says in words what the
-   forecast is: the limit ends before its reset, with the clock time of the end, or how much is used at the reset.
+   forecast is: the limit ends before its reset, with the clock time of the end, or (for `7d` only, as in
+   the row) how much is used at the reset.
 3. **Given** a warm cache and no running turn, **When** the pointer is on the part, **Then** the card says at what clock
    time the cache goes cold, and how much of the last turn with token counts came from the cache.
 4. **Given** a cost part with brackets, **When** the pointer is on it, **Then** the card says what each figure in the
