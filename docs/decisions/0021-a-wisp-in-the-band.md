@@ -39,4 +39,5 @@ The binding rules are in "The wisp" in the [constitution](../../.specify/memory/
 - The constitution is now version 1.6.0. Without the wisp, its rules for the band are the same as before.
 - Record 0017 stays in force: the wisp has no constant animation.
 - A change that the owner wants in a drawing is a new ticket.
+- The place of the text has changed since: the parts are now spread over the three rows ([0024](0024-spread-the-parts-over-three-rows.md)).
 - The tickets: [#221](https://github.com/tmathura/claude-runway/issues/221) (drawing), [#222](https://github.com/tmathura/claude-runway/issues/222) (its place in the band), [#223](https://github.com/tmathura/claude-runway/issues/223) (states and motion) and [#224](https://github.com/tmathura/claude-runway/issues/224) (more wisps).

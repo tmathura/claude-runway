@@ -91,15 +91,17 @@ including sessions with private code.
 
 The wisp is a small character in the band that shows what the session does. It is a part of the
 `runway` mod. Every principle above holds for it, with the one exception in Principle IV. The
-reasons and the dropped options are in decision record
-[0021](../../docs/decisions/0021-a-wisp-in-the-band.md).
+reasons and the dropped options are in decision records
+[0021](../../docs/decisions/0021-a-wisp-in-the-band.md) and
+[0024](../../docs/decisions/0024-spread-the-parts-over-three-rows.md).
 
 - **Off by default.** The wisp MUST be off until the person turns it on. Without it, the band is one
   row and follows the rules above with no change.
 - **Its place.** The wisp is shown only while it is on, there are three rows or more, and its 10
-  columns and every part that has a reading fit side by side. The band then has three rows. The text
-  is in the middle row and starts at the left, and the wisp has a fixed place of 10 columns at the
-  right edge.
+  columns fit beside each of the three rows of text. The band then has three rows, and each part has
+  a fixed one: the usage limits are in the first row, the context and the cache in the second, and the
+  cost and the agents in the third. Each row starts at the left, and the wisp has a fixed place of 10
+  columns at the right edge. While agents run, the third row MUST also have room for their flames.
 - **The band goes first.** In every other case the wisp MUST go away as a whole, before any part of
   the band does. The band is then one row again, and Principle IV holds for it.
 - **Motion only on an event.** The wisp MUST move only when something happens, and then stand still
@@ -192,4 +194,4 @@ reasons and the dropped options are in decision record
 Why: the agent trusts the spec folder at the start of each session. Each copy of a fact can go stale, and
 reviews then find the copies one at a time.
 
-**Version**: 1.6.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-27
+**Version**: 1.7.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-27

@@ -40,7 +40,7 @@ plugins/runway/                   the mod: hooks/runway.ts is the only file that
                                   hooks/lib has the pure functions, types/ the state contract,
                                   tests/ the hooks tests
 scripts/bump-version.mjs          sets and checks the version in every manifest
-scripts/wisp-picture.mjs          makes docs/wisp.svg, wisps.svg and wisp-states.svg from hooks/lib/wisp.ts and acts.ts
+scripts/wisp-picture.mjs          makes docs/wisp.svg, wisps.svg, wisp-states.svg and wisp-band.svg from hooks/lib
 scripts/history.mjs               exports GitHub to docs/history, builds its pages, checks them
 tests/                            node --test suites for hooks/lib, the scripts and the workflow skills
 docs/                             architecture, configuration, operations, conventions, workflow

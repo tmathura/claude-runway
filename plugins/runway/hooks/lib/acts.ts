@@ -6,10 +6,12 @@ import type { Drawing, Element } from "./wisp";
 export type WispState = "reached" | "asleep" | "red" | "yellow" | "agents" | "works" | "calm";
 // x and y count whole cells, from the top left cell of the wisp in its place.
 type Placed = Drawing & { x?: number; y?: number };
-export type Scene = Placed & { beside?: Placed[] };
+export type Scene = Placed & { beside?: Placed[]; coversText?: boolean };
 type Act = { moves: Scene[]; still: Scene };
 
 export const RACE_FRAMES = 26;
+// The places of the small flames, one for each agent.
+export const FLAMES = [-4, -8, -12];
 const COSTLY_FRAMES = 12;
 const TRAIL = ["#ff8f8a", "#ffc832", "#5dcaa5", "#c9a0ff"];
 
@@ -39,7 +41,7 @@ const ACTS: Record<WispState, (element: Element, agents: number) => Act> = {
     still: sweat(0)
   }),
   agents: (element, agents) =>
-    oneByOne(element.calm, [-4, -8, -12].slice(0, agents).map((x) => ({ ...element.smallFlame, x, y: 2 }))),
+    oneByOne(element.calm, FLAMES.slice(0, agents).map((x) => ({ ...element.smallFlame, x, y: 2 }))),
   works: (element) => oneByOne(element.looksUp, [-3, -5, -7].map((x) => ({ ...element.dot, x, y: 0 }))),
   calm: (element) => ({
     moves: [
@@ -99,7 +101,7 @@ export function raceScene(frame: number, way: number, element = elements.water):
     y: 1
   }));
   // What ends the way of the wisp must stay clear of the trail too.
-  return { ...element.calm, x, beside: way > 0 ? trail.filter((spot) => spot.x >= -way) : [] };
+  return { ...element.calm, x, beside: way > 0 ? trail.filter((spot) => spot.x >= -way) : [], coversText: true };
 }
 
 function hold(frames: number, scene: Scene): Scene[] {

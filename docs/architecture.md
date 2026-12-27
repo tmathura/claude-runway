@@ -48,7 +48,7 @@ flowchart LR
 | `hooks/lib/alerts.ts` | The short messages: which parts are red, the most urgent one, and the windows that had their message. |
 | `hooks/lib/wisp.ts` | The drawings of the four wisps, the function that finds the one of the option, and the function that changes dots into characters with colours. The standard is in [wisp.md](wisp.md). |
 | `hooks/lib/acts.ts` | The state that the wisp shows, and the scenes of each state, of a costly prompt and of the race, for each of the four wisps. |
-| `hooks/lib/grid.ts` | The band with the wisp: if the wisp has room, how far the race can go, and the 3 rows of cells with the text and the scene. |
+| `hooks/lib/grid.ts` | The band with the wisp: the row of each part, if the wisp has room, how far the race can go, and the 3 rows of cells with the text and the scene. |
 | `hooks/lib/format.ts` | Text for spans of time, clock times, token counts and money, and the shown number of a share. |
 | `tests/runway.test.ts` | The hooks tests, run by `claude plugin test`. |
 
@@ -147,8 +147,11 @@ sequenceDiagram
 - A row that is too wide loses whole parts: the calm ones first, and inside one state agents, cost,
   `cache`, `ctx`, `7d`, `5h`.
 - With the wisp on, the draw hook first asks `lib/grid.ts` if there is room for it. If there is, the band is one grid of
-  cells with 3 rows, and a dot of the wisp wins over the text in its cell. If there is not, or when that code fails, the
-  hook draws the one row as without the wisp.
+  cells with 3 rows, and `arrange` orders each row by itself. If there is not, or when that code fails, the hook draws the
+  one row as without the wisp.
+- There is room when each of the 3 rows fits beside the wisp. The third row also needs room for the flames of the agents
+  that run, also while another state hides them, so that a new colour does not take the wisp away. The other small drawings
+  get no room: one that would cover text is left out. Only the race covers text.
 - The wisp needs 4 free columns more to come than to stay, so that a figure that gets longer and shorter does not change
   the height of the band again and again. `runway.ts` remembers for each surface if the wisp shows.
 - The state of the wisp comes from the parts of the band and from `isWorking`. No event tells that a turn starts or that
@@ -165,8 +168,10 @@ sequenceDiagram
 - A part can have lines of details. The draw hook puts them in a hidden `Box` in the `Box` of the part, and the surface
   shows it while the pointer is on the part. No hook runs for it. The width and the order of the row do not count it.
   `layout.ts` gives its width and its place, so that it stays inside the columns of the band. With the wisp, it stays in
-  the columns beside the wisp, and its lines are in one line when that fits, because only one row of the band is above
-  the text.
+  the columns beside the wisp, and its lines are in one line when that fits, because a terminal shows only what is on the
+  rows of the band.
+- With the wisp, the card of a part in the first two rows opens downward. A later `Box` is painted over an earlier one, so
+  these cards come after the 3 rows. They are not in the `Box` of their part then: a hover group (`scope`) ties the two.
 - A part can have an extra text (`~70% at reset`, `new task? /clear`). It is added after the parts are chosen, and only
   when the whole row then still fits. So it never pushes out a part. When two parts have one, the `7d` part gets the room
   first, and then the `cache` part: the reverse of the order above, whatever the state of the parts.

@@ -2,8 +2,8 @@
 
 The wisp is a small flame with two eyes. There are four: water, fire, earth and air. This page says how to draw them.
 The rules for its place, its motion and what it may read are in "The wisp" in the
-[constitution](../.specify/memory/constitution.md), and the reasons are in decision record
-[0021](decisions/0021-a-wisp-in-the-band.md).
+[constitution](../.specify/memory/constitution.md), and the reasons are in decision records
+[0021](decisions/0021-a-wisp-in-the-band.md) and [0024](decisions/0024-spread-the-parts-over-three-rows.md).
 
 ![Every drawing of the wisp, on a dark and on a light background](wisp.svg)
 
@@ -14,6 +14,8 @@ for all four.
 ![The four wisps in each calm pose, on a dark and on a light background](wisps.svg)
 
 ![The wisp in each state and in each event, on a dark and on a light background](wisp-states.svg)
+
+![The band with the wisp and three agents that run, on a dark and on a light background](wisp-band.svg)
 
 This is what the wisp shows, here with the water wisp. When it shows each state is in "The wisp" in the
 [README of the mod](../plugins/runway/README.md#the-wisp). The scenes are in `plugins/runway/hooks/lib/acts.ts`: a scene
@@ -26,7 +28,7 @@ is a drawing, its place, and the small drawings beside it.
 - The wisp is 14 dots wide and 6 dots high: 7 columns and 3 rows.
 - The ember is 10 dots wide and 2 dots high. The small flame is 6 dots wide and 2 dots high. The dot and the drop are 2
   dots wide and 2 dots high. They are all one row. The `z` is 4 dots wide and 4 dots high: 2 rows.
-- In the band, the wisp has the last 10 columns: 2 empty, the 7 of the drawing, and 1 empty at the edge.
+- In the band, the wisp has the last 10 columns: 3 empty, and the 7 of the drawing.
 - The wisp moves by whole columns. A step of one dot gives other cells, and these can break the rule below.
 
 ## Two colours in a cell
@@ -102,8 +104,8 @@ The eyes are `#1d1a2b` in every pose.
 
 ## Scenes
 
-- Only the race may cover text. In every other scene, the small drawings are in the rows above and below the text, or in
-  the 10 columns of the wisp.
+- Only the race may cover text. In every other scene, a small drawing that would cover text is left out as a whole. The
+  band keeps room for the flames of the agents only.
 - A frame takes 150 milliseconds. A move has 13 frames at most, and the race has 26.
 
 ## Change or add a drawing

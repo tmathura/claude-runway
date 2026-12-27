@@ -27,7 +27,7 @@ Change an option in `/config`. Claude Code then loads the mod again.
 | `Limit messages` (`alerts`) | On | Shows one short message when the `5h`, `7d` or `ctx` part turns red. When it is off, there is no message, and nothing new is saved for it |
 | `Count only workdays` (`workdays`) | Off | The pace of the `7d` part counts Monday to Friday only, as whole days in the time zone of the computer |
 | `Less motion` (`lessMotion`) | Off | Stops the short animations: the burn of the 5-hour share, the pulse of `ends in`, the bar that empties and every move of the wisp. The band then shows the new figures, and the wisp its new state, at once |
-| `Wisp` (`wisp`) | `off` | `water`, `fire`, `earth` or `air` shows that wisp at the right edge of the band. It acts out the [state of the session](../plugins/runway/README.md#the-wisp). The band then has 3 rows. Any other value counts as `off` |
+| `Wisp` (`wisp`) | `off` | `water`, `fire`, `earth` or `air` shows that wisp at the right edge of the band. It acts out the [state of the session](../plugins/runway/README.md#the-wisp). The band then has 3 rows, with the parts spread over them. Any other value counts as `off` |
 
 These are the four wisps:
 
@@ -84,7 +84,7 @@ no network request.
 | Start of `~70% at reset`, for the 7-day limit only | One full day has passed and 15% is used. With `Count only workdays` on: 24 hours of workdays and 15% |
 | Start of `new task? /clear`, for a cold cache only | The context has 100,000 tokens |
 | Pulse of `ends in` while the recent pace is high | One change every 1.5 seconds, until 2 minutes after the newest reading at most |
-| Room for the wisp | 3 rows, and 10 columns next to every part that has a reading. To appear, also the first time, it needs 4 free columns more |
+| Room for the wisp | 3 rows, and 10 columns beside the text of each of them. While agents run, the third row needs 12, 16 or 20 columns for one, two, or three and more agents. To appear, also the first time, it needs 4 free columns more |
 | Moves of the wisp | From 0.45 to 1.8 seconds when a state starts, 1.8 seconds for a costly prompt, 3.9 seconds for the race. The race goes 70 columns to the left at most, and ends at the last yellow or red part |
 | A message when a part turns red | Stays for 8 seconds. Two reset times that are less than one minute apart are the same window |
 | Emptying bar when a limit window started again | One cell every 150 milliseconds, down to the new share. The window started again when its reset time is one minute or more later and its share is lower |

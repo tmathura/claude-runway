@@ -11,7 +11,7 @@ export interface Drawing {
 }
 
 // The place of a character is the sum of its dots: 1 top left, 2 top right, 4 bottom left, 8 bottom right.
-const CHARACTERS = " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█";
+export const CHARACTERS = " ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█";
 
 export const eyes = "#1d1a2b";
 

@@ -2,6 +2,16 @@
 
 ## Runway mod
 
+### 1.0.0
+
+- The first full version. Nothing that you set stops working.
+- With the wisp on, the parts of the band are spread over its 3 rows: the limits, then the context and the cache, then the
+  cost and the agents. The wisp now has room in a much smaller window, also while agents run.
+- A yellow or red part comes first in its own row, and no part jumps to another row.
+- The wisp is now at the very edge of the band.
+- In a full-screen terminal with the wisp, the card with the details of a limit or of the cache opens below its part.
+- With the wisp off, the band is the same as before.
+
 ### 0.19.0
 
 - Three more wisps: pick `fire`, `earth` or `air` for `Wisp` in `/config`. Fire is violet with two tips, earth is green
