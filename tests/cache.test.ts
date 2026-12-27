@@ -48,6 +48,48 @@ test("a lapsed cache is cold and says what the next message writes again", () =>
   assert.equal(text(part), "cache cold · 289k to rewrite");
 });
 
+const HINT = { text: " · new task? /clear", style: "dim" };
+
+test("a cold cache with a large context gives a dim hint", () => {
+  const part = cachePart(read(61 * MINUTE), false, facts());
+
+  assert.deepEqual(part?.extra, HINT);
+  assert.deepEqual(part?.runs, [{ text: "cache cold · 289k to rewrite", style: "alert" }]);
+});
+
+test("the hint starts at 100,000 tokens, before the count is rounded", () => {
+  const part = (tokens: number) => cachePart(read(61 * MINUTE), false, facts({ tokens }));
+
+  assert.equal(text(part(99_999)), "cache cold · 100k to rewrite");
+  assert.equal(part(99_999)?.extra, undefined);
+  assert.equal(text(part(100_000)), "cache cold · 100k to rewrite");
+  assert.deepEqual(part(100_000)?.extra, HINT);
+});
+
+test("a cold cache with a context of unknown size gives no hint", () => {
+  for (const tokens of [null, Number.NaN]) {
+    const part = cachePart(read(61 * MINUTE), false, facts({ tokens }));
+
+    assert.equal(part?.tone, "alert");
+    assert.equal(part?.extra, undefined);
+  }
+});
+
+test("a large context gives no hint in the other states of the cache", () => {
+  const parts: [string, Part | null][] = [
+    ["cache 52m", cachePart(read(8 * MINUTE), false, facts())],
+    ["cache 5m", cachePart(read(55 * MINUTE), false, facts())],
+    ["cache warm", cachePart(read(61 * MINUTE), false, facts({ isWorking: true }))],
+    ["cache: model changed · 289k to rewrite", cachePart(read(61 * MINUTE), false, facts({ model: "model-b" }))],
+    ["cache compacted", cachePart(read(61 * MINUTE), true, facts())]
+  ];
+
+  for (const [state, part] of parts) {
+    assert.equal(text(part), state);
+    assert.equal(part?.extra, undefined, state);
+  }
+});
+
 test("a cold cache with no context reading says cold only", () => {
   assert.equal(text(cachePart(read(61 * MINUTE), false, facts({ tokens: null }))), "cache cold");
 });

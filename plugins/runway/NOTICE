@@ -26,3 +26,6 @@ code was copied from it.
 The share that the 7-day limit reaches at its reset follows an idea of
 token-weather-usage and of claude-deck by nvr0x5
 (https://github.com/nvr0x5/claude-deck, MIT). No code was copied from them.
+
+The hint next to a cold cache follows an idea of token-weather-usage. No code was
+copied from it.

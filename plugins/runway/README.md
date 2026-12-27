@@ -80,6 +80,9 @@ The cache part can also say:
   model, so the next message writes the context again. The figure is the size of that context.
 - `cache cold · 289k to rewrite`: the cache lapsed. The figure is the context that the next message
   writes again.
+- `· new task? /clear`, after a cold cache with 100,000 tokens or more: when your next message is for a new task, `/clear`
+  avoids that cost. `/compact` does not avoid it, because it reads the whole conversation again first. A narrow band can
+  leave this text out. The mod only shows it, and never runs a command.
 - `cache compacted`: the session was compacted. The next answer writes a new cache.
 - `· 70% read`: less than 90% of the last turn's input came from the cache.
 

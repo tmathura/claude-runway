@@ -170,6 +170,71 @@ test("the share at the reset shows with no width given", () => {
   assert.ok(hasFigure(arrange(describe(FULL, facts), Number.NaN)));
 });
 
+const HINT = " · new task? /clear";
+const COLD: View = {
+  ...FULL,
+  context: { tokens: 289_000, window: 1_000_000 },
+  history: [289_000],
+  pace: [289_000],
+  cache: { at: NOW - 61 * MINUTE, read: 9500, written: 300, fresh: 200, model: "model-a" }
+};
+const hasHint = (parts: Part[]) => parts.some((part) => part.runs.some((run) => run.text === HINT));
+// The row as it is when the cache part has no hint to give.
+const withoutHint = (parts: Part[]) =>
+  parts.map((part): Part => {
+    const { id, tone, runs } = part;
+    return id === "cache" ? { id, tone, runs: runs.filter((run) => run.text !== HINT) } : part;
+  });
+
+test("the hint of a cold cache takes only room that is left, at every width", () => {
+  const parts = describe(COLD, facts);
+
+  for (let columns = 1; columns <= 200; columns += 1) {
+    const row = arrange(parts, columns);
+    const plain = arrange(withoutHint(parts), columns);
+    const isShown = ids(plain).includes("cache") && width(plain) + HINT.length <= columns;
+
+    assert.ok(width(row) <= columns);
+    assert.equal(hasHint(row), isShown, `${columns} columns`);
+    assert.deepEqual(withoutHint(row), plain);
+  }
+});
+
+test("the hint shows at the end of its part from the width where it fits", () => {
+  const parts = describe(COLD, facts);
+  const fits = width(parts) + FIGURE.length + HINT.length;
+  const row = arrange(parts, fits);
+
+  assert.equal(row[0]?.id, "cache");
+  assert.deepEqual(row[0]?.runs.at(-1), { text: HINT, style: "dim" });
+  assert.equal(width(row), fits);
+  assert.ok(!hasHint(arrange(parts, fits - 1)));
+});
+
+test("with room for one extra text only, the share at the reset shows and the hint does not", () => {
+  const parts = describe(COLD, facts);
+
+  for (const extra of [FIGURE, HINT]) {
+    const row = arrange(parts, width(parts) + extra.length);
+
+    assert.ok(hasFigure(row));
+    assert.ok(!hasHint(row));
+  }
+});
+
+test("a short extra text shows when the one before it has no room", () => {
+  const parts: Part[] = [
+    { id: "7d", tone: "calm", runs: [{ text: "ab", style: "plain" }], extra: { text: " long", style: "dim" } },
+    { id: "cache", tone: "calm", runs: [{ text: "cd", style: "plain" }], extra: { text: " s", style: "dim" } }
+  ];
+  const texts = (columns: number) => arrange(parts, columns).map((part) => part.runs.map((run) => run.text).join(""));
+
+  assert.deepEqual(texts(8), ["ab", "cd"]);
+  assert.deepEqual(texts(9), ["ab", "cd s"]);
+  assert.deepEqual(texts(12), ["ab long", "cd"]);
+  assert.deepEqual(texts(14), ["ab long", "cd s"]);
+});
+
 test("the width counts the separators between the parts", () => {
   const parts: Part[] = [
     { id: "5h", tone: "calm", runs: [{ text: "ab", style: "plain" }] },

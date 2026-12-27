@@ -79,6 +79,11 @@ export function arrange(parts: Part[], columns?: number): Part[] {
     row.splice(row.indexOf(drop), 1);
   }
 
-  const full = row.map((part) => (part.extra ? { ...part, runs: [...part.runs, part.extra] } : part));
-  return width(full) <= room ? full : row;
+  // The last part to go is the first to get its extra text.
+  return DROP_ORDER.reduceRight((shown, id) => {
+    const full = shown.map((part) =>
+      part.id === id && part.extra ? { ...part, runs: [...part.runs, part.extra] } : part
+    );
+    return width(full) <= room ? full : shown;
+  }, row);
 }
