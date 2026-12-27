@@ -93,5 +93,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v0.15.1](release-run-v0.15.1.md), PR #243.
 - 2026-12-27: [#222 Show the wisp at the right edge of the band](ticket-222.md). Commit `5fe7e89`, PR #245, released as v0.16.0 (release, release run).
 - 2026-12-27: [Release run v0.16.0](release-run-v0.16.0.md), PR #245.
+- 2026-12-27: [#219 Keep the band still for people who asked for less motion](ticket-219.md). Commit `a8db5ff`, PR #247, released as v0.17.0 (release, release run).
+- 2026-12-27: [Release run v0.17.0](release-run-v0.17.0.md), PR #247.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
