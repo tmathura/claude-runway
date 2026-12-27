@@ -157,7 +157,8 @@ sequenceDiagram
   `/clear` or a resume, comes with no move.
 - A costly prompt and a window that started again are events of the wisp. They start where the burn and the emptying bar
   start, on every surface that shows the wisp then. An event ends the moves, and a surface that draws without the wisp
-  leaves it. No timer of the wisp runs when none is left.
+  leaves it. No timer of the wisp runs when none is left. A race ends a costly prompt, but not the reverse, because the
+  limits of an answer can come just before the end of its turn.
 - A draw that began before `/clear` can end after it. It notes `talk.contexts` when it begins, and leaves the wisp alone
   when that count is higher at the end.
 - While the race runs, the parts have no card, because the wisp can cut the text of a part in two.

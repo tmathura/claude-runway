@@ -3310,6 +3310,33 @@ test("a costly prompt and a reset at once give the race only", WISP_ON, async ($
   expect(await pose($)).toEqual(POSES.red);
 });
 
+test("a costly prompt does not end a race that a measure of the same answer started", WISP_ON, async ($, on) => {
+  const it = await togetherWorld($, on);
+  await pose($);
+  const week = windows(NEXT, 0, 4).rateLimits.slice(1);
+  await $.session.measure(named({ ...usage(70, 60_000, 1.5), rateLimits: [...record(70).limits, ...week] }));
+  await it.clock.advance(FRAME);
+  expect(await acts($)).toBe("race");
+  await $.turn.complete(TURN as never);
+  expect(await shown($, "terminal")).toContain("▱ 70% 2h19m");
+
+  const seen: string[] = [];
+  for (let frame = 1; frame < 26; frame += 1) {
+    seen.push(await acts($));
+    await it.clock.advance(FRAME);
+  }
+  expect(seen).not.toContain("costly");
+  expect(seen.at(-1)).toBe("race");
+  expect(await acts($)).toBe("none");
+  expect(await shown($, "terminal")).toContain("▱ 85% 2h19m");
+  expect(await pose($)).toEqual(POSES.red);
+
+  // The pulse of the end has 20 steps in one tick, and the slow timer draws once.
+  it.draws = 0;
+  await it.clock.advance(TICK);
+  expect(it.draws).toBe(21);
+});
+
 test("a new event ends the move that runs, and starts its own", WISP_ON, async ($, on) => {
   const it = await costlyWorld($, on, ["terminal"], 45);
   await pose($, "terminal", WORKING);

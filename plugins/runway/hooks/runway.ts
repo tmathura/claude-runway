@@ -220,7 +220,10 @@ export const register: Register = (on, options) => {
             burning = play($, FRAME_MS, first.frames, (frame) => {
               burn = frame < first.frames ? { ...first, frame } : null;
             });
-            startEvent($, wisps, "costly", COSTLY.length);
+            // The limits of an answer can come before the end of its turn, and their race goes on.
+            if (wisps.event.name !== "race") {
+              startEvent($, wisps, "costly", COSTLY.length);
+            }
           }
         } catch {
           burn = null;

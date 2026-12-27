@@ -74,9 +74,10 @@ A person sees a short move when a state starts, when a prompt was costly and whe
 
 ### Edge Cases
 
-- A new event while the wisp moves: the old move ends and the new one starts. A new state while an event plays: the
-  event goes on, and then the still pose of the new state shows. A new state while another state starts: the new one
-  plays.
+- A new event while the wisp moves: the old move ends and the new one starts. One exception (2026-12-27, code review): a
+  costly prompt does not end a race, because the limits of an answer can come just before the end of its turn. A new
+  state while an event plays: the event goes on, and then the still pose of the new state shows. A new state while
+  another state starts: the new one plays.
 - More or fewer agents, but still one or more: the number of small flames changes with no move.
 - The wisp has no room, or a survey is open: nothing plays, and no timer runs for the wisp. An event of that time does
   not play later.
