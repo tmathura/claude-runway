@@ -96,9 +96,10 @@ reasons and the dropped options are in decision record
 
 - **Off by default.** The wisp MUST be off until the person turns it on. Without it, the band is one
   row and follows the rules above with no change.
-- **Its place.** The wisp is shown only while it is on, there are three rows or more, and every part
-  that has a reading fits beside it. The band then has three rows. The text is in the middle row and
-  starts at the left, and the wisp has a fixed place of 10 columns at the right edge.
+- **Its place.** The wisp is shown only while it is on, there are three rows or more, and its 10
+  columns and every part that has a reading fit side by side. The band then has three rows. The text
+  is in the middle row and starts at the left, and the wisp has a fixed place of 10 columns at the
+  right edge.
 - **The band goes first.** In every other case the wisp MUST go away as a whole, before any part of
   the band does. The band is then one row again, and Principle IV holds for it.
 - **Motion only on an event.** The wisp MUST move only when something happens, and then stand still
