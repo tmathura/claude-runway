@@ -79,5 +79,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v0.9.0](release-run-v0.9.0.md), PR #229.
 - 2026-12-27: [#212 Show how much the next message writes again after a model change](ticket-212.md). Commit `69717d6`, PR #231, released as v0.10.0 (release, release run).
 - 2026-12-27: [Release run v0.10.0](release-run-v0.10.0.md), PR #231.
+- 2026-12-27: [#214 Show where the 7-day limit ends at the present pace](ticket-214.md). Commit `df5e1d3`, PR #233, released as v0.11.0 (release, release run).
+- 2026-12-27: [Release run v0.11.0](release-run-v0.11.0.md), PR #233.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
