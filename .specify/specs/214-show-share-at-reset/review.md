@@ -32,7 +32,7 @@ The spec folder has one commit, so nothing grew since a first draft. All tasks a
 
 ```mermaid
 flowchart TD
-  R["7-day reading"] --> E{"ends before the reset?"}
+  R["7-day reading"] --> E{"does the forecast show ends in, by the rules of before?"}
   E -->|yes| W["part with ends in"]
   E -->|no| S{"one day passed, 15% used, share below 100%?"}:::new
   S -->|no| P["part as before"]
