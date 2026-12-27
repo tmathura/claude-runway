@@ -71,6 +71,10 @@ glows after a cheap prompt. From 3 points, the whole number burns, for less than
 41%   the new value
 ```
 
+Do you want no animations? Turn on `Less motion` of this mod in `/config`. The band then shows each new figure at once,
+and `ends in` is red with no pulse. "Reduce motion" of Claude Code does not turn it on, because the mod does not read
+the settings of Claude Code.
+
 ### The states
 
 | Part | Yellow | Red |

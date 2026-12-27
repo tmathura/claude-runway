@@ -1,6 +1,6 @@
 {
   "name": "runway",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Usage limits, context, prompt cache, cost and agents in one band above the prompt.",
   "author": {
     "name": "tmathura"
@@ -19,6 +19,12 @@
       "type": "boolean",
       "title": "Count only workdays",
       "description": "Count only Monday to Friday in the pace of the 7-day limit.",
+      "default": false
+    },
+    "lessMotion": {
+      "type": "boolean",
+      "title": "Less motion",
+      "description": "Show no animations in the band.",
       "default": false
     },
     "wisp": {

@@ -2024,6 +2024,108 @@ test("the burn, the pulse and a reset of the 7-day window run at the same time",
   expect(it.draws).toBe(12);
 });
 
+const LESS_MOTION = { options: { lessMotion: true } };
+
+// A session whose next answer brings a costly prompt, a high pace and a reset of the 7-day window.
+async function togetherWorld($: Engine, on: On) {
+  const both = (five: number, seven: number, reset: number) => ({
+    ...usage(five, 60_000, 1.5),
+    rateLimits: [...record(five).limits, ...windows(reset, 0, seven).rateLimits.slice(1)]
+  });
+  const old = both(70, 80, OVER);
+  const it = drawWorld(on, [old, both(85, 4, NEXT)]);
+  await $.session.start(START);
+  await $.session.measure(named(old));
+  await it.clock.advance(10 * MINUTE + 5000);
+  it.draws = 0;
+  return it;
+}
+
+test("with less motion a costly prompt shows its new share at once, on every surface", LESS_MOTION, async ($, on) => {
+  const it = burnWorld(on, 38, 41);
+  await $.session.start(START);
+  await $.turn.complete(TURN as never);
+
+  for (const surface of SURFACES) {
+    expect(await shareRuns($, surface)).toEqual(STILL);
+  }
+  await expectQuiet(it);
+});
+
+for (const [event, { run }] of Object.entries(BRING)) {
+  test(`with less motion ${event} that brings a high pace has no pulse, on every surface`, LESS_MOTION, async ($, on) => {
+    const it = await paceWorld($, on);
+    await run($, it);
+
+    for (const surface of SURFACES) {
+      expect(await shareRuns($, surface)).toEqual([[" 85%", "error"]]);
+      expect(await endLook($, surface)).toBe("error");
+    }
+    await expectQuiet(it);
+  });
+
+  test(`with less motion ${event} that brings a reset shows the new bar at once, on every surface`, LESS_MOTION, async ($, on) => {
+    const it = await overWorld($, on);
+    await run($, it, windows(NEXT, 4), OVER);
+
+    for (const surface of SURFACES) {
+      expect(await bars($, surface)).toEqual([1]);
+      expect(await shown($, surface)).toContain("▱ 4% 4h59m");
+    }
+    await expectQuiet(it);
+  });
+}
+
+test("with less motion a costly prompt, a high pace and a reset together show the last state at once, on every surface", LESS_MOTION, async ($, on) => {
+  const it = await togetherWorld($, on);
+  await $.turn.complete(TURN as never);
+
+  for (const surface of SURFACES) {
+    expect(await bars($, surface)).toEqual([7, 1]);
+    expect(await shown($, surface)).toContain("▱ 85% 2h19m");
+    expect(await endLook($, surface)).toBe("error");
+  }
+  await expectQuiet(it);
+});
+
+test("with less motion the times and the colour of the end still change with the slow timer, on every surface", LESS_MOTION, async ($, on) => {
+  const it = burnWorld(on, 54);
+  await $.session.start(START);
+  await $.session.measure(measured(54, ["rateLimits"]));
+  await it.clock.advance(15 * MINUTE);
+  await $.session.measure(measured(70, ["rateLimits"]));
+  it.draws = 0;
+
+  for (const [draws, time, look] of [[0, "2h15m", "error"], [1, "2h14m", "error"], [3, "2h13m", "warning"]] as const) {
+    await it.clock.advance((draws - it.draws) * TICK);
+    expect(it.draws).toBe(draws);
+    for (const surface of SURFACES) {
+      expect(await shown($, surface)).toContain(` 70% ${time} ends in`);
+      expect(await endLook($, surface)).toBe(look);
+    }
+  }
+});
+
+for (const [name, options] of [
+  ["no option for less motion", {}],
+  ["the option for less motion off", { lessMotion: false }],
+  ["an empty option for less motion", { lessMotion: "" }]
+] as const) {
+  test(`with ${name} the burn, the pulse and the emptying all start`, { options }, async ($, on) => {
+    const it = await togetherWorld($, on);
+    await $.turn.complete(TURN as never);
+    expect(await bars($)).toEqual([7, 6]);
+    expect(await shown($, "terminal")).toContain("▱ 70% 2h19m");
+
+    await it.clock.advance(STEP);
+    expect(await bars($)).toEqual([7, 1]);
+    expect(await shown($, "terminal")).toContain("▱ 85% 2h19m");
+    expect(await endLook($)).toBe("dim");
+    // 6 frames of the burn, 5 of the bar and 1 step of the pulse.
+    expect(it.draws).toBe(12);
+  });
+}
+
 // Every message that the mod shows, as Claude Code gets it.
 function messages(on: On, fail = false) {
   const said: { text: string }[] = [];

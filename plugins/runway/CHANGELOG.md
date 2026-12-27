@@ -2,6 +2,12 @@
 
 ## Runway mod
 
+### 0.17.0
+
+- A new option, `Less motion`: turn it on in `/config`, and the band has no animations. Each new figure then shows at
+  once. It is off by default.
+- "Reduce motion" of Claude Code does not turn it on, because the mod does not read the settings of Claude Code.
+
 ### 0.16.0
 
 - A new option, `Wisp`: pick `water` in `/config`, and a small blue flame with two eyes sits at the right edge of the

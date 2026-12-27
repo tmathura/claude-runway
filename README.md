@@ -32,8 +32,8 @@ claude plugin marketplace add tmathura/claude-runway
 claude plugin install runway@tmathura-runway
 ```
 
-The band shows after the first answer of a session. The mod has three options: its short messages, a
-workweek from Monday to Friday, and a small wisp at the right edge. They are in
+The band shows after the first answer of a session. The mod has four options: its short messages, a
+workweek from Monday to Friday, less motion, and a small wisp at the right edge. They are in
 [docs/configuration.md](docs/configuration.md#options).
 
 ## Usage

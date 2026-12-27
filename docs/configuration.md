@@ -26,7 +26,12 @@ Change an option in `/config`. Claude Code then loads the mod again.
 | --- | --- | --- |
 | `Limit messages` (`alerts`) | On | Shows one short message when the `5h`, `7d` or `ctx` part turns red. When it is off, there is no message, and nothing new is saved for it |
 | `Count only workdays` (`workdays`) | Off | The pace of the `7d` part counts Monday to Friday only, as whole days in the time zone of the computer |
+| `Less motion` (`lessMotion`) | Off | Stops the three short animations: the burn of the 5-hour share, the pulse of `ends in` and the bar that empties. The band then shows the new figures at once |
 | `Wisp` (`wisp`) | `off` | `water` shows the blue wisp at the right edge of the band. The band then has 3 rows. Any other value counts as `off` |
+
+Do you have "Reduce motion" on in Claude Code or in your system? Then turn on `Less motion` too. The mod does not see
+that choice, because it reads only its own options and no setting of Claude Code. The reason is in decision record
+[0023](decisions/0023-an-own-option-for-less-motion.md).
 
 ## Surfaces
 

@@ -79,6 +79,7 @@ export const register: Register = (on, options) => {
 
   // The slow timer runs only with a person at the prompt.
   const canTalk = () => options.alerts === true && timer !== null;
+  const canPlay = () => timer !== null && options.lessMotion !== true;
 
   on("session.start", async ($, e, next) => {
     era += 1;
@@ -107,7 +108,7 @@ export const register: Register = (on, options) => {
           const ownEra = era;
           const change = (before: View, saved: unknown, now: number) => {
             const after = withNewer(before, saved, now);
-            if (era === ownEra) {
+            if (era === ownEra && canPlay()) {
               setPulse($, pulse, before, after, now);
               setEmptying($, emptying, before, after);
             }
@@ -161,8 +162,7 @@ export const register: Register = (on, options) => {
     const now = await $.clock.now();
     const change = (before: View) => {
       const after = withMeasure(before, e, now);
-      // The slow timer runs only with a person at the prompt.
-      if (era === ownEra && timer) {
+      if (era === ownEra && canPlay()) {
         setPulse($, pulse, before, after, now);
         setEmptying($, emptying, before, after);
       }
@@ -197,7 +197,7 @@ export const register: Register = (on, options) => {
         // burn of its run before too.
         try {
           endBurn();
-          const first = timer ? burnOf(before, after) : null;
+          const first = canPlay() ? burnOf(before, after) : null;
           if (first) {
             burning = play($, FRAME_MS, first.frames, (frame) => {
               burn = frame < first.frames ? { ...first, frame } : null;
@@ -206,7 +206,7 @@ export const register: Register = (on, options) => {
         } catch {
           burn = null;
         }
-        if (timer) {
+        if (canPlay()) {
           setPulse($, pulse, before, after, now);
           setEmptying($, emptying, before, after);
         }
