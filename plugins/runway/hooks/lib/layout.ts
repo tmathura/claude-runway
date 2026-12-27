@@ -61,7 +61,7 @@ export function describe(view: View, facts: Facts): Part[] {
 }
 
 // Every character the band draws takes one cell, so the count of characters is the width.
-function columnsOf(text: string): number {
+export function columnsOf(text: string): number {
   return [...text].length;
 }
 

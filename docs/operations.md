@@ -12,6 +12,7 @@ show. What the mod keeps is listed in [configuration.md](configuration.md#what-t
 | Turn it on again | `claude plugin enable runway@tmathura-runway` |
 | Turn off the short messages, and keep the band | Change `Limit messages` of this mod in `/config` |
 | Count only Monday to Friday in the pace of the `7d` part | Change `Count only workdays` of this mod in `/config` |
+| Show or hide the wisp | Change `Wisp` of this mod in `/config` |
 | Remove the mod | `claude plugin uninstall runway@tmathura-runway` |
 | See the installed version | `claude plugin list` |
 
