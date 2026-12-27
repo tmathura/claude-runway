@@ -2,14 +2,14 @@
 kind: "issue"
 number: 215
 title: "Add an option to count only workdays in the 7-day pace"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-26T19:36:05Z"
-closed_at: null
+closed_at: "2026-12-27T04:39:22Z"
 url: "https://github.com/tmathura/claude-runway/issues/215"
-headings: ["Problem","Expected behaviour","Solution requirements","Decision","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Decision","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #215: Add an option to count only workdays in the 7-day pace
@@ -56,3 +56,44 @@ The owner asked for the recommended answers on 2026-12-26. These are the answers
 - [ ] The `5h` part is the same with the option on and off.
 - [ ] `node --test` tests cover a window that starts in the middle of a day, a weekend at each end, and a change to summer time.
 - [ ] The change is a minor release, with its `CHANGELOG.md` entry.
+
+## Plan comparison
+
+Codex, Copilot CLI and Claude each planned this. The two reviewers saw the issue text and the code of #214 only.
+
+- **Same in all three:** one boolean option, off by default, given to the pure functions as an argument. The time goes from one local midnight to the next, so days of 23 and 25 hours are right. It changes the bar, the colour, `ends in` and the share at the reset of the `7d` part. The time to the reset stays real. A minor release.
+- **What `ends in` shows:** Codex: workday time, so that it is steady in a weekend. Copilot CLI: real time. Taken: real time, because a person compares it with the reset time next to it.
+- **What red means:** neither plan says it. Taken: an end within 24 hours of workday time. With real time, the part would turn red on a Sunday while nothing changed.
+- **The start of the forecast:** 24 hours of workday time in place of one full day.
+- **Where the code is:** both reviewers want it in `limits.ts`. Taken: a small file of its own, `workdays.ts`, because it needs tests with a fixed time zone.
+- **From the plan review:** the window is always the 168 hours before the reset. The text and the colours of the `5h` part stay the same, but its place follows the other parts, as today. In a weekend the part stays the same only while the use stays the same and the window runs.
+
+Analyze: clean after 7 passes; left: none
+
+Plan review: 2 rounds, Codex needs-attention, Copilot CLI approve; exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/215-count-only-workdays/
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T04:14:05Z, https://github.com/tmathura/claude-runway/issues/215#issuecomment-8111604641
+
+Plan review round 1 (2026-12-27): Codex needs-attention, 2 findings; Copilot CLI needs-attention, 1 finding
+
+fixed: Codex: the part cannot stay the same in a weekend when its window resets there. The scenario and SC-002 hold until the reset now, and a test crosses such a reset.
+
+fixed: Codex: the option can change the place of the `5h` part, because the row sorts by colour. FR-006 now says that its text and colours stay the same, and that its place follows the other parts, as today.
+
+fixed: Copilot CLI: the spec did not say what the window is in a week with a change of summer time. It is the 168 hours before the reset, as today. A test of the whole part covers both changes.
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T04:17:31Z, https://github.com/tmathura/claude-runway/issues/215#issuecomment-8111662832
+
+Plan review round 2 (2026-12-27): Codex needs-attention, 3 findings; Copilot CLI approve
+
+fixed: Codex: SC-002 did not repeat "with the same share used" of the scenario, and no test had a use that rises in a weekend. Both are there now.
+
+fixed: Codex: a longer `ends in` can leave no room for the `5h` part. FR-006 now says that its place follows the colour and the width of the other parts, as today.
+
+fixed: Codex: the research gave 12 hours for one tenth of the window, but a week with a change of summer time has another tenth. The research says "in a usual week" now, and a test covers the other one.

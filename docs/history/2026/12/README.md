@@ -85,5 +85,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v0.12.0](release-run-v0.12.0.md), PR #235.
 - 2026-12-27: [#216 Show a short message when a limit is about to run out](ticket-216.md). Commit `b25a376`, PR #237, released as v0.13.0 (release, release run).
 - 2026-12-27: [Release run v0.13.0](release-run-v0.13.0.md), PR #237.
+- 2026-12-27: [#215 Add an option to count only workdays in the 7-day pace](ticket-215.md). Commit `9f99a49`, PR #239, released as v0.14.0 (release, release run).
+- 2026-12-27: [Release run v0.14.0](release-run-v0.14.0.md), PR #239.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
