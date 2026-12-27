@@ -10,6 +10,7 @@ show. What the mod keeps is listed in [configuration.md](configuration.md#what-t
 | Update to the newest version | `claude plugin update runway@tmathura-runway` |
 | Turn the band off | `claude plugin disable runway@tmathura-runway` |
 | Turn it on again | `claude plugin enable runway@tmathura-runway` |
+| Turn off the short messages, and keep the band | Change `Limit messages` of this mod in `/config` |
 | Remove the mod | `claude plugin uninstall runway@tmathura-runway` |
 | See the installed version | `claude plugin list` |
 

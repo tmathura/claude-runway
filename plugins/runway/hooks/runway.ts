@@ -1,6 +1,8 @@
 import { atom, read, update } from "claude-code";
 import type { EngineInterface, Register } from "claude-code";
 
+import { alertsOf, untold, withTold } from "./lib/alerts";
+import type { Alert } from "./lib/alerts";
 import { burnOf } from "./lib/burn";
 import type { Burn } from "./lib/burn";
 import { SEPARATOR, arrange, describe } from "./lib/layout";
@@ -24,8 +26,10 @@ import type { Style, View } from "./lib/view";
 const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "view-5" });
 
 const SAVED_LIMITS = "limits";
+const TOLD_WINDOWS = "alerts";
 const TICK_MS = 30_000;
 const FRAME_MS = 150;
+const MESSAGE_MS = 8000;
 
 const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean }> = {
   plain: {},
@@ -43,9 +47,11 @@ const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean 
 };
 
 type Pulse = { timer: { cancel: () => void } | null; isDim: boolean };
+// contexts counts the times that the context started again.
+type Talk = { isLooking: boolean; isContextTold: boolean; contexts: number };
 type Emptying = { timer: { cancel: () => void } | null; drains: Drain[]; frame: number };
 
-export const register: Register = (on) => {
+export const register: Register = (on, options) => {
   let timer: { cancel: () => void } | null = null;
   let hasSavedSinceTick = false;
   // The time of the last event that brought limits. An object, so that `follow` can set it.
@@ -56,12 +62,16 @@ export const register: Register = (on) => {
   const emptying: Emptying = { timer: null, drains: [], frame: 0 };
   // Counts the starts and the ends, so that an event from before one leaves the animations alone.
   let era = 0;
+  const talk: Talk = { isLooking: false, isContextTold: false, contexts: 0 };
 
   const endBurn = () => {
     burning?.cancel();
     burning = null;
     burn = null;
   };
+
+  // The slow timer runs only with a person at the prompt.
+  const canTalk = () => options.alerts === true && timer !== null;
 
   on("session.start", async ($, e, next) => {
     era += 1;
@@ -72,6 +82,8 @@ export const register: Register = (on) => {
     const saved = await $.store.get(SAVED_LIMITS);
     const now = await $.clock.now();
     await update($, view, (before) => withStart(withSaved(before, saved, now), usage));
+    forget(talk);
+    const ownContexts = talk.contexts;
     await countAgents($);
 
     timer?.cancel();
@@ -82,6 +94,8 @@ export const register: Register = (on) => {
       timer = $.clock.every(TICK_MS, () => {
         $.ui.invalidate("ui.render");
         void countAgents($).catch(() => {});
+        const tickContexts = talk.contexts;
+        let ready = Promise.resolve();
         if (!hasSavedSinceTick) {
           const ownEra = era;
           const change = (before: View, saved: unknown, now: number) => {
@@ -92,10 +106,18 @@ export const register: Register = (on) => {
             }
             return after;
           };
-          void takeNewer($, change).catch(() => {});
+          ready = takeNewer($, change).catch(() => {});
         }
+        void ready.then(() => {
+          if (canTalk()) {
+            void warn($, talk, tickContexts);
+          }
+        });
         hasSavedSinceTick = false;
       });
+    }
+    if (canTalk()) {
+      void warn($, talk, ownContexts);
     }
 
     // A saved reading with no limit left in its window can never be shown again. The store is read
@@ -117,6 +139,7 @@ export const register: Register = (on) => {
     // comes for it: the timer must go on, and the old conversation's figures must go.
     if (e.reason === "clear" || e.reason === "resume") {
       await update($, view, withClear);
+      forget(talk);
     } else {
       timer?.cancel();
       timer = null;
@@ -127,6 +150,7 @@ export const register: Register = (on) => {
 
   on("session.measure", async ($, e, next) => {
     const ownEra = era;
+    const ownContexts = talk.contexts;
     const now = await $.clock.now();
     const change = (before: View) => {
       const after = withMeasure(before, e, now);
@@ -140,6 +164,9 @@ export const register: Register = (on) => {
     if (await follow($, lastOwn, now, change)) {
       hasSavedSinceTick = true;
     }
+    if (canTalk()) {
+      void warn($, talk, ownContexts);
+    }
 
     return next(e);
   });
@@ -148,6 +175,7 @@ export const register: Register = (on) => {
     // A subagent's turn is not a prompt of the main thread: it changes the agents count only.
     if (e.agentId === undefined) {
       const ownEra = era;
+      const ownContexts = talk.contexts;
       // Another session can save while the calls below run: its reading must be the later one.
       const now = await $.clock.now();
       const usage = await $.session.usage();
@@ -180,6 +208,9 @@ export const register: Register = (on) => {
       if (await follow($, lastOwn, now, change)) {
         hasSavedSinceTick = true;
       }
+      if (canTalk()) {
+        void warn($, talk, ownContexts);
+      }
     }
     await countAgents($);
 
@@ -191,6 +222,7 @@ export const register: Register = (on) => {
     // A compaction made ahead of time changes nothing yet, and one that was skipped never does.
     if (e.agentId === undefined && e.trigger !== "precompute" && result.messages) {
       await update($, view, withCompact);
+      forget(talk);
     }
 
     return result;
@@ -219,6 +251,53 @@ export const register: Register = (on) => {
     return Box({ children: row });
   });
 };
+
+// Call this after the view is written: a look must not see the old context with the new count.
+function forget(talk: Talk) {
+  talk.isContextTold = false;
+  talk.contexts += 1;
+}
+
+// No event waits for a look. ownContexts is the count at the start of the event, because inside one
+// event the view can be older than the count of now.
+async function warn($: EngineInterface, talk: Talk, ownContexts: number) {
+  if (talk.isLooking) {
+    return;
+  }
+  talk.isLooking = true;
+  try {
+    const now = await $.clock.now();
+    const alerts = alertsOf(await read($, view), now);
+    const news = alerts.some((alert) => alert.resetsAt !== null) ? await tell($, alerts, now) : [];
+    const context = alerts.find((alert) => alert.resetsAt === null);
+    if (context && !talk.isContextTold && talk.contexts === ownContexts) {
+      talk.isContextTold = true;
+      news.push(context);
+    }
+    if (news[0]) {
+      $.ui.toast(news[0].text, { timeoutMs: MESSAGE_MS });
+    }
+  } catch {
+    // The band shows the part in red.
+  } finally {
+    talk.isLooking = false;
+  }
+}
+
+// Saves the red windows that had no message, and returns their alerts. A window that cannot be saved
+// has none, because its message would come at each look.
+async function tell($: EngineInterface, alerts: Alert[], now: number): Promise<Alert[]> {
+  try {
+    const saved = await $.store.get(TOLD_WINDOWS);
+    const news = untold(alerts, saved, now);
+    if (news.length > 0) {
+      await $.store.set(TOLD_WINDOWS, withTold(saved, news, now));
+    }
+    return news;
+  } catch {
+    return [];
+  }
+}
 
 function isSpent(saved: unknown, now: number) {
   return saved !== undefined && withSaved(EMPTY, saved, now).limits.length === 0;

@@ -4,6 +4,8 @@ import type { ContextReading, Part, Run, Tone } from "./view";
 const LEVELS = "▁▂▃▄▅▆▇█";
 const RECENT = 5;
 
+type ContextState = { tokens: number; window: number; percent: number; left: number | null; tone: Tone };
+
 export function chart(history: number[]): string {
   const low = Math.min(...history);
   const high = Math.max(...history);
@@ -44,16 +46,16 @@ function shareTone(percent: number): Tone {
   return percent >= 75 ? "warn" : "calm";
 }
 
-// history draws the chart. pace holds only the turns since the context last shrank, for the forecast.
-export function contextPart(context: ContextReading | null, history: number[], pace = history): Part | null {
+// pace holds only the turns since the context last shrank.
+export function contextState(context: ContextReading | null, pace: number[]): ContextState | null {
   if (!context || !isNumber(context.tokens) || !isNumber(context.window) || context.window <= 0) {
     return null;
   }
 
-  const tokens = context.tokens;
-  const percent = clamp(isNumber(context.percent) ? context.percent : (tokens / context.window) * 100, 0, 100);
+  const { tokens, window } = context;
+  const percent = clamp(isNumber(context.percent) ? context.percent : (tokens / window) * 100, 0, 100);
   // A count below the last turn's is a compaction that no turn has followed yet: the pace is old.
-  const left = tokens < (pace.at(-1) ?? 0) ? null : promptsLeft(context.window - tokens, pace);
+  const left = tokens < (pace.at(-1) ?? 0) ? null : promptsLeft(window - tokens, pace);
 
   let tone = shareTone(percent);
   if (left !== null && left <= 3) {
@@ -61,7 +63,17 @@ export function contextPart(context: ContextReading | null, history: number[], p
   } else if (tone === "calm" && left !== null && left <= 10) {
     tone = "warn";
   }
+  return { tokens, window, percent, left, tone };
+}
 
+// history draws the chart, and pace makes the forecast.
+export function contextPart(context: ContextReading | null, history: number[], pace = history): Part | null {
+  const state = contextState(context, pace);
+  if (!state) {
+    return null;
+  }
+
+  const { tokens, window, percent, left, tone } = state;
   const runs: Run[] =
     tone === "calm"
       ? [{ text: "ctx ", style: "label" }, { text: count(tokens), style: "plain" }]
@@ -71,7 +83,7 @@ export function contextPart(context: ContextReading | null, history: number[], p
   if (history.length >= 2) {
     runs.push({ text: " ", style: "plain" });
     for (const [turn, text] of [...chart(history)].entries()) {
-      const share = shareTone(((history[turn] ?? 0) / context.window) * 100);
+      const share = shareTone(((history[turn] ?? 0) / window) * 100);
       runs.push({ text, style: share === "calm" ? "good" : share });
     }
     runs.push({ text: ` ${signed((history.at(-1) ?? 0) - (history.at(-2) ?? 0))}`, style: "dim" });

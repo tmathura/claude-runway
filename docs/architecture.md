@@ -23,7 +23,8 @@ flowchart LR
   EV --> HOOKS["hooks/runway.ts"]
   TICK --> HOOKS
   HOOKS --> VIEW[("view<br>in $.state")]
-  HOOKS <--> STORE[("latest limits<br>and their time<br>in $.store")]
+  HOOKS <--> STORE[("latest limits<br>and their time,<br>windows that had<br>a message<br>in $.store")]
+  HOOKS --> TOAST["$.ui.toast<br>a part turned red"]
   DRAW --> HOOKS
   VIEW --> PARTS["lib: one function per part"]
   PARTS --> LAYOUT["lib/layout.ts<br>order and fit"]
@@ -43,6 +44,7 @@ flowchart LR
 | `hooks/lib/cache.ts` | The `cache` part and its states. |
 | `hooks/lib/meters.ts` | The cost part and the agents part. |
 | `hooks/lib/layout.ts` | Builds every part, orders them by urgency, and drops whole parts until the row fits the width. |
+| `hooks/lib/alerts.ts` | The short messages: which parts are red, the most urgent one, and the windows that had their message. |
 | `hooks/lib/format.ts` | Text for spans of time, token counts and money, and the shown number of a share. |
 | `tests/runway.test.ts` | The hooks tests, run by `claude plugin test`. |
 
@@ -81,6 +83,8 @@ sequenceDiagram
   CC->>H: tick, every 30 seconds
   H->>S: read the saved limits, unless this session saved its own since the last tick
   H->>V: the saved limits, when their time is later than that of the shown ones
+  H->>S: at the start, after a measure, after an answer and at each tick, when a limit is red: read the windows that had a message, and save the new ones
+  H->>CC: then show one message, for the most urgent red part that had none
   CC->>H: session.compact (after it happened, main thread)
   H->>V: cache marked as compacted
   CC->>H: session.end
@@ -108,10 +112,13 @@ sequenceDiagram
   reading starts it again, or ends it when the pace is not high any more.
 - One timer empties the bars of both windows. A new reading with another share for such a window, or a reset time that is
   one minute or more away, ends it. A reading with the same limits does not.
+- A red part gives a message only once. The window of a limit is saved before its message shows, so that a store that
+  cannot be written gives no message at each tick. `runway.ts` remembers in a variable that the context had its message.
+  Between a compaction and the next answer, the count of the context is an old one and gives no message.
 - A subagent's turn does not count as a prompt. It changes only the agents count.
 - A function in `lib/` that gets an absent or wrong figure returns "no reading". A hook has no
-  `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest. The start of an animation has
-  one, so that it can never stop the hook that saves the limits.
+  `try`: if a call on Claude Code fails, Claude Code skips that hook and runs the rest. The start of an animation and
+  the look for a message have one, so that they can never stop the hook that saves the limits.
 
 ## One draw
 

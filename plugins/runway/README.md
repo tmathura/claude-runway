@@ -89,6 +89,17 @@ The cache part can also say:
 Each bar of the context chart has a colour of its own: green under 75% of the window, yellow from 75% and red from 90%.
 All colours are in the [configuration page](https://github.com/tmathura/claude-runway/blob/main/docs/configuration.md#colours).
 
+## The messages
+
+When the `5h`, `7d` or `ctx` part turns red, the mod also shows one short message, such as `5-hour limit: 92% used, ends in
+12m`. It goes away after 8 seconds, and it makes no sound.
+
+- A limit window gives one message, in one of your open sessions. The context gives one, and can give one again after a
+  compaction or `/clear`.
+- When two parts turn red at the same time, you get the message for the most urgent one only: a limit that is reached,
+  then the limit that ends first, then the context. The band shows both.
+- To turn the messages off, change `Limit messages` of this mod in `/config`.
+
 ## Install
 
 ```
@@ -128,7 +139,7 @@ It needs Claude Code 2.1.323 or later. The mod API is early access, so a later b
 ## Privacy
 
 The mod only watches. Every hook passes its event on unchanged: the mod never changes, delays or
-refuses anything, and it never sends a message.
+refuses anything, and it never sends a message to Claude. Its short messages show on your screen only.
 
 It makes no network request and reads no file. It reads the figures that Claude Code gives it:
 token counts, limits, cost, the model id, and the state of each agent. It does not read the text of
