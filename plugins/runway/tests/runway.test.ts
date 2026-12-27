@@ -2007,3 +2007,515 @@ test("the burn, the pulse and a reset of the 7-day window run at the same time",
   expect(await endLook($)).toBe("dim");
   expect(it.draws).toBe(12);
 });
+
+// Every message that the mod shows, as Claude Code gets it.
+function messages(on: On, fail = false) {
+  const said: { text: string }[] = [];
+  on("ui.toast", (_, e) => {
+    said.push({ ...e });
+    if (fail) {
+      throw new Error("no message");
+    }
+    return { value: undefined } as never;
+  });
+  return said;
+}
+
+const textsOf = (said: { text: string }[]) => said.map((message) => message.text);
+const filled = (tokens: number, percentUsed = 34) => ({ ...usage(percentUsed, tokens, 1.5), changed: ["context", "rateLimits"] }) as never;
+const TOLD = [{ kind: "five_hour", resetsAt: RESET }];
+const RED_LIMIT = "5-hour limit: 85% used, ends in 26m";
+const FULL = "Context: 92% full";
+
+// The mod looks beside the event, so a test lets the look end before it reads the messages.
+async function after(it: ReturnType<typeof world>, event: Promise<unknown>) {
+  const result = await event;
+  await it.clock.settle();
+  return result;
+}
+
+// Holds the next read of the told windows, which comes after the read of the saved limits.
+function holdLook(it: ReturnType<typeof world>, readsBefore = 1) {
+  const pause = hold();
+  const target = it.reads + readsBefore + 1;
+  it.beforeRead = (read) => (read === target ? pause.wait() : undefined);
+  return pause;
+}
+
+function failTold(it: ReturnType<typeof world>, call: "get" | "set") {
+  const real = it.store[call].bind(it.store) as (key: string, value?: unknown) => never;
+  const value = (key: string, entry?: unknown) => {
+    if (key === "alerts") {
+      throw new Error("the store fails");
+    }
+    return real(key, entry);
+  };
+  Object.defineProperty(it.store, call, { value });
+}
+
+test("a limit that turns red gives one message for 8 seconds", async ($, on) => {
+  const it = world(on, [usage(34, 60_000, 1.5)]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.session.measure(measured(70, ["rateLimits"])));
+  expect(said).toEqual([]);
+  expect(it.store.has("alerts")).toBe(false);
+
+  await after(it, $.session.measure(measured(85, ["rateLimits"])));
+  expect(said).toEqual([{ text: RED_LIMIT, timeoutMs: 8000 }]);
+  expect(it.store.get("alerts")).toEqual(TOLD);
+});
+
+test("an answer that brings a reached limit gives its message", async ($, on) => {
+  const it = world(on, [NOTHING, usage(100, 60_000, 1.5)]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.turn.complete(TURN as never));
+
+  expect(textsOf(said)).toEqual(["5-hour limit reached, resets in 2h30m"]);
+});
+
+test("ten readings of one red window in two sessions give one message", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  for (let session = 0; session < 2; session += 1) {
+    await after(it, $.session.start(START));
+    for (let reading = 0; reading < 5; reading += 1) {
+      await after(it, $.session.measure(measured(85 + reading, ["rateLimits"])));
+      await it.clock.advance(TICK);
+    }
+  }
+
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+});
+
+test("a limit that turns yellow and red again in one window gives no second message", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.session.measure(measured(85, ["rateLimits"])));
+  await it.clock.advance(25 * MINUTE);
+  expect(await endLook($)).toBe("warning");
+  await after(it, $.session.measure(measured(90, ["rateLimits"])));
+
+  expect(await endLook($)).toBe("error");
+  expect(said.length).toBe(1);
+});
+
+test("a saved red reading at the start gives a message only when its window had none", async ($, on) => {
+  const it = world(on, [NOTHING], { limits: record(85, NOW), alerts: TOLD });
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await it.clock.advance(TICK);
+  expect(await endLook($)).toBe("error");
+  expect(said).toEqual([]);
+
+  it.store.delete("alerts");
+  await after(it, $.session.start(START));
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+});
+
+test("a new window gives a message again, and the old window leaves the list", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.session.measure(measured(85, ["rateLimits"])));
+  await it.clock.advance(3.5 * HOUR);
+  const resetsAt = new Date(NOW + 7.5 * HOUR).toISOString();
+  const reading = { ...usage(80, 60_000, 1.5), rateLimits: [{ kind: "five_hour", percentUsed: 80, resetsAt }] };
+  await after(it, $.session.measure(named(reading)));
+
+  expect(textsOf(said)).toEqual([RED_LIMIT, "5-hour limit: 80% used, ends in 15m"]);
+  expect(it.store.get("alerts")).toEqual([{ kind: "five_hour", resetsAt }]);
+});
+
+// The forecast starts 15 seconds from now, when a tenth of the window has passed.
+const SOON = [{ kind: "five_hour", percentUsed: 80, resetsAt: new Date(NOW + 4.5 * HOUR + 15_000).toISOString() }];
+
+test("a limit that turns red as time passes gives its message at the next tick", async ($, on) => {
+  const it = world(on, [NOTHING], { limits: { at: NOW, limits: SOON } });
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  expect(said).toEqual([]);
+
+  await it.clock.advance(TICK);
+  expect(textsOf(said)).toEqual(["5-hour limit: 80% used, ends in 7m"]);
+  await it.clock.advance(TICK);
+  expect(said.length).toBe(1);
+});
+
+test("the first tick after this session saved a reading looks too", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.session.measure(named({ ...usage(80, 60_000, 1.5), rateLimits: SOON })));
+  expect(said).toEqual([]);
+
+  await it.clock.advance(TICK);
+  expect(textsOf(said)).toEqual(["5-hour limit: 80% used, ends in 7m"]);
+});
+
+test("a red reading of another session gives its message at the tick that takes it", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  it.store.set("limits", record(85, NOW + 1000));
+  await it.clock.advance(TICK);
+
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+});
+
+test("of parts that turn red together only the most urgent one gives a message, also later", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  const resetsAt = new Date(NOW + 100 * HOUR).toISOString();
+  const reading = usage(85, 184_000, 1.5);
+  const rateLimits = [...reading.rateLimits, { kind: "seven_day", percentUsed: 100, resetsAt }];
+  await after(it, $.session.start(START));
+  await after(it, $.session.measure(named({ ...reading, rateLimits })));
+  await it.clock.advance(2 * TICK);
+
+  expect(textsOf(said)).toEqual(["7-day limit reached, resets in 4d4h"]);
+  expect(it.store.get("alerts")).toEqual([{ kind: "seven_day", resetsAt }, ...TOLD]);
+});
+
+test("two events at once give one message", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  const pause = holdLook(it);
+  const first = $.session.measure(measured(85, ["rateLimits"]));
+  await pause.reached;
+  await after(it, $.session.measure(measured(86, ["rateLimits"])));
+  pause.release();
+  await after(it, first);
+  await it.clock.advance(TICK);
+
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+});
+
+test("a red part that has no room in the band gives its message", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.session.measure(measured(85, ["rateLimits"])));
+
+  expect(await shown($, "terminal", 10)).toBe("");
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+});
+
+test("a run with no person at the prompt gives no message", async ($, on) => {
+  const it = world(on, [usage(85, 184_000, 1.5)]);
+  const said = messages(on);
+  await after(it, $.session.start({ cwd: "/", surface: null, isInteractive: false } as never));
+  await after(it, $.session.measure(filled(184_000, 85)));
+  await after(it, $.turn.complete(TURN as never));
+  await it.clock.advance(TICK);
+
+  expect(said).toEqual([]);
+  expect(it.store.has("alerts")).toBe(false);
+});
+
+for (const [part, reading, text] of [
+  ["limit", filled(60_000, 85), RED_LIMIT],
+  ["context", filled(184_000), FULL]
+] as const) {
+  test(`a message of the ${part} that fails is not tried again, and the event goes on`, async ($, on) => {
+    const it = world(on, [NOTHING]);
+    const said = messages(on, true);
+    await after(it, $.session.start(START));
+
+    expect(await after(it, $.session.measure(reading))).toEqual({ changed: ["context", "rateLimits"] });
+    await it.clock.advance(2 * TICK);
+    expect(textsOf(said)).toEqual([text]);
+    expect(it.store.has("limits")).toBe(true);
+  });
+}
+
+for (const call of ["get", "set"] as const) {
+  test(`a ${call} of the told windows that fails gives no message of a limit, and the event goes on`, async ($, on) => {
+    const it = world(on, [NOTHING]);
+    const said = messages(on);
+    failTold(it, call);
+    await after(it, $.session.start(START));
+
+    expect(await after(it, $.session.measure(filled(60_000, 85)))).toEqual({ changed: ["context", "rateLimits"] });
+    await it.clock.advance(TICK);
+    expect(said).toEqual([]);
+    expect(it.store.get("limits")).toEqual(record(85, NOW));
+
+    await after(it, $.session.measure(filled(184_000, 85)));
+    await it.clock.advance(TICK);
+    expect(textsOf(said)).toEqual([FULL]);
+  });
+}
+
+test("a store that does not answer the look does not hold the event", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  const pause = holdLook(it);
+
+  expect(await $.session.measure(filled(60_000, 85))).toEqual({ changed: ["context", "rateLimits"] });
+  expect(it.store.get("limits")).toEqual(record(85, NOW));
+  await pause.reached;
+  expect(said).toEqual([]);
+  pause.release();
+  await it.clock.settle();
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+});
+
+// A world whose calls on the told windows can wait. A read takes its value before the wait, and a
+// write lands after it.
+function slowWorld(on: On) {
+  const calls = { open: 0, most: 0, wait: {} as Record<string, (() => Promise<void>) | undefined> };
+  const slow = (name: string, ...rest: unknown[]) => {
+    const answer = rest.pop() as (...args: unknown[]) => unknown;
+    const hook = async (...args: unknown[]) => {
+      if ((args[1] as { key: string }).key !== "alerts") {
+        return answer(...args);
+      }
+      calls.open += 1;
+      calls.most = Math.max(calls.most, calls.open);
+      const early = name === "store.get" ? await answer(...args) : null;
+      await calls.wait[name]?.();
+      calls.open -= 1;
+      return early ?? answer(...args);
+    };
+    const isSlow = name === "store.get" || name === "store.set";
+    return (on as unknown as (...args: unknown[]) => void)(name, ...rest, isSlow ? hook : answer);
+  };
+  return Object.assign(world(slow as unknown as On, [NOTHING]), { calls });
+}
+
+for (const call of ["store.get", "store.set"]) {
+  test(`a ${call} that never answers leaves the message of the context`, async ($, on) => {
+    const it = slowWorld(on);
+    const said = messages(on);
+    await after(it, $.session.start(START));
+    it.calls.wait[call] = () => new Promise(() => {});
+    await after(it, $.session.measure(filled(60_000, 85)));
+    await it.clock.advance(TICK - 1000);
+    await after(it, $.session.measure(filled(184_000, 85)));
+    expect(said).toEqual([]);
+
+    await it.clock.advance(1000);
+    expect(textsOf(said)).toEqual([FULL]);
+    await it.clock.advance(3 * TICK);
+    expect(await endLook($)).toBe("error");
+    expect(textsOf(said)).toEqual([FULL]);
+    expect(it.calls.most).toBe(1);
+  });
+}
+
+test("a write that answers after a tick undoes nothing, and no window gives a second message", async ($, on) => {
+  const it = slowWorld(on);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  const pause = hold();
+  it.calls.wait["store.set"] = pause.wait;
+  await $.session.measure(measured(85, ["rateLimits"]));
+  await pause.reached;
+  it.calls.wait = {};
+  const resetsAt = new Date(NOW + 100 * HOUR).toISOString();
+  const seven = { kind: "seven_day", percentUsed: 100, resetsAt };
+  await it.clock.advance(TICK);
+  await after(it, $.session.measure(named({ ...usage(85, 60_000, 1.5), rateLimits: [...usage(85, 0, 0).rateLimits, seven] })));
+  pause.release();
+  await it.clock.settle();
+  expect(said).toEqual([]);
+
+  await it.clock.advance(3 * TICK);
+  // The late write told the 5-hour window, so only the other one speaks.
+  expect(textsOf(said)).toEqual(["7-day limit reached, resets in 4d3h"]);
+  expect(it.store.get("alerts")).toEqual([...TOLD, { kind: "seven_day", resetsAt }]);
+  expect(it.calls.most).toBe(1);
+});
+
+test("a read that answers after a tick shows, marks and saves nothing, and a later look tells the limit", async ($, on) => {
+  const it = slowWorld(on);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  const pause = hold();
+  it.calls.wait["store.get"] = pause.wait;
+  await $.session.measure(filled(184_000, 85));
+  await pause.reached;
+  it.calls.wait = {};
+  await after(it, $.session.measure(filled(150_000, 85)));
+  await it.clock.advance(TICK);
+  pause.release();
+  await it.clock.settle();
+  expect(said).toEqual([]);
+  expect(it.store.has("alerts")).toBe(false);
+
+  await it.clock.advance(TICK);
+  expect(textsOf(said)).toEqual([RED_LIMIT]);
+  await after(it, $.session.measure(filled(184_000, 85)));
+  expect(textsOf(said)).toEqual([RED_LIMIT, FULL]);
+  expect(it.calls.most).toBe(1);
+});
+
+test("a context that turns red gives one message, also when it turns red again", async ($, on) => {
+  const it = world(on, [NOTHING]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.session.measure(filled(150_000)));
+  expect(said).toEqual([]);
+
+  for (const tokens of [184_000, 185_000, 150_000, 186_000]) {
+    await after(it, $.session.measure(filled(tokens)));
+    await it.clock.advance(TICK);
+  }
+  expect(said).toEqual([{ text: FULL, timeoutMs: 8000 }]);
+  expect(it.store.has("alerts")).toBe(false);
+});
+
+test("a context with few prompts left says how many", async ($, on) => {
+  const it = world(on, [NOTHING, ...[116_000, 136_000, 156_000].map((tokens) => usage(34, tokens, 1.5))]);
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  for (let turn = 0; turn < 3; turn += 1) {
+    await after(it, $.turn.complete(TURN as never));
+  }
+
+  expect(textsOf(said)).toEqual(["Context: 78% full, about 2 prompts left"]);
+});
+
+const SUMMARY = [{ role: "user", text: "summary", toolUses: [] }];
+const compact = ($: Engine, more: object = {}) =>
+  $.session.compact({ trigger: "manual", messages: SUMMARY, ...more } as never);
+
+// A session whose answers all bring a red context.
+function fullWorld(on: On, saved?: Record<string, unknown>) {
+  on("session.compact", (_, e) => (e.trigger === "auto" ? { skip: "no" } : { messages: SUMMARY }) as never);
+  return world(on, [NOTHING, usage(85, 184_000, 1.5)], saved);
+}
+
+test("a compaction that was not applied, or a subagent's, gives no second message", async ($, on) => {
+  const it = fullWorld(on, { alerts: TOLD });
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.turn.complete(TURN as never));
+  expect(textsOf(said)).toEqual([FULL]);
+
+  for (const more of [{ trigger: "auto" }, { trigger: "precompute" }, { agentId: "a1" }]) {
+    await after(it, compact($, more));
+    await after(it, $.turn.complete(TURN as never));
+    await it.clock.advance(TICK);
+  }
+  expect(said.length).toBe(1);
+});
+
+test("after a compaction the old count gives no message, and the next answer gives one", async ($, on) => {
+  const it = fullWorld(on, { alerts: TOLD });
+  const said = messages(on);
+  await after(it, $.session.start(START));
+  await after(it, $.turn.complete(TURN as never));
+  await after(it, compact($));
+  await after(it, $.session.measure(filled(184_000)));
+  await it.clock.advance(TICK);
+  expect(said.length).toBe(1);
+
+  await after(it, $.turn.complete(TURN as never));
+  await it.clock.advance(TICK);
+  expect(textsOf(said)).toEqual([FULL, FULL]);
+});
+
+for (const [name, leave] of Object.entries(LEAVE)) {
+  test(`after ${name} a red context gives a message again`, async ($, on) => {
+    const it = fullWorld(on, { alerts: TOLD });
+    const said = messages(on);
+    await after(it, $.session.start(START));
+    await after(it, $.turn.complete(TURN as never));
+    await after(it, leave($));
+    await after(it, $.turn.complete(TURN as never));
+    await it.clock.advance(TICK);
+
+    expect(textsOf(said)).toEqual([FULL, FULL]);
+  });
+}
+
+// The window of the red limit is told, so the look waits for the store and only the context can speak.
+const RESTART = { "a clear": LEAVE["a clear"], "a compaction": ($: Engine) => compact($) };
+
+for (const [name, restart] of Object.entries(RESTART)) {
+  test(`${name} while the mod looks stops the message of the old context only`, async ($, on) => {
+    const it = fullWorld(on, { alerts: TOLD });
+    const said = messages(on);
+    await after(it, $.session.start(START));
+    const pause = holdLook(it);
+    const old = $.session.measure(filled(184_000, 85));
+    await pause.reached;
+    await restart($);
+    pause.release();
+    await after(it, old);
+    expect(said).toEqual([]);
+
+    await after(it, $.turn.complete(TURN as never));
+    await it.clock.advance(TICK);
+    expect(textsOf(said)).toEqual([FULL]);
+  });
+
+  test(`${name} between an answer and its look stops the message of the old context only`, async ($, on) => {
+    const it = fullWorld(on, { alerts: TOLD });
+    const said = messages(on);
+    await after(it, $.session.start(START));
+    const pause = hold();
+    it.afterWrite = pause.wait;
+    const old = $.turn.complete(TURN as never);
+    await pause.reached;
+    await restart($);
+    pause.release();
+    await after(it, old);
+    expect(said).toEqual([]);
+
+    await after(it, $.turn.complete(TURN as never));
+    await it.clock.advance(TICK);
+    expect(textsOf(said)).toEqual([FULL]);
+  });
+
+  test(`a look that starts while ${name} writes the view gives no message of the old context`, async ($, on) => {
+    const it = fullWorld(on, { alerts: TOLD });
+    const said = messages(on);
+    await after(it, $.session.start(START));
+    const write = hold();
+    it.beforeWrite = write.wait;
+    const restarted = restart($);
+    await write.reached;
+    const look = holdLook(it);
+    const old = $.session.measure(filled(184_000, 85));
+    await look.reached;
+    write.release();
+    await restarted;
+    look.release();
+    await after(it, old);
+    expect(said).toEqual([]);
+
+    await after(it, $.turn.complete(TURN as never));
+    await it.clock.advance(TICK);
+    expect(textsOf(said)).toEqual([FULL]);
+  });
+}
+
+const STEPS = [
+  "5h ▰▰▰▱▱▱▱▱ 34% 2h30m │ ctx 60k 30% │ ≈ $1.50",
+  "5h ▰▰▰▰▰▰▰▱ 85% 2h30m ends in 26m │ ctx 184k 92% │ ≈ $1.50",
+  "5h ▰▰▰▰▰▰▰▱ 85% 2h29m ends in 26m │ ctx 184k 92% │ ≈ $1.50"
+];
+
+for (const alerts of [true, false]) {
+  test(`with the option ${alerts ? "on" : "off"} the band is the same`, { options: { alerts } }, async ($, on) => {
+    const it = world(on, [usage(34, 60_000, 1.5)]);
+    const said = messages(on);
+    await after(it, $.session.start(START));
+    const rows = [await shown($, "terminal")];
+    await after(it, $.session.measure(filled(184_000, 85)));
+    rows.push(await shown($, "terminal"));
+    await it.clock.advance(TICK);
+    rows.push(await shown($, "terminal"));
+
+    expect(rows).toEqual(STEPS);
+    expect(textsOf(said)).toEqual(alerts ? [RED_LIMIT] : []);
+    expect(it.store.has("alerts")).toBe(alerts);
+  });
+}

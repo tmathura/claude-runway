@@ -30,7 +30,8 @@ claude plugin marketplace add tmathura/claude-runway
 claude plugin install runway@tmathura-runway
 ```
 
-The mod has no options. The band shows after the first answer of a session.
+The band shows after the first answer of a session. The mod has one option, for its short messages:
+[docs/configuration.md](docs/configuration.md#options).
 
 ## Usage
 
@@ -42,7 +43,7 @@ out why the band does not show is in [docs/operations.md](docs/operations.md).
 
 ### Does it use tokens or my limits?
 
-No. It reads the figures that Claude Code already has. It sends no message and makes no network
+No. It reads the figures that Claude Code already has. It sends nothing to Claude and makes no network
 request.
 
 ### Does it see my prompts or my code?
