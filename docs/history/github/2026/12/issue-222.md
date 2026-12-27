@@ -2,14 +2,14 @@
 kind: "issue"
 number: 222
 title: "Show the wisp at the right edge of the band"
-state: "open"
-state_reason: null
+state: "closed"
+state_reason: "completed"
 labels: ["enhancement"]
 author: "tmathura"
 created_at: "2026-12-26T19:36:30Z"
-closed_at: null
+closed_at: "2026-12-27T06:44:05Z"
 url: "https://github.com/tmathura/claude-runway/issues/222"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #222: Show the wisp at the right edge of the band
@@ -54,3 +54,62 @@ A person who turns the wisp on sees it at the right edge of the band, on every s
 - [ ] The change is a minor release, with its `CHANGELOG.md` entry.
 
 Depends on #220 and #221
+
+
+
+## Plan comparison
+
+Codex, Copilot CLI and Claude each planned this. The two reviewers saw the issue text, the text of #221 and the code of #217.
+
+- **Same in all three:** the option `wisp` with `off` and `water`; a new pure file that puts the text and the wisp in one grid of cells; the room is counted with every part, never by dropping one; the row of today is drawn in every other case and after an error; `Box` with `mono`; a minor release.
+- **No change of height again and again:** all three let the wisp come only with some free columns more than it needs to stay. Codex: 1 column. Copilot CLI: 2. Taken: 4, because the time to a reset can go from `2h1m` to `2h` and then to `1h59m`, which is 3 characters more.
+- **Taken from Codex:** the memory for this is kept for each surface. The extra texts of the parts use only room that is left beside the wisp.
+- **Added by Claude:** with the wisp, the card with the details of a part (#218) has one line, because the terminal shows only the one row above the text.
+- **Added by the analysis and the plan review:** each cell of the drawing has its own box, so that a wide letter in the text does not move the wisp. The card has one line only when it fits, and it never covers the wisp. A full-screen terminal shows the card too with the wisp, but only the row just above the text.
+- **Dropped by all three:** two boxes next to each other. #223 lets the wisp cross the text.
+
+Analyze: clean after 10 passes; left: none
+
+Plan review: 3 rounds, Codex needs-attention, Copilot CLI needs-attention; exit: no finding changed a requirement or a contract
+
+Spec: .specify/specs/222-wisp-at-right-edge/
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T06:19:24Z, https://github.com/tmathura/claude-runway/issues/222#issuecomment-8113703904
+
+Plan review round 1 (2026-12-27): Codex needs-attention, 3 findings; Copilot CLI needs-attention, 2 findings
+
+fixed: Codex, Copilot CLI: with the wisp, a card in one line could cut off a detail that shows today. The card has one line only when that line fits. Otherwise its lines stay as they are.
+
+fixed: Codex: the check of each width from 1 to 200 tested the grid only. It goes through the draw hook now, with the option on and off.
+
+rejected: Codex: the wisp shows when wide letters of a font need more room than the free columns: by design: the row of today counts one cell for each letter too, and no such font is known. research.md §5 names the limit.
+
+rejected: Copilot CLI: no test and no gate for a run with no person at the prompt: wrong: such a run has no surface, so nothing asks the mod for a band. The edge case in the spec says so now.
+
+Analyze: clean after 4 passes; left: none
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T06:23:26Z, https://github.com/tmathura/claude-runway/issues/222#issuecomment-8113771248
+
+Plan review round 2 (2026-12-27): Codex needs-attention, 2 findings; Copilot CLI needs-attention, 1 finding
+
+fixed: Codex: an open card could cover the wisp. With the wisp, a card gets its width and its place from the columns beside it.
+
+fixed: Codex: no test had the wisp on and no reading. With no part, the draw hook ends before it asks for the wisp, and a test checks it.
+
+rejected: Copilot CLI: SC-003 and SC-004 let the wisp ship without a look on each surface: by design: the issue allows naming the surfaces that nobody has seen, and the owner decided to publish without the reading (decision record 0020).
+
+Analyze: clean after 7 passes; left: none
+
+***
+
+**Comment** by `tmathura`, 2026-12-27T06:25:38Z, https://github.com/tmathura/claude-runway/issues/222#issuecomment-8113807599
+
+Plan review round 3 (2026-12-27): Codex needs-attention, 1 finding; Copilot CLI needs-attention, 1 finding
+
+fixed: Codex, Copilot CLI: FR-008 promised more for a full-screen terminal than the decision in research.md §3 gives. It now says exactly what the terminal shows: the row just above the text. The decision did not change. Another content for the terminal only needs a second tree, and the constitution wants one tree for every surface.
+
+Analyze: clean after 8 passes; left: none
