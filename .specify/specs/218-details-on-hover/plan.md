@@ -28,8 +28,8 @@ that the surface shows while the pointer is on the part.
 - `plugins/runway/hooks/lib/cache.ts`: `Goes cold at 14:05`, and `At the last count, 85% came from the cache` (an
   interrupted turn brings no count, and the one from before stands).
 - `plugins/runway/hooks/lib/meters.ts`: `+$0.58: the cost of the last prompt`, or on an account with limits `+$0.58:
-  what the API would charge for the last prompt`; and `+1.5% 5h: how far the 5-hour limit moved since the end of an
-  earlier prompt, with the use of other sessions` (one line).
+  what the API would charge for the last prompt`; and `+1.5% 5h: how far the 5-hour limit moved since an earlier
+  reading, with the use of other sessions` (one line).
 - `plugins/runway/hooks/lib/layout.ts`: the width of a card and its place in the band ([research.md](research.md) §2).
 - `plugins/runway/hooks/runway.ts`: a part with details is a `Box` with its id as the key, its texts, and the card. The
   card is `position: "absolute"`, `bottom: 1`, `left` and `width` from `layout.ts`, `flexDirection: "column"`,

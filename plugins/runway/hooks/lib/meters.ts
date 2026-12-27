@@ -19,9 +19,7 @@ export function costPart(usd: number | null, last: LastTurn | null, isSubscripti
   if (last && isNumber(last.fiveHourPoints) && last.fiveHourPoints >= 0.1) {
     const figure = `+${last.fiveHourPoints.toFixed(1)}% 5h`;
     added.push(figure);
-    details.push(
-      `${figure}: how far the 5-hour limit moved since the end of an earlier prompt, with the use of other sessions`
-    );
+    details.push(`${figure}: how far the 5-hour limit moved since an earlier reading, with the use of other sessions`);
   }
   if (added.length === 0) {
     return { id: "cost", tone: "calm", runs };

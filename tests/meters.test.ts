@@ -59,7 +59,7 @@ test("the agents have no colour", () => {
 });
 
 test("the details of the cost say what each figure in the brackets means", () => {
-  const points = "+1.5% 5h: how far the 5-hour limit moved since the end of an earlier prompt, with the use of other sessions";
+  const points = "+1.5% 5h: how far the 5-hour limit moved since an earlier reading, with the use of other sessions";
   const details = (usd: number | null, fiveHourPoints: number | null, isSubscription: boolean) =>
     costPart(41.07, { usd, fiveHourPoints }, isSubscription)?.details;
 

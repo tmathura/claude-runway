@@ -153,8 +153,8 @@ It needs Claude Code 2.1.323 or later. The mod API is early access, so a later b
   a minute. A new session shows them at its start. A session whose account has no limits, for example with an API key,
   shows none after its first answer.
 - When two sessions get an answer within milliseconds, the older one of the two can stay until the next answer.
-- `+1.5% 5h` is how far the 5-hour figure of your account moved since the end of the prompt before.
-  What another session used in that time is in it, because Claude Code learns the limits only from
+- `+1.5% 5h` is how far the 5-hour figure of your account moved since the end of the prompt before, or since
+  the start of the session. What another session used in that time is in it, because Claude Code learns the limits only from
   an answer. So a cheap prompt can also make the share burn, when another session used a lot.
 - After `/clear` the limits stay, and the context chart, the cache time and the last prompt's cost
   start again.
