@@ -58,7 +58,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #207: Decide in April 2027 whether to raise the minimum Node version](issue-207.md), open
 - [Issue #208: Keep the Node types at the minimum Node version](issue-208.md), closed
 - [Issue #211: Take the life of the prompt cache from the figures that Claude Code reports](issue-211.md), closed
-- [Issue #212: Show how much the next message writes again after a model change](issue-212.md), open
+- [Issue #212: Show how much the next message writes again after a model change](issue-212.md), closed
 - [Issue #213: Wait longer before the 7-day forecast warns](issue-213.md), closed
 - [Issue #214: Show where the 7-day limit ends at the present pace](issue-214.md), open
 - [Issue #215: Add an option to count only workdays in the 7-day pace](issue-215.md), open
@@ -139,6 +139,8 @@ Built by `npm run history`. Do not edit.
 - [PR #225: [#213] Wait longer before the 7-day forecast warns](pull-225.md), merged
 - [PR #227: [#220] Write the rules for a wisp in the band](pull-227.md), merged
 - [PR #229: [#211] Take the cache life from the reported figures](pull-229.md), merged
+- [PR #231: [#212] Show the size of the rewrite after a model change](pull-231.md), merged
+- [Release v0.10.0](release-v0.10.0.md), published
 - [Release v0.2.0](release-v0.2.0.md), published
 - [Release v0.3.0](release-v0.3.0.md), published
 - [Release v0.4.0](release-v0.4.0.md), published

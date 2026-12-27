@@ -5,7 +5,6 @@ Built by `npm run history`. Do not edit. The state is that of the last export.
 ## Issues
 
 - [#207 Decide in April 2027 whether to raise the minimum Node version](github/2026/12/issue-207.md) (`enhancement`, `question`): waits for the owner
-- [#212 Show how much the next message writes again after a model change](github/2026/12/issue-212.md) (`enhancement`)
 - [#214 Show where the 7-day limit ends at the present pace](github/2026/12/issue-214.md) (`enhancement`)
 - [#215 Add an option to count only workdays in the 7-day pace](github/2026/12/issue-215.md) (`enhancement`)
 - [#216 Show a short message when a limit is about to run out](github/2026/12/issue-216.md) (`enhancement`)

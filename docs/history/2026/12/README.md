@@ -77,5 +77,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [#220 Write the rules for a wisp in the band](ticket-220.md). Commit `9614bfb`, PR #227, merged, not a release.
 - 2026-12-27: [#211 Take the life of the prompt cache from the figures that Claude Code reports](ticket-211.md). Commit `7b15fd3`, PR #229, released as v0.9.0 (release, release run).
 - 2026-12-27: [Release run v0.9.0](release-run-v0.9.0.md), PR #229.
+- 2026-12-27: [#212 Show how much the next message writes again after a model change](ticket-212.md). Commit `69717d6`, PR #231, released as v0.10.0 (release, release run).
+- 2026-12-27: [Release run v0.10.0](release-run-v0.10.0.md), PR #231.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
