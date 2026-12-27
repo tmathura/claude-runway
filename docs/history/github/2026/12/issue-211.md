@@ -9,7 +9,7 @@ author: "tmathura"
 created_at: "2026-12-26T19:35:51Z"
 closed_at: null
 url: "https://github.com/tmathura/claude-runway/issues/211"
-headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria"]
+headings: ["Problem","Expected behaviour","Solution requirements","Acceptance criteria","Plan comparison"]
 ---
 
 # Issue #211: Take the life of the prompt cache from the figures that Claude Code reports
@@ -51,3 +51,13 @@ The countdown uses the life of the cache that the last turns really wrote. The g
 - [ ] An absent, negative or wrong count breaks nothing.
 - [ ] `node --test` tests cover these cases, and a hooks test covers one case from an answer to the band.
 - [ ] The change is a release, with its `CHANGELOG.md` entry.
+
+
+## Plan comparison
+
+- **All three plans agree:** one new field in the view for the life that was seen last, a new shape tag, the guess of today as the fallback, yellow at one sixth, no new hook. The life stays after a compaction and a change of the model, and goes after `/clear` and a resume.
+- **Writes of both kinds in one turn:** all three take 5 minutes, because the first part of the cache is then cold after 5 minutes. Claude Code 2.1.323 has the same rule in its own code. In local usage figures of about 60,000 answers, none had both kinds.
+- **The oldest supported version:** Codex could not check it, and Copilot CLI says that it does not have the counts. Checked in the published package of 2.1.323: the usage of `turn.complete` there has only the four token counts and the model. So the guess stays in use there.
+- **What counts as a wrong pair:** Codex also wants whole numbers, and a sum that is not above all cache writes. Not taken: a pair counts when both are numbers of 0 or more, as the mod checks the other counts, and one is above 0.
+- **A late answer after `/clear`:** Codex wants a guard, so that it does not bring the old conversation's cache back. Not taken: `main` has the same behaviour for all figures of the cache, and this ticket does not ask for a change of it.
+- **Dropped:** the life inside the cache reading of a turn (Copilot CLI names it), because a compaction clears that reading.
