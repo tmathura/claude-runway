@@ -81,5 +81,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v0.10.0](release-run-v0.10.0.md), PR #231.
 - 2026-12-27: [#214 Show where the 7-day limit ends at the present pace](ticket-214.md). Commit `df5e1d3`, PR #233, released as v0.11.0 (release, release run).
 - 2026-12-27: [Release run v0.11.0](release-run-v0.11.0.md), PR #233.
+- 2026-12-27: [#217 Say what to do when the cache is cold and the context is large](ticket-217.md). Commit `4864cce`, PR #235, released as v0.12.0 (release, release run).
+- 2026-12-27: [Release run v0.12.0](release-run-v0.12.0.md), PR #235.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

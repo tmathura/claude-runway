@@ -2,26 +2,25 @@
 
 Built by `npm run history`. Do not edit. Read this page first, then check the files it links to: notes get old.
 
-- Newest event in the raw copies: 2026-12-27T02:08:53Z
-- Last release: [v0.11.0](github/2026/12/release-v0.11.0.md), published 2026-12-27
+- Newest event in the raw copies: 2026-12-27T02:39:51Z
+- Last release: [v0.12.0](github/2026/12/release-v0.12.0.md), published 2026-12-27
 - Decision records: 21 ([list](../decisions/README.md))
 - Gaps in the record: 14 ([list](gaps.md))
 - All entries by month: [index](README.md)
 
 ## Last merged changes
 
+- 2026-12-27: [#217 Say what to do when the cache is cold and the context is large](2026/12/ticket-217.md), released as v0.12.0 (release, release run)
 - 2026-12-27: [#214 Show where the 7-day limit ends at the present pace](2026/12/ticket-214.md), released as v0.11.0 (release, release run)
 - 2026-12-27: [#212 Show how much the next message writes again after a model change](2026/12/ticket-212.md), released as v0.10.0 (release, release run)
 - 2026-12-27: [#211 Take the life of the prompt cache from the figures that Claude Code reports](2026/12/ticket-211.md), released as v0.9.0 (release, release run)
 - 2026-12-27: [#220 Write the rules for a wisp in the band](2026/12/ticket-220.md), merged, not a release
-- 2026-12-26: [#213 Wait longer before the 7-day forecast warns](2026/12/ticket-213.md), released as v0.8.0 (release, release run)
 
-## Open issues (10)
+## Open issues (9)
 
 - [#207 Decide in April 2027 whether to raise the minimum Node version](github/2026/12/issue-207.md) (`enhancement`, `question`): waits for the owner
 - [#215 Add an option to count only workdays in the 7-day pace](github/2026/12/issue-215.md) (`enhancement`)
 - [#216 Show a short message when a limit is about to run out](github/2026/12/issue-216.md) (`enhancement`)
-- [#217 Say what to do when the cache is cold and the context is large](github/2026/12/issue-217.md) (`enhancement`)
 - [#218 Show the details of a part when the pointer is on it](github/2026/12/issue-218.md) (`enhancement`)
 - [#219 Keep the band still for people who asked for less motion](github/2026/12/issue-219.md) (`accessibility`, `enhancement`, `question`): waits for the owner
 - [#221 Set the drawing standard and draw the wisp](github/2026/12/issue-221.md) (`enhancement`)
