@@ -2,9 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { COSTLY, actOf, raceScene } from "../plugins/runway/hooks/lib/acts.ts";
 import { cellsOf, drawings, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
 
-const FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "wisp.svg");
+const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "docs");
 
 // A terminal cell is about twice as high as it is wide, so a dot is too.
 const DOT = { width: 6, height: 12 };
@@ -12,6 +13,10 @@ const TILE = { width: 130, height: 120 };
 const COLUMNS = 4;
 const NAME_LINE = 104;
 const DRAWING_BOTTOM = 84;
+
+// A scene has things up to 14 columns to the left of the wisp.
+const SCENE = { width: 288, height: 120, columns: 3, left: 14, top: 12 };
+const STATES = ["reached", "asleep", "red", "yellow", "agents", "works", "calm"];
 
 const DARK = "#0c0c0c";
 const LIGHT = "#ffffff";
@@ -46,19 +51,52 @@ function tile([name, drawing], index, top, textColour) {
   ];
 }
 
+function sceneTile([name, scene], index, top, textColour) {
+  const x = (index % SCENE.columns) * SCENE.width;
+  const y = top + Math.floor(index / SCENE.columns) * SCENE.height;
+  // A cell has 2 x 2 dots.
+  const placed = [...(scene.beside ?? []), scene].flatMap((drawing) => {
+    const left = (SCENE.left + 1 + (drawing.x ?? 0)) * 2 * DOT.width;
+    const down = SCENE.top + (drawing.y ?? 0) * 2 * DOT.height;
+    return [`<g transform="translate(${left} ${down})">`, ...drawingPaths(drawing), "</g>"];
+  });
+
+  return [
+    `<g transform="translate(${x} ${y})">`,
+    ...placed,
+    `<text x="${SCENE.width / 2}" y="${NAME_LINE}" fill="${textColour}">${name}</text>`,
+    "</g>"
+  ];
+}
+
 export function picture() {
-  const all = Object.entries(drawings);
-  const width = COLUMNS * TILE.width;
-  const height = Math.ceil(all.length / COLUMNS) * TILE.height;
+  const title = "The drawings of the wisp, on a dark and on a light background";
+  return svgOf(title, Object.entries(drawings), COLUMNS, TILE, tile);
+}
+
+export function statesPicture() {
+  const scenes = [
+    ...STATES.map((state) => [state, actOf(state, 3).still]),
+    ["costly prompt", COSTLY.at(-1)],
+    // On its way back, with the whole trail.
+    ["race", raceScene(20, 14)]
+  ];
+  const title = "The wisp in each state and in each event, on a dark and on a light background";
+  return svgOf(title, scenes, SCENE.columns, SCENE, sceneTile);
+}
+
+function svgOf(title, all, columns, size, tileOf) {
+  const width = columns * size.width;
+  const height = Math.ceil(all.length / columns) * size.height;
   const panel = (top, background, textColour) => [
     `<rect y="${top}" width="${width}" height="${height}" fill="${background}"/>`,
-    ...all.flatMap((entry, index) => tile(entry, index, top, textColour))
+    ...all.flatMap((entry, index) => tileOf(entry, index, top, textColour))
   ];
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height * 2}" width="${width}" height="${height * 2}"` +
       ' role="img" shape-rendering="crispEdges" font-family="sans-serif" font-size="14" text-anchor="middle">',
-    "<title>The drawings of the wisp, on a dark and on a light background</title>",
+    `<title>${title}</title>`,
     ...panel(0, DARK, LIGHT),
     ...panel(height, LIGHT, DARK),
     "</svg>",
@@ -67,5 +105,6 @@ export function picture() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  fs.writeFileSync(FILE, picture());
+  fs.writeFileSync(path.join(DOCS, "wisp.svg"), picture());
+  fs.writeFileSync(path.join(DOCS, "wisp-states.svg"), statesPicture());
 }

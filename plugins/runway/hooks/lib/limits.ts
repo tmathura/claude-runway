@@ -158,6 +158,13 @@ export function limitEnd(limit: Limit, recent: ShareReading[], now: number, work
     : average;
 }
 
+export function isReached(limits: Limit[], now: number): boolean {
+  return Object.keys(WINDOWS).some((kind) => {
+    const limit = limits.find((entry) => entry.kind === kind);
+    return limit !== undefined && usageOf(limit, now, false)?.used === 100;
+  });
+}
+
 // Between two readings only the time changes, so the end of the pulse is known when it starts.
 export function pulseSteps(limits: Limit[], recent: ShareReading[], now: number): number {
   const limit = limits.find((entry) => entry.kind === "five_hour");

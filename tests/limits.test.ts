@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { drainsOf, limitEnd, limitPart, pulseSteps } from "../plugins/runway/hooks/lib/limits";
+import { drainsOf, isReached, limitEnd, limitPart, pulseSteps } from "../plugins/runway/hooks/lib/limits";
 import type { Limit, Part, ShareReading } from "../plugins/runway/hooks/lib/view";
 
 const MINUTE = 60_000;
@@ -535,5 +535,24 @@ test("the end in the details counts workdays when the option is on", () => {
 test("a limit with no reset time has no details", () => {
   for (const limit of [{ kind: "five_hour", percentUsed: 34 }, { kind: "seven_day", percentUsed: 100 }, { ...fiveHour(34, HALF), resetsAt: "soon" }]) {
     assert.ok(!("details" in (limitPart(limit, [], NOW) ?? { details: [] })));
+  }
+});
+
+test("a limit is reached when its part says so", () => {
+  const cases: [string, Limit[], boolean][] = [
+    ["no limits", [], false],
+    ["99.9%", [{ kind: "five_hour", percentUsed: 99.9, resetsAt: at(HOUR) }], false],
+    ["100% of the 5-hour window", [{ kind: "five_hour", percentUsed: 100, resetsAt: at(HOUR) }], true],
+    ["more than 100% of the 7-day window", [{ kind: "seven_day", percentUsed: 104, resetsAt: at(DAY) }], true],
+    ["100% with no reset time", [{ kind: "five_hour", percentUsed: 100 }], true],
+    ["100% of a window that is over", [{ kind: "five_hour", percentUsed: 100, resetsAt: at(0) }], false],
+    ["100% of a window that the mod does not know", [{ kind: "spend_limit", percentUsed: 100 }], false],
+    ["a share that is no number", [{ kind: "five_hour", percentUsed: Number.NaN }], false]
+  ];
+
+  for (const [name, limits, expected] of cases) {
+    assert.equal(isReached(limits, NOW), expected, name);
+    const texts = limits.map((limit) => text(limitPart(limit, [], NOW)) ?? "");
+    assert.equal(texts.some((shown) => shown.includes("reached")), expected, name);
   }
 });

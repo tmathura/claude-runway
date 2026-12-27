@@ -8,12 +8,19 @@ record [0021](decisions/0021-a-wisp-in-the-band.md).
 
 The drawings are in `plugins/runway/hooks/lib/wisp.ts`, as rows of dots. The picture above is made from them.
 
+![The wisp in each state and in each event, on a dark and on a light background](wisp-states.svg)
+
+This is what the wisp shows. When it shows each state is in "The wisp" in the
+[README of the mod](../plugins/runway/README.md#the-wisp). The scenes are in `plugins/runway/hooks/lib/acts.ts`: a scene
+is a drawing, its place, and the small drawings beside it.
+
 ## Size and characters
 
 - A drawing is made of dots. One cell of the terminal has 2 x 2 dots, drawn with one of the characters
   `▘▝▀▖▌▞▛▗▚▐▜▄▙▟█`. A cell is about twice as high as it is wide, and so is a dot.
 - The wisp is 14 dots wide and 6 dots high: 7 columns and 3 rows.
-- The ember is 10 dots wide and 2 dots high. The small flame is 6 dots wide and 2 dots high. Both are one row.
+- The ember is 10 dots wide and 2 dots high. The small flame is 6 dots wide and 2 dots high. The dot and the drop are 2
+  dots wide and 2 dots high. They are all one row. The `z` is 4 dots wide and 4 dots high: 2 rows.
 - In the band, the wisp has the last 10 columns: 2 empty, the 7 of the drawing, and 1 empty at the edge.
 - The wisp moves by whole columns. A step of one dot gives other cells, and these can break the rule below.
 
@@ -54,6 +61,7 @@ The calm wisp:
 | Calm | Open | A tip in the middle | `#2f8fe8` | `#8fd8ff` |
 | Eyes closed | Closed | As calm | As calm | As calm |
 | Eyes wide | Wide | As calm | As calm | As calm |
+| Looks up | Open, one row higher and one dot to the left | As calm | As calm | As calm |
 | Yellow | Wide | The tip leans to the right | `#e08a10` | `#ffd34d` |
 | Red | Wide | Three low flames | `#d93636` | `#ff9a66` |
 | Costly prompt | Wide | Three high flames | `#f76707` | `#ffe066` |
@@ -63,12 +71,27 @@ The calm wisp:
 
 The eyes are `#1d1a2b` in every pose.
 
+| Beside the wisp | Is | Colour |
+| --- | --- | --- |
+| Dot | The three dots of a running turn | `#2f8fe8` |
+| Dot | A spark of a costly prompt | `#f76707` or `#ffe066` |
+| Dot | The trail of the race | `#ff8f8a`, `#ffc832`, `#5dcaa5` and `#c9a0ff` |
+| Drop | The sweat of the yellow wisp | `#78c8ff` |
+| `z` | The sleep of the grey wisp | `#6a7390` |
+
+## Scenes
+
+- Only the race may cover text. In every other scene, the small drawings are in the rows above and below the text, or in
+  the 10 columns of the wisp.
+- A frame takes 150 milliseconds. A move has 13 frames at most, and the race has 26.
+
 ## Change or add a drawing
 
-1. Change the dots in `plugins/runway/hooks/lib/wisp.ts`.
-2. Make the picture again: `node scripts/wisp-picture.mjs`.
+1. Change the dots in `plugins/runway/hooks/lib/wisp.ts`, or the scene in `plugins/runway/hooks/lib/acts.ts`.
+2. Make the pictures again: `node --import ./tests/resolve-ts.mjs scripts/wisp-picture.mjs`.
 3. Put the measures and the colours in `EXPECTED` in `tests/wisp.test.ts`. For a new drawing, also put its name in
    `NAMES` in `tests/wisp-picture.test.mjs`.
-4. Run `npm test`. It checks the size, the two colours, and that the picture is the same as the drawings.
+4. Run `npm test`. It checks the size, the two colours, and that the pictures are the same as the
+   drawings. The scenes have their tests in `tests/acts.test.ts`.
 
 Do not copy the art of another mod, a game or a brand. A change that the owner wants in a drawing is a new ticket.
