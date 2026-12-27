@@ -121,8 +121,20 @@ issue.
 
 ## The wisp
 
-The wisp is a small blue flame with two eyes, at the right edge of the band. It is off until you turn it on: pick
-`water` for `Wisp` of this mod in `/config`.
+The wisp is a small character with two eyes, at the right edge of the band. It is off until you pick one for `Wisp` of
+this mod in `/config`:
+
+| Pick | The wisp |
+| --- | --- |
+| `water` | Blue, with one tip |
+| `fire` | Violet, with two tips |
+| `earth` | Green, with a small leaf |
+| `air` | Turquoise, with a tip that curls to one side |
+
+[This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisps.svg) shows the four. They show the
+same states. Each one has its own shape and colours while it is calm, while Claude works, while agents run and
+in the race. When a limit is reached, the cache is cold, a part is red or yellow, or a prompt cost much, all four look
+the same.
 
 - With the wisp, the band has 3 rows, and the text is in the middle one.
 - It shows only when there is room: 3 rows, and enough columns for every part of the band and the wisp side by side,
@@ -148,7 +160,8 @@ Two things play once, and then the wisp shows the state again:
 
 It moves for 2 seconds at most when a state starts, and then stands still. With `Less motion` on, it never moves and
 only changes its look.
-[This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisp-states.svg) shows each state.
+[This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisp-states.svg) shows each state, with the water
+wisp.
 
 The wisp is an extra sign: the band says the same as text. One exception: before the first answer, and after a
 compaction, the band has no text for a running turn, and only Claude Code itself says that it works.

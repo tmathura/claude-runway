@@ -1,6 +1,6 @@
 {
   "name": "runway",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Usage limits, context, prompt cache, cost and agents in one band above the prompt.",
   "author": {
     "name": "tmathura"
@@ -30,10 +30,13 @@
     "wisp": {
       "type": "string",
       "title": "Wisp",
-      "description": "Show a small flame at the right edge of the band. The band then has 3 rows.",
+      "description": "Show a small wisp at the right edge of the band: water is blue, fire is violet, earth is green and air is turquoise. The band then has 3 rows.",
       "options": [
         "off",
-        "water"
+        "water",
+        "fire",
+        "earth",
+        "air"
       ],
       "default": "off"
     }

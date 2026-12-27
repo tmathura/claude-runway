@@ -27,7 +27,11 @@ Change an option in `/config`. Claude Code then loads the mod again.
 | `Limit messages` (`alerts`) | On | Shows one short message when the `5h`, `7d` or `ctx` part turns red. When it is off, there is no message, and nothing new is saved for it |
 | `Count only workdays` (`workdays`) | Off | The pace of the `7d` part counts Monday to Friday only, as whole days in the time zone of the computer |
 | `Less motion` (`lessMotion`) | Off | Stops the short animations: the burn of the 5-hour share, the pulse of `ends in`, the bar that empties and every move of the wisp. The band then shows the new figures, and the wisp its new state, at once |
-| `Wisp` (`wisp`) | `off` | `water` shows the wisp at the right edge of the band. It acts out the [state of the session](../plugins/runway/README.md#the-wisp). The band then has 3 rows. Any other value counts as `off` |
+| `Wisp` (`wisp`) | `off` | `water`, `fire`, `earth` or `air` shows that wisp at the right edge of the band. It acts out the [state of the session](../plugins/runway/README.md#the-wisp). The band then has 3 rows. Any other value counts as `off` |
+
+These are the four wisps:
+
+![The four wisps in each calm pose, on a dark and on a light background](wisps.svg)
 
 Do you have "Reduce motion" on in Claude Code or in your system? Then turn on `Less motion` too. The mod does not see
 that choice, because it reads only its own options and no setting of Claude Code. The reason is in decision record
@@ -89,7 +93,7 @@ no network request.
 
 The mod uses the colour names of the Claude Code theme, so the band follows your theme. Claude Code calls them
 `suggestion`, `success`, `merged`, `warning` and `error`. There is no option for them.
-The wisp has fixed colours ([wisp.md](wisp.md)).
+The four wisps have fixed colours ([wisp.md](wisp.md)).
 
 | Colour | Where | What it means |
 | --- | --- | --- |

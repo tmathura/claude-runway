@@ -1,7 +1,7 @@
 import { isReached } from "./limits";
 import type { Part, View } from "./view";
-import { drawings } from "./wisp";
-import type { Drawing } from "./wisp";
+import { drawings, elements } from "./wisp";
+import type { Drawing, Element } from "./wisp";
 
 export type WispState = "reached" | "asleep" | "red" | "yellow" | "agents" | "works" | "calm";
 // x and y count whole cells, from the top left cell of the wisp in its place.
@@ -13,11 +13,10 @@ export const RACE_FRAMES = 26;
 const COSTLY_FRAMES = 12;
 const TRAIL = ["#ff8f8a", "#ffc832", "#5dcaa5", "#c9a0ff"];
 
-const { calm, calmTipLeft, calmTipRight, eyesClosed, looksUp, yellow, red, costlyPrompt, asleep } = drawings;
-const { ember, smallFlame, dot, drop, z } = drawings;
+const { yellow, red, costlyPrompt, asleep, ember, smallFlame, dot, drop, z } = drawings;
 const lowDot = { ...dot, rows: [...dot.rows].reverse() };
 
-const ACTS: Record<Exclude<WispState, "agents">, Act> = {
+const actsOf = (element: Element, agents: number): Record<WispState, Act> => ({
   reached: {
     moves: [
       ...hold(4, red),
@@ -27,8 +26,8 @@ const ACTS: Record<Exclude<WispState, "agents">, Act> = {
   },
   asleep: {
     moves: [
-      ...hold(2, calm),
-      ...hold(3, eyesClosed),
+      ...hold(2, element.calm),
+      ...hold(3, element.eyesClosed),
       ...hold(3, asleep),
       ...hold(4, { ...asleep, beside: [{ ...z, x: -2, y: 1 }] })
     ],
@@ -39,13 +38,19 @@ const ACTS: Record<Exclude<WispState, "agents">, Act> = {
     moves: [yellow, ...[0, 1, 2].flatMap((y) => hold(3, sweat(y)))],
     still: sweat(0)
   },
-  works: oneByOne(looksUp, [-3, -5, -7].map((x) => ({ ...dot, x, y: 0 }))),
+  agents: oneByOne(element.calm, [-4, -8, -12].slice(0, agents).map((x) => ({ ...element.smallFlame, x, y: 2 }))),
+  works: oneByOne(element.looksUp, [-3, -5, -7].map((x) => ({ ...element.dot, x, y: 0 }))),
   calm: {
-    moves: [...hold(2, calmTipLeft), calm, ...hold(2, calmTipRight), calm, ...hold(2, eyesClosed)],
-    still: calm
+    moves: [
+      ...hold(2, element.calmTipLeft),
+      element.calm,
+      ...hold(2, element.calmTipRight),
+      element.calm,
+      ...hold(2, element.eyesClosed)
+    ],
+    still: element.calm
   }
-};
-const FLAMES = [-4, -8, -12].map((x) => ({ ...smallFlame, x, y: 2 }));
+});
 
 export const COSTLY: Scene[] = Array.from({ length: COSTLY_FRAMES }, (_, frame) => ({
   ...costlyPrompt,
@@ -77,12 +82,12 @@ export function stateOf(parts: Part[], view: View, isWorking: boolean, now: numb
   return isWorking ? "works" : "calm";
 }
 
-export function actOf(state: WispState, agents: number): Act {
-  return state === "agents" ? oneByOne(calm, FLAMES.slice(0, agents)) : ACTS[state];
+export function actOf(state: WispState, agents: number, element = elements.water): Act {
+  return actsOf(element, agents)[state];
 }
 
 // way is how many columns the wisp can go to the left.
-export function raceScene(frame: number, way: number): Scene {
+export function raceScene(frame: number, way: number, element = elements.water): Scene {
   const last = RACE_FRAMES - 1;
   const half = Math.floor(last / 2);
   const x = 0 - Math.round((way * Math.min(frame, last - frame)) / half);
@@ -93,7 +98,7 @@ export function raceScene(frame: number, way: number): Scene {
     y: 1
   }));
   // What ends the way of the wisp must stay clear of the trail too.
-  return { ...calm, x, beside: way > 0 ? trail.filter((spot) => spot.x >= -way) : [] };
+  return { ...element.calm, x, beside: way > 0 ? trail.filter((spot) => spot.x >= -way) : [] };
 }
 
 function hold(frames: number, scene: Scene): Scene[] {

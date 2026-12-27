@@ -1,16 +1,21 @@
 # The wisp: drawing standard
 
-The wisp is a small flame with two eyes. This page says how to draw it. The rules for its place, its motion and what it
-may read are in "The wisp" in the [constitution](../.specify/memory/constitution.md), and the reasons are in decision
-record [0021](decisions/0021-a-wisp-in-the-band.md).
+The wisp is a small flame with two eyes. There are four: water, fire, earth and air. This page says how to draw them.
+The rules for its place, its motion and what it may read are in "The wisp" in the
+[constitution](../.specify/memory/constitution.md), and the reasons are in decision record
+[0021](decisions/0021-a-wisp-in-the-band.md).
 
 ![Every drawing of the wisp, on a dark and on a light background](wisp.svg)
 
-The drawings are in `plugins/runway/hooks/lib/wisp.ts`, as rows of dots. The picture above is made from them.
+The drawings are in `plugins/runway/hooks/lib/wisp.ts`, as rows of dots. The pictures on this page are made from them.
+The picture above has the water wisp in its calm poses, its small flame and its dot, and the drawings that are the same
+for all four.
+
+![The four wisps in each calm pose, on a dark and on a light background](wisps.svg)
 
 ![The wisp in each state and in each event, on a dark and on a light background](wisp-states.svg)
 
-This is what the wisp shows. When it shows each state is in "The wisp" in the
+This is what the wisp shows, here with the water wisp. When it shows each state is in "The wisp" in the
 [README of the mod](../plugins/runway/README.md#the-wisp). The scenes are in `plugins/runway/hooks/lib/acts.ts`: a scene
 is a drawing, its place, and the small drawings beside it.
 
@@ -39,7 +44,7 @@ dots. The code refuses a drawing that needs more, and the tests check every draw
 | `E` | An eye |
 | `.` | Empty |
 
-The calm wisp:
+The calm water wisp:
 
 ```
 ......AA......
@@ -50,30 +55,46 @@ The calm wisp:
 ...ABBBBBBA...
 ```
 
+## The four wisps
+
+The four differ only in the two top rows and in the two colours of the calm poses, the small flame of an agent and the
+three dots of a running turn. The four rows below are the same, so the eyes never move when a person picks another wisp.
+
+| Wisp | Tip | Body | Light part |
+| --- | --- | --- | --- |
+| Water | One, in the middle | `#2f8fe8` | `#8fd8ff` |
+| Fire | Two, apart | `#8b5cf6` | `#d3c4ff` |
+| Earth | A leaf on a stalk, in the light colour | `#2f9e44` | `#8ce99a` |
+| Air | A curl to the left | `#0f9fa8` | `#b5f5ee` |
+
+The calm colours must not look like yellow, red, orange or grey, because these show a state. Without colour, no calm
+pose may look the same as a pose of another wisp or as the drawing of a state.
+
 ## Poses
 
 - **Eyes:** two dots wide. Open is 2 dots high. Closed is the lower row only. Wide is 3 dots high.
-- **Tip:** the two dots at the top. They can move one dot to the left or to the right.
+- **Tip:** the top row of water, fire and air can move one dot to the left or to the right. The leaf of earth turns to
+  the left, or comes close to its stalk, because a move by one dot breaks the rule of two colours in a cell.
 - Each state has its own eyes or its own top, so that it is clear without the colours too.
 
 | Pose | Eyes | Top | Body | Light part |
 | --- | --- | --- | --- | --- |
-| Calm | Open | A tip in the middle | `#2f8fe8` | `#8fd8ff` |
+| Calm | Open | The tip of the wisp | Of the wisp | Of the wisp |
 | Eyes closed | Closed | As calm | As calm | As calm |
-| Eyes wide | Wide | As calm | As calm | As calm |
+| Eyes wide, only of water, in no scene | Wide | As calm | As calm | As calm |
 | Looks up | Open, one row higher and one dot to the left | As calm | As calm | As calm |
 | Yellow | Wide | The tip leans to the right | `#e08a10` | `#ffd34d` |
 | Red | Wide | Three low flames | `#d93636` | `#ff9a66` |
 | Costly prompt | Wide | Three high flames | `#f76707` | `#ffe066` |
 | Asleep | Closed | Flat | `#6a7390` | `#98a2bd` |
 | Ember, for a limit that is reached | None | A heap of ash that glows | `#6a7390` | `#ff9a66` |
-| Small flame, for an agent | None | A drop | `#2f8fe8` | `#8fd8ff` |
+| Small flame, for an agent | None | A drop | Of the wisp | Of the wisp |
 
 The eyes are `#1d1a2b` in every pose.
 
 | Beside the wisp | Is | Colour |
 | --- | --- | --- |
-| Dot | The three dots of a running turn | `#2f8fe8` |
+| Dot | The three dots of a running turn | The body of the wisp |
 | Dot | A spark of a costly prompt | `#f76707` or `#ffe066` |
 | Dot | The trail of the race | `#ff8f8a`, `#ffc832`, `#5dcaa5` and `#c9a0ff` |
 | Drop | The sweat of the yellow wisp | `#78c8ff` |
@@ -90,7 +111,8 @@ The eyes are `#1d1a2b` in every pose.
 1. Change the dots in `plugins/runway/hooks/lib/wisp.ts`, or the scene in `plugins/runway/hooks/lib/acts.ts`.
 2. Make the pictures again: `node --import ./tests/resolve-ts.mjs scripts/wisp-picture.mjs`.
 3. Put the measures and the colours in `EXPECTED` in `tests/wisp.test.ts`. For a new drawing, also put its name in
-   `NAMES` in `tests/wisp-picture.test.mjs`.
+   `NAMES` in `tests/wisp-picture.test.mjs`. A tip or a colour of one of the four is in `ELEMENTS`, in
+   `tests/wisp.test.ts` and in `plugins/runway/tests/runway.test.ts`.
 4. Run `npm test`. It checks the size, the two colours, and that the pictures are the same as the
    drawings. The scenes have their tests in `tests/acts.test.ts`.
 
