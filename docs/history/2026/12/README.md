@@ -101,5 +101,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v0.19.0](release-run-v0.19.0.md), PR #251.
 - 2026-12-27: [#253 Spread the parts of the band over three rows when the wisp is on](ticket-253.md). Commit `e055ecb`, PR #254, released as v1.0.0 (release, release run).
 - 2026-12-27: [Release run v1.0.0](release-run-v1.0.0.md), PR #254.
+- 2026-12-28: [#257 Give the red wisp a tall flame](ticket-257.md). Commit `a0b7826`, PR #258, released as v1.0.1 (release, release run).
+- 2026-12-28: [Release run v1.0.1](release-run-v1.0.1.md), PR #258.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).
