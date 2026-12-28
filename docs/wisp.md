@@ -86,7 +86,7 @@ pose may look the same as a pose of another wisp or as the drawing of a state.
 | Eyes wide, only of water, in no scene | Wide | As calm | As calm | As calm |
 | Looks up | Open, one row higher and one dot to the left | As calm | As calm | As calm |
 | Yellow | Wide | The tip leans to the right | `#e08a10` | `#ffd34d` |
-| Red | Wide | Three low flames | `#d93636` | `#ff9a66` |
+| Red | Wide | A tall flame between two small ones | `#d93636` | `#ff9a66` |
 | Costly prompt | Wide | Three high flames | `#f76707` | `#ffe066` |
 | Asleep | Closed | Flat | `#6a7390` | `#98a2bd` |
 | Ember, for a limit that is reached | None | A heap of ash that glows | `#6a7390` | `#ff9a66` |
