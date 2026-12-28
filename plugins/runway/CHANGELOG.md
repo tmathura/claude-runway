@@ -2,6 +2,10 @@
 
 ## Runway mod
 
+### 1.0.1
+
+- The red wisp has a tall flame in the middle now. Its top was flat and looked cut off.
+
 ### 1.0.0
 
 - The first full version. Nothing that you set stops working.

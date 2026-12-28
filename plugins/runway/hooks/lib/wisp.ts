@@ -65,7 +65,7 @@ export const drawings = {
   eyesWide: { rows: ["......AA......", "....AAAAAA....", ...wide], ...blue },
   looksUp,
   yellow: { rows: ["........AA....", "....AAAAAAA...", ...wide], body: "#e08a10", light: "#ffd34d" },
-  red: { rows: ["..............", "...AA.AA.AA...", ...wide], body: "#d93636", light: "#ff9a66" },
+  red: { rows: ["......AA......", "...A.AAAA.A...", ...wide], body: "#d93636", light: "#ff9a66" },
   costlyPrompt: { rows: ["...AA.AA.AA...", "...AAAAAAAA...", ...wide], body: "#f76707", light: "#ffe066" },
   asleep: { rows: ["..............", "....AAAAAA....", ...closed], body: "#6a7390", light: "#98a2bd" },
   ember: { rows: ["....BB....", ".AAABBAAA."], body: "#6a7390", light: "#ff9a66" },

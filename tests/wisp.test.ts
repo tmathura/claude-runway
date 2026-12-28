@@ -21,7 +21,7 @@ const EXPECTED: Record<string, Expected> = {
   eyesWide: { size: [14, 6], eyeHeight: 3, top: ["......AA......", "....AAAAAA...."], colours: ["#2f8fe8", "#8fd8ff"] },
   looksUp: { size: [14, 6], eyeHeight: 2, top: ["......AA......", "....AAAAAA...."], colours: ["#2f8fe8", "#8fd8ff"] },
   yellow: { size: [14, 6], eyeHeight: 3, top: ["........AA....", "....AAAAAAA..."], colours: ["#e08a10", "#ffd34d"] },
-  red: { size: [14, 6], eyeHeight: 3, top: ["..............", "...AA.AA.AA..."], colours: ["#d93636", "#ff9a66"] },
+  red: { size: [14, 6], eyeHeight: 3, top: ["......AA......", "...A.AAAA.A..."], colours: ["#d93636", "#ff9a66"] },
   costlyPrompt: { size: [14, 6], eyeHeight: 3, top: ["...AA.AA.AA...", "...AAAAAAAA..."], colours: ["#f76707", "#ffe066"] },
   asleep: { size: [14, 6], eyeHeight: 1, top: ["..............", "....AAAAAA...."], colours: ["#6a7390", "#98a2bd"] },
   ember: { size: [10, 2], eyeHeight: 0, top: ["....BB....", ".AAABBAAA."], colours: ["#6a7390", "#ff9a66"] },
