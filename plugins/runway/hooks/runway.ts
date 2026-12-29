@@ -96,6 +96,14 @@ export const register: Register = (on, options) => {
   const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0, workdays };
   const option = KINDS.findIndex((name) => name === options.wisp);
   let kind = option;
+  // Counts the clicks on `change`, so that a late answer of the store does not undo one.
+  let picks = 0;
+
+  // The scenes of a click are drawings of the old kind, so they end.
+  const takeKind = (newKind: number) => {
+    kind = newKind;
+    wisps.shown.forEach(endMove);
+  };
 
   const endBurn = () => {
     burning?.cancel();
@@ -113,7 +121,17 @@ export const register: Register = (on, options) => {
     endPulse(pulse);
     endEmptying(emptying);
     endMoves(wisps);
-    kind = (await pickedKind($, option)) ?? option;
+    // The band does not wait for the kind. A new conversation has no look of its own, so it keeps this one.
+    const ownPicks = picks;
+    void pickedKind($, option, () => picks === ownPicks)
+      .then((picked) => {
+        const found = picked ?? option;
+        if (picks === ownPicks && found !== kind) {
+          takeKind(found);
+          $.ui.invalidate("ui.render");
+        }
+      })
+      .catch(() => {});
     const usage = await $.session.usage();
     const saved = await $.store.get(SAVED_LIMITS);
     const now = await $.clock.now();
@@ -403,7 +421,9 @@ export const register: Register = (on, options) => {
               try {
                 const ownEra = era;
                 const pressedAt = await $.clock.now();
-                if (timer !== null && era === ownEra && canPress(wisps, e.surface, own, state)) {
+                // The kind can be another one since this draw.
+                const isSameKind = elementOf(KINDS[kind]) === element;
+                if (timer !== null && era === ownEra && isSameKind && canPress(wisps, e.surface, own, state)) {
                   startClick($, own, pressedAt, canPlay(), scenesOf);
                 }
               } catch {
@@ -423,8 +443,8 @@ export const register: Register = (on, options) => {
               if (!canPress(wisps, e.surface, own, state)) {
                 return;
               }
-              kind = nextKind(kind);
-              shown.forEach(endMove);
+              picks += 1;
+              takeKind(nextKind(kind));
               try {
                 $.ui.invalidate("ui.render");
                 await $.store.set(PICKED_KIND, { kind, option });
@@ -655,7 +675,8 @@ function canPress({ shown, event }: Wisps, surface: string, wisp: Wisp, state: W
 }
 
 // The kind that the person picked with the button. An old pick must not come back later, so it is deleted.
-async function pickedKind($: EngineInterface, option: number): Promise<number | null> {
+// A click during the reads saves its own kind, which must stay.
+async function pickedKind($: EngineInterface, option: number, canDelete: () => boolean): Promise<number | null> {
   try {
     if (!(await $.store.keys()).includes(PICKED_KIND)) {
       return null;
@@ -663,7 +684,7 @@ async function pickedKind($: EngineInterface, option: number): Promise<number | 
     const readKind = async () => keptKind(await $.store.get(PICKED_KIND), option);
     // Another session can have saved a new pick since the first read.
     const picked = (await readKind()) ?? (await readKind());
-    if (picked === null) {
+    if (picked === null && canDelete()) {
       await $.store.delete(PICKED_KIND);
     }
     return picked;

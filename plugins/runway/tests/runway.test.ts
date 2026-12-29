@@ -66,8 +66,8 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     writes: 0,
     deletes: 0,
     sets: 0,
-    beforeRead: (_read: number): void | Promise<void> => {},
-    beforeKeys: (): void => {},
+    beforeRead: (_read: number, _key: string): void | Promise<void> => {},
+    beforeKeys: (): void | Promise<void> => {},
     beforeUsage: (): void | Promise<void> => {},
     // Runs once, before the next look at the clock.
     beforeNow: null as (() => Promise<void>) | null,
@@ -89,7 +89,7 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     return result;
   });
   on("store.get", async (_, e) => {
-    await it.beforeRead(++it.reads);
+    await it.beforeRead(++it.reads, e.key);
     return { value: store.get(e.key) } as never;
   });
   on("store.set", (_, e) => {
@@ -106,8 +106,8 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     }
     return { value: void store.delete(e.key) } as never;
   });
-  on("store.keys", () => {
-    it.beforeKeys();
+  on("store.keys", async () => {
+    await it.beforeKeys();
     return { value: [...store.keys()] } as never;
   });
   let asked = 0;
@@ -4323,6 +4323,17 @@ const kindIn = async ($: Engine, surface: Surface = "terminal", props = {}) => {
   return Object.entries(ELEMENTS).filter(([, { colours }]) => colours.every((colour) => used.includes(colour))).map(([name]) => name).join();
 };
 
+// The start does not wait for the picked kind. Each turn draws the band, so the mod can go on in it.
+async function until($: Engine, check: () => unknown) {
+  for (let turn = 0; turn < 100; turn += 1) {
+    await drawn($, "terminal", WIDE);
+    if (await check()) {
+      return;
+    }
+  }
+  throw new Error("it did not come in time");
+}
+
 async function pickedWorld($: Engine, on: On, saved?: unknown) {
   const it = drawWorld(on, [bare]);
   if (saved !== undefined) {
@@ -4389,6 +4400,7 @@ test("a late press of change while the wisp is annoyed does nothing", WISP_ON, a
 
 test("a new session has the picked kind while the option has the same value", WISP_ON, async ($, on) => {
   const it = await pickedWorld($, on, { kind: 3, option: 0 });
+  await until($, async () => (await kindIn($)) === "air");
   for (const surface of SURFACES) {
     expect(await kindIn($, surface)).toBe("air");
   }
@@ -4400,7 +4412,7 @@ test("a new session has the picked kind while the option has the same value", WI
 for (const wisp of ["fire", "off"]) {
   test(`with the option ${wisp} a kind that was picked with another one is deleted, and does not come back`, { options: { wisp } }, async ($, on) => {
     const it = await pickedWorld($, on, { kind: 3, option: 0 });
-    expect(it.store.has("wisp")).toBe(false);
+    await until($, () => !it.store.has("wisp"));
     expect(it.deletes).toBe(1);
     expect(linesOf(await drawn($, "terminal", WIDE))).toHaveLength(wisp === "off" ? 1 : 3);
     expect(await kindIn($)).toBe(wisp === "off" ? "" : "fire");
@@ -4410,9 +4422,10 @@ for (const wisp of ["fire", "off"]) {
 test("a kind that another session saves with this option between the two reads of the start stays", WISP_ON, async ($, on) => {
   const it = drawWorld(on, [bare]);
   it.store.set("wisp", { kind: 3, option: 1 });
-  it.beforeRead = (read) => void (read === 2 && it.store.set("wisp", { kind: 2, option: 0 }));
+  let looks = 0;
+  it.beforeRead = (_, key) => void (key === "wisp" && ++looks === 2 && it.store.set("wisp", { kind: 2, option: 0 }));
   await $.session.start(START);
-  expect(await kindIn($)).toBe("earth");
+  await until($, async () => (await kindIn($)) === "earth");
   expect(it.store.get("wisp")).toEqual({ kind: 2, option: 0 });
   expect(it.deletes).toBe(0);
 });
@@ -4422,7 +4435,7 @@ const fail = () => {
 };
 for (const [name, saved, breakStore] of [
   ["cannot list its keys", { kind: 3, option: 0 }, (it: World) => (it.beforeKeys = fail)],
-  ["cannot read the kind", { kind: 3, option: 0 }, (it: World) => (it.beforeRead = (read) => void (read === 1 && fail()))],
+  ["cannot read the kind", { kind: 3, option: 0 }, (it: World) => (it.beforeRead = (_, key) => void (key === "wisp" && fail()))],
   ["cannot be read at all", { kind: 3, option: 0 }, (it: World) => (it.beforeRead = fail)],
   ["cannot delete an old kind", { kind: 3, option: 1 }, (it: World) => (it.isReadOnly = true)],
   ["cannot be written", undefined, (it: World) => (it.isFull = true)],
@@ -4451,3 +4464,96 @@ for (const [name, saved, breakStore] of [
     }
   });
 }
+
+for (const [wisp, option] of [["water", 0], ["off", -1]] as const) {
+  test(`with ${wisp} the band does not wait for a store that lists its keys late`, { options: { wisp } }, async ($, on) => {
+    const it = drawWorld(on, [{ ...NOTHING, context: { tokens: 60_000, window: 200_000 } }]);
+    it.store.set("limits", record(39, NOW - 1000));
+    it.store.set("wisp", { kind: 3, option: 0 });
+    const pause = hold();
+    it.beforeKeys = pause.wait;
+    await $.session.start(START);
+    await pause.reached;
+    const text = linesOf(await drawn($, "terminal", WIDE)).join("\n");
+    expect(text).toContain("39%");
+    expect(text).toContain("ctx 60k");
+    expect(await kindIn($)).toBe(option === 0 ? "water" : "");
+
+    if (option === 0) {
+      await press($);
+    }
+    pause.release();
+    await until($, async () => (option === 0 ? (await kindIn($)) === "air" : !it.store.has("wisp")));
+    expect(await kindIn($)).toBe(option === 0 ? "air" : "");
+    // The move of the click had the drawings of the old kind.
+    await expectNoTimer(it);
+  });
+}
+
+test("a click on change while the start waits for the store wins", WISP_ON, async ($, on) => {
+  const it = drawWorld(on, [bare]);
+  it.store.set("wisp", { kind: 3, option: 0 });
+  const pause = hold();
+  it.beforeKeys = pause.wait;
+  await $.session.start(START);
+  await pause.reached;
+  // The click cannot save its kind, so the look of the start still finds the old one.
+  it.isFull = true;
+  await press($, "change");
+  const reads = it.reads;
+  pause.release();
+  await until($, () => it.reads > reads);
+  await measure($, 60_000);
+  expect(await kindIn($)).toBe("fire");
+});
+
+test("the start does not delete the kind of a click that comes while it reads an old one", WISP_ON, async ($, on) => {
+  const pause = hold();
+  let looks = 0;
+  on("store.get", { key: "wisp" }, async () => {
+    looks += 1;
+    if (looks === 2) {
+      await pause.wait();
+    }
+    return { value: { kind: 3, option: 1 } } as never;
+  });
+  const it = drawWorld(on, [bare]);
+  it.store.set("wisp", { kind: 3, option: 1 });
+  await $.session.start(START);
+  await pause.reached;
+  await press($, "change");
+  pause.release();
+  await measure($, 60_000);
+  expect(await kindIn($)).toBe("fire");
+  expect(it.store.get("wisp")).toEqual({ kind: 1, option: 0 });
+  expect(it.deletes).toBe(0);
+});
+
+test("a clear while the start waits for the store keeps the picked kind", WISP_ON, async ($, on) => {
+  const it = drawWorld(on, [bare]);
+  it.store.set("wisp", { kind: 3, option: 0 });
+  const pause = hold();
+  it.beforeKeys = pause.wait;
+  await $.session.start(START);
+  await pause.reached;
+  await $.session.end({ ...END, reason: "clear" } as never);
+  pause.release();
+  // The new conversation has no figures before its first answer, and no band.
+  await $.turn.complete(TURN as never);
+  await until($, async () => (await kindIn($)) === "air");
+});
+
+test("a click that waits for the clock during change does nothing, and the new kind stands still", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  const old = await lateMount($);
+  const pause = hold();
+  it.beforeNow = pause.wait;
+  const pressed = old.press({ key: "poke" });
+  await pause.reached;
+  await press($, "change");
+  pause.release();
+  await pressed;
+  expect(await pose($)).toEqual([POSES.calm[0]!.replace(ELEMENTS.water.tip, ELEMENTS.fire.tip), ...POSES.calm.slice(1)]);
+  expect(await kindIn($)).toBe("fire");
+  await expectNoTimer(it);
+});

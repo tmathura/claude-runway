@@ -186,6 +186,8 @@ sequenceDiagram
 - A click plays its scenes in the place of the move of the state, with the same timer, and in the rows too. So a new
   state, an event or the end of the wisp ends it like every other move. The clicks are in the record of the surface. A
   press can come after a change of the wisp, so it first checks that the wisp is the same and in the same state.
+- The start does not wait for the saved kind, so that a slow store cannot hold up the band. The wisp shows the kind of the
+  option until the answer comes. A click on `change` before that wins.
 - Claude Code 2.1.323 refuses a button with a drawing. The code of the button has its own `try`, so the wisp then stays
   without it.
 
