@@ -103,5 +103,7 @@ Built by `npm run history`. Do not edit.
 - 2026-12-27: [Release run v1.0.0](release-run-v1.0.0.md), PR #254.
 - 2026-12-28: [#257 Give the red wisp a tall flame](ticket-257.md). Commit `a0b7826`, PR #258, released as v1.0.1 (release, release run).
 - 2026-12-28: [Release run v1.0.1](release-run-v1.0.1.md), PR #258.
+- 2026-12-29: [#260 Let the wisp react to the mouse](ticket-260.md). Commit `a582e91`, PR #261, released as v1.1.0 (release, release run).
+- 2026-12-29: [Release run v1.1.0](release-run-v1.1.0.md), PR #261.
 
 The raw copies of this month: [list](../../github/2026/12/README.md).

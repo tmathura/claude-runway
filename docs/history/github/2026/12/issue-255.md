@@ -51,3 +51,11 @@ With the wisp on, the band shows on each version of Claude Code that the docs na
 - [ ] A test fails when the band with the wisp uses a prop that 2.1.323 refuses and has no way around it.
 - [ ] On a version that accepts `mono`, the band with the wisp still uses it outside the terminal.
 - [ ] The docs that name the oldest supported version are true for the wisp too.
+
+***
+
+**Comment** by `tmathura`, 2026-12-29T19:24:18Z, https://github.com/tmathura/claude-runway/issues/255#issuecomment-8197172880
+
+From the review of #261: when this is fixed, the docs must also say that the wisp has no mouse on Claude Code 2.1.323. That version refuses a button that holds a `Box` (`JSX element <Button key="poke"> holds strings and Text, not <Box>`). The code of the button has its own `try`, so the wisp then stays without the button, the card and `change`.
+
+The hooks tests of the mouse need the button, so they fail on that version: 62 of 407 on a copy without `mono`, before the review fixes of #260. The acceptance criterion "`claude plugin test plugins/runway` passes with Claude Code 2.1.323" needs a way to leave these tests out there.
