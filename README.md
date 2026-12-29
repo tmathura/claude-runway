@@ -25,7 +25,8 @@ usage limits, the context window and the prompt cache, with the session cost and
 
 ## Requirements
 
-- Claude Code 2.1.323 or later. The mod API is early access, so a later build can change it.
+- Claude Code 2.1.323 or later. The wisp needs 2.1.331 or later, and its mouse 2.1.337 or later. The mod API is early
+  access, so a later build can change it.
 - The terminal, the desktop app or VS Code, on macOS, Linux or Windows.
 - An account with usage limits for the `5h` and `7d` parts. Every other part works on any account.
 

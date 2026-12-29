@@ -140,6 +140,8 @@ the short start of the sleep still has the look of your wisp.
 - With the wisp, the band has 3 rows, and each part has its own: `5h` and `7d` in the first one, `ctx` and `cache` in the
   second, the cost and the agents in the third. A yellow or red part comes first in its row.
   [This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisp-band.svg) shows it.
+- It needs Claude Code 2.1.331 or later. On an older version, leave `Wisp` off: with the wisp on, the band does not show
+  while the wisp has room.
 - It shows only when there is room: 3 rows, and enough columns for the wisp beside each of them, also for the flames while
   agents run, with 4 free columns more to appear. Otherwise it goes away, and the band is one row as before. It never pushes out a part.
 
@@ -171,7 +173,7 @@ compaction, the band has no text for a running turn, and only Claude Code itself
 
 ### The wisp and the mouse
 
-In a full-screen terminal, the wisp reacts to the mouse:
+In a full-screen terminal, with Claude Code 2.1.337 or later, the wisp reacts to the mouse:
 
 | You | The wisp |
 | --- | --- |
@@ -213,7 +215,7 @@ Or, at the prompt of a terminal session:
 /plugin install runway --marketplace tmathura/claude-runway
 ```
 
-It needs Claude Code 2.1.323 or later. The mod API is early access, so a later build can change it.
+It needs Claude Code 2.1.323 or later, and [the wisp](#the-wisp) needs 2.1.331 or later. The mod API is early access, so a later build can change it.
 
 ## What the figures are
 
