@@ -56,6 +56,8 @@ state type changes, and 1.0.1 does not read the new key
   - a press starts the move, the trick or the annoyed wisp with `play`;
   - `session.start` reads the kind, and deletes it when the option has another value. Just before, it reads the store again,
     as `runway.ts` does for the saved limits, so that a kind that another session saved stays. `change` saves it. An error of the store changes nothing else.
+    The band does not wait for this read. Only the end of `session.start` does (changed on 2026-12-29, see "The wait" in [research.md](research.md) §7);
+  - a press that comes late does nothing: after the end of the session, or when the wisp has another kind or state.
 - `tests/poke.test.ts` (new), `tests/acts.test.ts`, `tests/wisp.test.ts` and `plugins/runway/tests/runway.test.ts`: the
   cases of the spec. Tests that read the whole tree of the wisp in the terminal change on purpose, because it has one more
   `Box`. So do the tests that name each pose of the four kinds and each picture.

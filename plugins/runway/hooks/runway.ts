@@ -96,8 +96,8 @@ export const register: Register = (on, options) => {
   const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0, workdays };
   const option = KINDS.findIndex((name) => name === options.wisp);
   let kind = option;
-  // Counts the clicks on `change`, so that a late answer of the store does not undo one.
-  let picks = 0;
+  // Counts the starts and the clicks on `change`: an answer of the store for an older one comes too late.
+  let kindEra = 0;
 
   // The scenes of a click are drawings of the old kind, so they end.
   const takeKind = (newKind: number) => {
@@ -122,12 +122,13 @@ export const register: Register = (on, options) => {
     endEmptying(emptying);
     endMoves(wisps);
     // The band does not wait for the kind. A new conversation has no look of its own, so it keeps this one.
-    const ownPicks = picks;
-    void pickedKind($, option, () => picks === ownPicks)
+    kindEra += 1;
+    const ownKindEra = kindEra;
+    const isLast = () => kindEra === ownKindEra;
+    const look = pickedKind($, option, isLast)
       .then((picked) => {
-        const found = picked ?? option;
-        if (picks === ownPicks && found !== kind) {
-          takeKind(found);
+        if (picked !== null && picked !== kind && isLast()) {
+          takeKind(picked);
           $.ui.invalidate("ui.render");
         }
       })
@@ -174,6 +175,9 @@ export const register: Register = (on, options) => {
     if (canTalk()) {
       void warn($, talk, ownContexts);
     }
+
+    // A very short session must not end before an old pick is deleted.
+    await look;
 
     // A saved reading with no limit left in its window can never be shown again. The store is read
     // again first, because another session can have saved a new reading since. The delete comes
@@ -412,6 +416,15 @@ export const register: Register = (on, options) => {
           const texts = isAnnoyed ? ["Stop poking me"] : [reasonOf(state, current, all, facts), "Click me"];
           const width = Math.min(room, Math.max(...texts.map(columnsOf)));
           const cut = texts.map((text) => [...text].slice(0, width).join(""));
+          // A press can come late: the session has ended, the wisp is gone or has another state or kind, or
+          // something plays that a press must not end.
+          const canPress = () =>
+            timer !== null &&
+            elementOf(KINDS[kind]) === element &&
+            shown.get(e.surface) === own &&
+            own.state === state &&
+            !event.surfaces.has(e.surface) &&
+            own.click?.does !== "annoyed";
           const scenesOf = (does: Reaction) => clickScenes(does, state, current.agents.running, element);
           const button = Button({
             key: "poke",
@@ -421,9 +434,7 @@ export const register: Register = (on, options) => {
               try {
                 const ownEra = era;
                 const pressedAt = await $.clock.now();
-                // The kind can be another one since this draw.
-                const isSameKind = elementOf(KINDS[kind]) === element;
-                if (timer !== null && era === ownEra && isSameKind && canPress(wisps, e.surface, own, state)) {
+                if (era === ownEra && canPress()) {
                   startClick($, own, pressedAt, canPlay(), scenesOf);
                 }
               } catch {
@@ -440,10 +451,10 @@ export const register: Register = (on, options) => {
             label: "change",
             plain: true,
             onPress: async () => {
-              if (!canPress(wisps, e.surface, own, state)) {
+              if (!canPress()) {
                 return;
               }
-              picks += 1;
+              kindEra += 1;
               takeKind(nextKind(kind));
               try {
                 $.ui.invalidate("ui.render");
@@ -666,12 +677,6 @@ function startClick(
     endMove(wisp);
   }
   $.ui.invalidate("ui.render");
-}
-
-// A press can come late: the wisp is gone or has another state, or something plays that a press must not end.
-function canPress({ shown, event }: Wisps, surface: string, wisp: Wisp, state: WispState) {
-  const isShown = shown.get(surface) === wisp && wisp.state === state;
-  return isShown && !event.surfaces.has(surface) && wisp.click?.does !== "annoyed";
 }
 
 // The kind that the person picked with the button. An old pick must not come back later, so it is deleted.

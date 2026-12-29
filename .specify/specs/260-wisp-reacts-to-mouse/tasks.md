@@ -34,7 +34,10 @@ description: "Tasks for #260: Let the wisp react to the mouse"
   columns, with `change` still on its own row; a new state, a costly prompt, a race, `/clear` and a wisp that goes away during a move of a click, with
   no timer left; the next click after it comes back, and after `/clear`, is the first one; a late press; `change`, a new session, a new option, the first option again after a session with another one and after one with `off`, a kind that another session saves with the present option between the two reads of
   the start, a picked kind on another surface, and a store that cannot be read, cannot be
-  written, cannot delete or is wrong, each with a press of `change` after it; a trick shows in the rows too (FR-001 to FR-016,
+  written, cannot delete or is wrong, each with a press of `change` after it; an answer of the store that comes late, with a click on
+  the wisp, a click on `change` and a `/clear` in the meantime; two starts, where only the last answer counts; a new start after a
+  kind that could not be saved; a click during `change`; a press of `change` after the end of the session, and on a card from before
+  the saved kind came (these since the code review); a trick shows in the rows too (FR-001 to FR-016,
   SC-001 to SC-003)
 - [x] T005 [US1] [US2] [US3] Change `plugins/runway/hooks/runway.ts` (FR-001 to FR-016)
 

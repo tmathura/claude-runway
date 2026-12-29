@@ -92,6 +92,10 @@ back.
   `change`, and a press of it that comes late does nothing.
 - A click while the wisp is annoyed: nothing, and it does not count.
 - The store cannot be read, or holds a wrong value: the kind of the option shows.
+- The answer for the saved kind comes late: the band does not wait for it. The wisp has the kind of the option, and the saved
+  kind shows when it comes. A click on `change` before that wins, once the start has read the saved limits. Before that, a
+  click does nothing.
+- A click comes after the session has ended, or on a drawing of a kind that has changed since: nothing.
 - The store cannot delete an old pick: the wisp has the kind of the option. The old pick can come back when the person picks
   the first value again.
 - The store cannot be written: the new kind holds until the session ends or the mod is loaded again.

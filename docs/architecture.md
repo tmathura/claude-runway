@@ -66,7 +66,7 @@ sequenceDiagram
   participant V as view ($.state)
   participant S as saved limits ($.store)
   CC->>H: session.start
-  H->>S: read the kind of the wisp that was picked with the mouse, or delete it when the option has another value
+  H->>S: read the kind of the wisp that was picked with the mouse, or delete it when the option has another value (the band does not wait for it)
   H->>S: read the saved limits
   H->>V: saved limits whose reset is ahead, and the start marks
   H->>CC: start the 30-second timer (only with a person at the prompt)
@@ -185,9 +185,11 @@ sequenceDiagram
   `onPress`.
 - A click plays its scenes in the place of the move of the state, with the same timer, and in the rows too. So a new
   state, an event or the end of the wisp ends it like every other move. The clicks are in the record of the surface. A
-  press can come after a change of the wisp, so it first checks that the wisp is the same and in the same state.
-- The start does not wait for the saved kind, so that a slow store cannot hold up the band. The wisp shows the kind of the
-  option until the answer comes. A click on `change` before that wins.
+  press can come after a change of the wisp, so it first checks that the session
+  runs, and that the wisp is the same, of the same kind and in the same state.
+- The band does not wait for the saved kind, only for the saved limits. The wisp shows the kind of the option until the
+  answer comes. A click on `change` before that wins, once the start has set its timer. Before that, a click does nothing.
+  `session.start` waits for the answer only at its end, so that a short session still deletes an old pick.
 - Claude Code 2.1.323 refuses a button with a drawing. The code of the button has its own `try`, so the wisp then stays
   without it.
 

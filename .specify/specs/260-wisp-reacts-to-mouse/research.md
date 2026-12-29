@@ -76,5 +76,9 @@ the 9 columns after it.
 - **The delete**: the mod reads the store again just before it. Claude Code 2.1.358 can delete a value only while it has a
   known version (`isVersioned`, `ifVersion`). Rejected on 2026-12-29: the store of 2.1.323, the oldest supported version, has no
   `isVersioned`.
+- **The wait** (2026-12-29, code review): the band does not wait for the read of the kind, and `session.start` waits for it at
+  its end. The read must not hold up the band, and a very short session must still delete an old pick. Rejected: to wait for it
+  before the limits, as the first version did, because it holds up the band. Rejected: no wait at all, because the session can
+  end before the delete.
 - **Known limit**: a value that is changed away and back while no session runs the mod cannot be seen. The saved kind then
   stays.
