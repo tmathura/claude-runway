@@ -190,8 +190,11 @@ sequenceDiagram
 - The band does not wait for the saved kind, only for the saved limits. The wisp shows the kind of the option until the
   answer comes. A click on `change` before that wins, once the start has set its timer. Before that, a click does nothing.
   `session.start` waits for the answer only at its end, so that a short session still deletes an old pick.
-- Claude Code 2.1.323 refuses a button with a drawing. The code of the button has its own `try`, so the wisp then stays
-  without it.
+- From 2.1.331 to 2.1.336, Claude Code refuses a button with a drawing. The code of the button has its own `try`, so the wisp then
+  stays without it.
+- Before 2.1.331, Claude Code refuses the prop `mono` on a `Box`, which the band with the wisp uses. It refuses it after the
+  hook has ended, so a `try` cannot help, and the band does not show while
+  the wisp has room. The wisp is not supported there.
 
 ## State
 

@@ -6,6 +6,10 @@ What the mod needs, its options, what it keeps, and the values it uses.
 
 - The mod supports Claude Code **2.1.323 and later**. It was written and tested against the type
   file of that build.
+- The wisp needs Claude Code **2.1.331 or later**. On an older version, leave `Wisp` off: with the wisp on, the band does
+  not show at all while the wisp has room.
+- The wisp reacts to the mouse from Claude Code **2.1.337** on. On 2.1.331 to 2.1.336, it shows
+  without the mouse.
 - The mod API is early access, so a later build can change it. The mod uses only what the type file
   declares, and `claude plugin validate plugins/runway` checks this.
 

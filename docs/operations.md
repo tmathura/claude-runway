@@ -14,7 +14,7 @@ show. What the mod keeps is listed in [configuration.md](configuration.md#what-t
 | Count only Monday to Friday in the pace of the `7d` part | Change `Count only workdays` of this mod in `/config` |
 | Stop the short animations | Change `Less motion` of this mod in `/config` |
 | Show or hide the wisp | Change `Wisp` of this mod in `/config` |
-| Pick another wisp | In a full-screen terminal, put the pointer on the wisp and click `change`. Or change `Wisp` of this mod in `/config` |
+| Pick another wisp | In a full-screen terminal, with Claude Code 2.1.337 or later, put the pointer on the wisp and click `change`. Or change `Wisp` of this mod in `/config` |
 | Remove the mod | `claude plugin uninstall runway@tmathura-runway` |
 | See the installed version | `claude plugin list` |
 
@@ -30,7 +30,9 @@ flowchart TD
   D -->|no| E["Install or enable it"]
   D -->|yes| F{"Claude Code is<br>2.1.323 or later?"}
   F -->|no| G["Update Claude Code"]
-  F -->|yes| H["Start with claude --debug<br>and look for lines that name runway"]
+  F -->|yes| I{"Wisp is on, and Claude Code<br>is older than 2.1.331?"}
+  I -->|yes| J["Update Claude Code,<br>or set Wisp to off"]
+  I -->|no| H["Start with claude --debug<br>and look for lines that name runway"]
 ```
 
 - A survey above the prompt takes the row. The band comes back when the survey is gone.
