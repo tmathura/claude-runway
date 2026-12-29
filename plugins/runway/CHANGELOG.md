@@ -4,8 +4,8 @@
 
 ### 1.1.1
 
-- The docs now say which Claude Code the wisp needs: 2.1.331 or later. Before that version, the band does not show with the
-  wisp on, so leave `Wisp` off there.
+- The docs now say which Claude Code the wisp needs: 2.1.331 or later. Before that version, with the wisp on, the band does
+  not show while the wisp has room, so leave `Wisp` off there.
 - The mouse of the wisp needs 2.1.337 or later. On 2.1.331 to 2.1.336, the wisp shows without it.
 - The mod itself did not change.
 

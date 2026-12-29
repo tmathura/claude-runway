@@ -25,7 +25,8 @@ to change no code.
 
 ## Deviations from Assessment
 
-- None.
+- 2026-12-29, PR review round 1: the changelog and `docs/architecture.md` say that the band goes away only while the wisp has room, and the
+  assessment says that the versions were measured in the test tool.
 
 ## Local Verification
 

@@ -27,7 +27,7 @@ its text and the wisp on each version that the docs name, or the docs say which 
 2. Run `claude plugin test plugins/runway` with it on version 1.1.0 of the mod.
 3. Each test that draws the band with the wisp fails with `Box prop "mono" is not allowed`.
 
-Measured on 2026-12-29 with a small mod that draws one thing at a time, on the terminal, the desktop app and VS Code:
+Measured on 2026-12-29 with a small mod that draws one thing at a time, in `claude plugin test` on Windows:
 
 | Claude Code | `Box` with `mono` | `Button` that holds a `Box` |
 | --- | --- | --- |
@@ -35,8 +35,8 @@ Measured on 2026-12-29 with a small mod that draws one thing at a time, on the t
 | 2.1.331 to 2.1.336 | drawn | refused |
 | 2.1.337, 2.1.341 | drawn | drawn |
 
-So `mono` works from **2.1.331**, and the button from **2.1.337**. Each version gave the same answer on all three
-surfaces.
+So `mono` works from **2.1.331**, and the button from **2.1.337**. Each version gave the same answer for the
+surfaces `terminal`, `desktop` and `vscode` of the test tool. No real session on these surfaces was tried.
 
 The two are refused at different moments:
 

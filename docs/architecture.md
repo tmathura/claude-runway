@@ -193,7 +193,8 @@ sequenceDiagram
 - From 2.1.331 to 2.1.336, Claude Code refuses a button with a drawing. The code of the button has its own `try`, so the wisp then
   stays without it.
 - Before 2.1.331, Claude Code refuses the prop `mono` on a `Box`, which the band with the wisp uses. It refuses it after the
-  hook has ended, so a `try` cannot help, and the band does not show. The wisp is not supported there.
+  hook has ended, so a `try` cannot help, and the band does not show while
+  the wisp has room. The wisp is not supported there.
 
 ## State
 
