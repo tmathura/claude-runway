@@ -72,7 +72,7 @@ Built by `npm run history`. Do not edit.
 - [Issue #223: Let the wisp act out the state of the session](issue-223.md), closed
 - [Issue #224: Add three more wisps and let the person pick one](issue-224.md), closed
 - [Issue #253: Spread the parts of the band over three rows when the wisp is on](issue-253.md), closed
-- [Issue #255: Show the band with the wisp on Claude Code 2.1.323](issue-255.md), open
+- [Issue #255: Show the band with the wisp on Claude Code 2.1.323](issue-255.md), closed
 - [Issue #257: Give the red wisp a tall flame](issue-257.md), closed
 - [Issue #260: Let the wisp react to the mouse](issue-260.md), closed
 - [PR #31: build(deps-dev): Bump @types/node from 26.6.6 to 26.6.11](pull-031.md), closed
@@ -157,6 +157,7 @@ Built by `npm run history`. Do not edit.
 - [PR #254: [#253] Spread the parts over three rows with the wisp on](pull-254.md), merged
 - [PR #258: [#257] Give the red wisp a tall flame](pull-258.md), merged
 - [PR #261: [#260] Let the wisp react to the mouse](pull-261.md), merged
+- [PR #263: [#255] Name the Claude Code versions that the wisp needs](pull-263.md), merged
 - [Release v0.10.0](release-v0.10.0.md), published
 - [Release v0.11.0](release-v0.11.0.md), published
 - [Release v0.12.0](release-v0.12.0.md), published
@@ -179,3 +180,4 @@ Built by `npm run history`. Do not edit.
 - [Release v1.0.0](release-v1.0.0.md), published
 - [Release v1.0.1](release-v1.0.1.md), published
 - [Release v1.1.0](release-v1.1.0.md), published
+- [Release v1.1.1](release-v1.1.1.md), published
