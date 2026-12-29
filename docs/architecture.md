@@ -47,7 +47,8 @@ flowchart LR
 | `hooks/lib/layout.ts` | Builds every part, orders them by urgency, and drops whole parts until the row fits the width. |
 | `hooks/lib/alerts.ts` | The short messages: which parts are red, the most urgent one, and the windows that had their message. |
 | `hooks/lib/wisp.ts` | The drawings of the four wisps, the function that finds the one of the option, and the function that changes dots into characters with colours. The standard is in [wisp.md](wisp.md). |
-| `hooks/lib/acts.ts` | The state that the wisp shows, and the scenes of each state, of a costly prompt and of the race, for each of the four wisps. |
+| `hooks/lib/acts.ts` | The state that the wisp shows, and the scenes of each state, of a costly prompt, of the race and of a click, for each of the four wisps. |
+| `hooks/lib/poke.ts` | The wisp and the mouse: what a click does, the reason in the card, the next kind, and the check of the saved kind. |
 | `hooks/lib/grid.ts` | The band with the wisp: the row of each part, if the wisp has room, how far the race can go, and the 3 rows of cells with the text and the scene. |
 | `hooks/lib/format.ts` | Text for spans of time, clock times, token counts and money, and the shown number of a share. |
 | `tests/runway.test.ts` | The hooks tests, run by `claude plugin test`. |
@@ -65,6 +66,7 @@ sequenceDiagram
   participant V as view ($.state)
   participant S as saved limits ($.store)
   CC->>H: session.start
+  H->>S: read the kind of the wisp that was picked with the mouse, or delete it when the option has another value (the band does not wait for it)
   H->>S: read the saved limits
   H->>V: saved limits whose reset is ahead, and the start marks
   H->>CC: start the 30-second timer (only with a person at the prompt)
@@ -175,8 +177,21 @@ sequenceDiagram
 - A part can have an extra text (`~70% at reset`, `new task? /clear`). It is added after the parts are chosen, and only
   when the whole row then still fits. So it never pushes out a part. When two parts have one, the `7d` part gets the room
   first, and then the `cache` part: the reverse of the order above, whatever the state of the parts.
-- The row uses `Box` and `Text` only, so one tree draws in the terminal, the desktop app and
+- The rows use `Box` and `Text` only, so one tree draws in the terminal, the desktop app and
   VS Code.
+- In the terminal, one more `Box` with a key comes after the rows and the cards, at the place of the wisp. It takes no room. Its two
+  children are hidden until the pointer is on it: the button with the drawing, and the card at its left. There is no gap
+  between them, because the card would close on the way to it. No hook runs for the pointer. A press of a button runs its
+  `onPress`.
+- A click plays its scenes in the place of the move of the state, with the same timer, and in the rows too. So a new
+  state, an event or the end of the wisp ends it like every other move. The clicks are in the record of the surface. A
+  press can come after a change of the wisp, so it first checks that the session
+  runs, and that the wisp is the same, of the same kind and in the same state.
+- The band does not wait for the saved kind, only for the saved limits. The wisp shows the kind of the option until the
+  answer comes. A click on `change` before that wins, once the start has set its timer. Before that, a click does nothing.
+  `session.start` waits for the answer only at its end, so that a short session still deletes an old pick.
+- Claude Code 2.1.323 refuses a button with a drawing. The code of the button has its own `try`, so the wisp then stays
+  without it.
 
 ## State
 

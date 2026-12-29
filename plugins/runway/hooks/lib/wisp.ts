@@ -55,14 +55,14 @@ export const elements = {
   )
 };
 
-const { calm, calmTipLeft, calmTipRight, eyesClosed, looksUp, smallFlame, dot } = elements.water;
+const { calm, calmTipLeft, calmTipRight, eyesClosed, eyesWide, looksUp, smallFlame, dot } = elements.water;
 
 export const drawings = {
   calm,
   calmTipLeft,
   calmTipRight,
   eyesClosed,
-  eyesWide: { rows: ["......AA......", "....AAAAAA....", ...wide], ...blue },
+  eyesWide,
   looksUp,
   yellow: { rows: ["........AA....", "....AAAAAAA...", ...wide], body: "#e08a10", light: "#ffd34d" },
   red: { rows: ["......AA......", "...A.AAAA.A...", ...wide], body: "#d93636", light: "#ff9a66" },
@@ -80,12 +80,17 @@ export function elementOf(value: unknown): Element | undefined {
   return isName ? elements[value as keyof typeof elements] : undefined;
 }
 
+export function backOf(drawing: Drawing): Drawing {
+  return { ...drawing, rows: drawing.rows.map((row) => row.replaceAll("E", "A")) };
+}
+
 function elementFrom(colours: { body: string; light: string }, tip: string[], tipLeft: string[], tipRight: string[]) {
   return {
     calm: { rows: [...tip, ...open], ...colours },
     calmTipLeft: { rows: [...tipLeft, ...open], ...colours },
     calmTipRight: { rows: [...tipRight, ...open], ...colours },
     eyesClosed: { rows: [...tip, ...closed], ...colours },
+    eyesWide: { rows: [...tip, ...wide], ...colours },
     looksUp: { rows: [...tip, ...up], ...colours },
     smallFlame: { rows: ["..AA..", "AABBAA"], ...colours },
     dot: { rows: ["AA", ".."], ...colours }

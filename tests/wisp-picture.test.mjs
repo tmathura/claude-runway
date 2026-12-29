@@ -2,8 +2,8 @@ import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { COSTLY, actOf, raceScene } from "../plugins/runway/hooks/lib/acts.ts";
-import { drawings, elements, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
+import { ANNOYED, COSTLY, actOf, jumpOf, raceScene, spinOf } from "../plugins/runway/hooks/lib/acts.ts";
+import { backOf, drawings, elements, eyes } from "../plugins/runway/hooks/lib/wisp.ts";
 import { bandPicture, elementsPicture, picture, statesPicture } from "../scripts/wisp-picture.mjs";
 
 const NAMES = {
@@ -51,7 +51,10 @@ test("the picture of the states has each still pose and each event, with all its
       ["reached", "asleep", "red", "yellow", "agents", "works", "calm"].map((state) => [state, actOf(state, 3).still])
     ),
     "costly prompt": COSTLY.at(-1),
-    race: raceScene(20, 14)
+    race: raceScene(20, 14),
+    jump: jumpOf(drawings.calm).find(({ y }) => y === 0),
+    spin: spinOf(drawings.calm).find(({ rows }) => rows.join() === backOf(drawings.calm).rows.join()),
+    annoyed: ANNOYED.find(({ x }) => x === -1)
   };
   const [, dark, light, ...more] = statesPicture().split(/(?=<rect )/);
   assert.equal(more.length, 0);
@@ -100,8 +103,8 @@ test("the picture has each drawing by name, with all its dots, on a dark and on 
 });
 
 test("the picture of the four has a row for each element, with all its dots, on both backgrounds", () => {
-  const poses = ["calm", "calmTipLeft", "calmTipRight", "eyesClosed", "looksUp", "smallFlame", "dot"];
-  const rest = ["eyes closed", "looks up", "small flame", "dot"];
+  const poses = ["calm", "calmTipLeft", "calmTipRight", "eyesClosed", "eyesWide", "looksUp", "smallFlame", "dot"];
+  const rest = ["eyes closed", "eyes wide", "looks up", "small flame", "dot"];
   const names = [
     ["water", "tip left", "tip right", ...rest],
     ["fire", "tip left", "tip right", ...rest],
@@ -124,7 +127,7 @@ test("the picture of the four has a row for each element, with all its dots, on 
     assert.deepEqual(shown.map(([, , , , , name]) => name), names.flat());
 
     shown.forEach(([, x, y, paths, fill, name], index) => {
-      const [row, column] = [Math.floor(index / 7), index % 7];
+      const [row, column] = [Math.floor(index / 8), index % 8];
       const { rows, body, light: core } = elements[names[row][0]][poses[column]];
       const colours = { A: body, B: core, E: eyes };
       const dots = rows.flatMap((line, j) =>

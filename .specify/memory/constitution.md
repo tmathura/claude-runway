@@ -62,6 +62,8 @@ including sessions with private code.
   the least urgent first. It MUST NOT wrap to a second row or cut a part in the middle.
 - One exception: while the wisp is shown, the band has three rows. "The wisp", below, says when that
   is. When the wisp goes away, the rule above holds for the one row.
+- A second exception: in the terminal, the band MAY have one more `Box`, for the mouse. It MUST take no
+  room and show nothing until the pointer is on the wisp. "The wisp", below, says what is in it.
 - The mod MUST work the same on macOS, Linux and Windows.
 - Repo scripts MUST use Node or bash (Git Bash on Windows). They MUST NOT use PowerShell or fixed
   paths. One exception: the builder of the spec review page is Python. It started as a copy from
@@ -90,10 +92,11 @@ including sessions with private code.
 ## The wisp
 
 The wisp is a small character in the band that shows what the session does. It is a part of the
-`runway` mod. Every principle above holds for it, with the one exception in Principle IV. The
+`runway` mod. Every principle above holds for it, with the exceptions in Principle IV. The
 reasons and the dropped options are in decision records
-[0021](../../docs/decisions/0021-a-wisp-in-the-band.md) and
-[0024](../../docs/decisions/0024-spread-the-parts-over-three-rows.md).
+[0021](../../docs/decisions/0021-a-wisp-in-the-band.md),
+[0024](../../docs/decisions/0024-spread-the-parts-over-three-rows.md) and
+[0026](../../docs/decisions/0026-the-wisp-reacts-to-the-mouse.md).
 
 - **Off by default.** The wisp MUST be off until the person turns it on. Without it, the band is one
   row and follows the rules above with no change.
@@ -105,18 +108,21 @@ reasons and the dropped options are in decision records
 - **The band goes first.** In every other case the wisp MUST go away as a whole, before any part of
   the band does. The band is then one row again, and Principle IV holds for it.
 - **Motion only on an event.** The wisp MUST move only when something happens, and then stand still
-  again. The animation that crosses the band MUST take 4 seconds at most, and every other one 2
+  again. A click on the wisp is such an event. The animation that crosses the band MUST take 4 seconds at most, and every other one 2
   seconds at most. When less motion is asked for, only still pictures are shown.
 - **Over the text only at a reset.** The wisp MAY cover text only when a limit window starts again.
   The text that it covered MUST come back at once. At all other times it MUST stay in its place or
-  in empty space.
+  in empty space. A card that the pointer opens is not the wisp, and MAY cover text while it is open.
+- **The mouse.** A click MAY change only the drawing of the wisp and which wisp the mod shows and keeps in
+  its own storage. It MUST NOT change the session, the prompt or a setting. The mod MUST NOT make the
+  person click: the band says the same without the mouse.
 - **What it reads.** Of the session, the wisp MUST use only the figures and states that the mod had
   in version 0.7.0, the version of the day of the decision. More than that needs a change of this
-  rule. Its own option and the choice for less motion are no figures of the session, so this limit
-  does not hold for them. Principle I does not change for the wisp. It MUST NOT read the name of a
+  rule. Its own option, the choice for less motion, a click on the wisp and the time of that click are no
+  figures of the session, so this limit does not hold for them. Principle I does not change for the wisp. It MUST NOT read the name of a
   tool.
 - **How it is drawn.** The wisp MUST be drawn as text, with coloured block characters, in `Box` and
-  `Text`. It MUST NOT use `Raster`.
+  `Text`. Under the pointer in the terminal, a `Button` MAY hold the drawing. It MUST NOT use `Raster`.
 - **Its pictures.** The drawings MUST be made for this repo. They MUST NOT copy the art of another
   mod, a game or a brand. When an AI tool drew them, `NOTICE` MUST say so. A picture of each drawing
   MUST be in the repo, so that the owner can look at it, also after the merge. A change that the
@@ -194,4 +200,4 @@ reasons and the dropped options are in decision records
 Why: the agent trusts the spec folder at the start of each session. Each copy of a fact can go stale, and
 reviews then find the copies one at a time.
 
-**Version**: 1.7.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-27
+**Version**: 1.8.0 | **Ratified**: 2026-11-13 | **Last Amended**: 2026-12-29

@@ -27,7 +27,7 @@ Change an option in `/config`. Claude Code then loads the mod again.
 | `Limit messages` (`alerts`) | On | Shows one short message when the `5h`, `7d` or `ctx` part turns red. When it is off, there is no message, and nothing new is saved for it |
 | `Count only workdays` (`workdays`) | Off | The pace of the `7d` part counts Monday to Friday only, as whole days in the time zone of the computer |
 | `Less motion` (`lessMotion`) | Off | Stops the short animations: the burn of the 5-hour share, the pulse of `ends in`, the bar that empties and every move of the wisp. The band then shows the new figures, and the wisp its new state, at once |
-| `Wisp` (`wisp`) | `off` | `water`, `fire`, `earth` or `air` shows that wisp at the right edge of the band. It acts out the [state of the session](../plugins/runway/README.md#the-wisp). The band then has 3 rows, with the parts spread over them. Any other value counts as `off` |
+| `Wisp` (`wisp`) | `off` | `water`, `fire`, `earth` or `air` shows that wisp at the right edge of the band. It acts out the [state of the session](../plugins/runway/README.md#the-wisp). The band then has 3 rows, with the parts spread over them. Any other value counts as `off`. A wisp that you picked with [the mouse](../plugins/runway/README.md#the-wisp-and-the-mouse) takes the place of this value until you change it |
 
 These are the four wisps:
 
@@ -44,6 +44,8 @@ The band draws in the terminal, the desktop app and VS Code. A run with no perso
 
 The card with the details of a part shows in the desktop app, and with the wisp also in a full-screen terminal. The
 times in it are those of the computer, with 24 hours.
+
+The wisp reacts to the mouse in a full-screen terminal only.
 
 ## Accounts
 
@@ -65,6 +67,7 @@ does not say the kind, so the guess stays there.
 | The 5-hour readings of the last 15 minutes, from any session: for each its time, the share used and the reset time | The session's state in Claude Code (`$.state`) | Each new reading drops the ones that are more than 15 minutes older than it. A reading of another window drops them all |
 | The latest limits reading: the time of the answer that brought it, and for each window whose reset time is a date, its name, the share used and the reset time. Any other limit is not saved | The mod's local storage in Claude Code (`$.store`, key `limits`) | Until a later reading that has such a limit replaces it, from any session on this computer. Every open session reads it every 30 seconds, and shows it when it is newer than its own, unless its own last answer said that the account has no limits. A session that saved a reading of its own since the last 30 seconds skips one read. A reading that version 0.1.2 or earlier saved has no time and counts as the oldest. The mod deletes the reading when an answer shows that the account has no limits any more, unless another session saved a later one. A saved limit whose reset time has passed is not shown. At the start of a session, the mod deletes a saved reading that has no limit left in its window |
 | Each limit window that had its message, or whose message gave way to a more urgent one: its name and its reset time | The mod's local storage in Claude Code (`$.store`, key `alerts`) | Until one minute after its reset time, and until another window is saved. When `Limit messages` is off, it stays until that option is on again and another window is saved |
+| The wisp that you picked with `change`: its place in the order water, fire, earth, air, and the place of the value that the option `Wisp` had, both from 0 to 3 | The mod's local storage in Claude Code (`$.store`, key `wisp`) | Until the next click on `change`, or until the mod starts with another value of `Wisp`, also `off`. A value that you change and change back while no session runs is not seen |
 
 The mod keeps numbers, times, the model id and window names only. It reads no file, and it makes
 no network request.
@@ -86,6 +89,7 @@ no network request.
 | Pulse of `ends in` while the recent pace is high | One change every 1.5 seconds, until 2 minutes after the newest reading at most |
 | Room for the wisp | 3 rows, and 10 columns beside the text of each of them. While agents run, the third row needs 12, 16 or 20 columns for one, two, or three and more agents. To appear, also the first time, it needs 4 free columns more |
 | Moves of the wisp | From 0.45 to 1.8 seconds when a state starts, 1.8 seconds for a costly prompt, 3.9 seconds for the race. The race goes 70 columns to the left at most, and ends at the last yellow or red part |
+| A click on the wisp | The move of the state, or 1.2 seconds of the calm one while agents run or Claude works. Every third click gives a trick of 1.5 seconds: the jump and the spin in turn. The fifth click in 5 seconds gives the annoyed wisp for less than 2 seconds, and the count starts again |
 | A message when a part turns red | Stays for 8 seconds. Two reset times that are less than one minute apart are the same window |
 | Emptying bar when a limit window started again | One cell every 150 milliseconds, down to the new share. The window started again when its reset time is one minute or more later and its share is lower |
 

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { COSTLY, actOf, raceScene } from "../plugins/runway/hooks/lib/acts.ts";
+import { ANNOYED, COSTLY, actOf, jumpOf, raceScene, spinOf } from "../plugins/runway/hooks/lib/acts.ts";
 import { gridOf, roomsOf, rowsOf } from "../plugins/runway/hooks/lib/grid.ts";
 import { arrange, columnsOf, describe } from "../plugins/runway/hooks/lib/layout.ts";
 import { EMPTY } from "../plugins/runway/hooks/lib/view.ts";
@@ -160,7 +160,11 @@ export function statesPicture() {
     ...STATES.map((state) => [state, actOf(state, 3).still]),
     ["costly prompt", COSTLY.at(-1)],
     // On its way back, with the whole trail.
-    ["race", raceScene(20, 14)]
+    ["race", raceScene(20, 14)],
+    ["jump", jumpOf(drawings.calm).find(({ y }) => y === 0)],
+    // The back of the wisp.
+    ["spin", spinOf(drawings.calm)[0]],
+    ["annoyed", ANNOYED[0]]
   ];
   const title = "The wisp in each state and in each event, on a dark and on a light background";
   return svgOf(title, scenes, SCENE.columns, SCENE, sceneTile);
@@ -174,6 +178,7 @@ export function elementsPicture() {
       [left, poses.calmTipLeft],
       [right, poses.calmTipRight],
       ["eyes closed", poses.eyesClosed],
+      ["eyes wide", poses.eyesWide],
       ["looks up", poses.looksUp],
       ["small flame", poses.smallFlame],
       ["dot", poses.dot]

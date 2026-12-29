@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 720" width="864" height="720" role="img" shape-rendering="crispEdges" font-family="sans-serif" font-size="14" text-anchor="middle">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 960" width="864" height="960" role="img" shape-rendering="crispEdges" font-family="sans-serif" font-size="14" text-anchor="middle">
 <title>The wisp in each state and in each event, on a dark and on a light background</title>
-<rect y="0" width="864" height="360" fill="#0c0c0c"/>
+<rect y="0" width="864" height="480" fill="#0c0c0c"/>
 <g transform="translate(0 0)">
 <g transform="translate(192 60)">
 <path fill="#6a7390" d="M6 12h18v12h-18zM36 12h18v12h-18z"/>
@@ -123,15 +123,37 @@
 </g>
 <text x="144" y="104" fill="#ffffff">race</text>
 </g>
-<rect y="360" width="864" height="360" fill="#ffffff"/>
 <g transform="translate(0 360)">
+<g transform="translate(204 12)">
+<path fill="#2f8fe8" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
+<path fill="#8fd8ff" d="M12 12h12v12h-12z"/>
+</g>
+<text x="144" y="104" fill="#ffffff">jump</text>
+</g>
+<g transform="translate(288 360)">
+<g transform="translate(180 12)">
+<path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM66 36h12v12h-12zM6 48h30v12h-30zM48 48h30v12h-30zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#8fd8ff" d="M24 24h36v12h-36zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+</g>
+<text x="144" y="104" fill="#ffffff">spin</text>
+</g>
+<g transform="translate(576 360)">
+<g transform="translate(168 12)">
+<path fill="#d93636" d="M36 0h12v12h-12zM18 12h6v12h-6zM30 12h24v12h-24zM60 12h6v12h-6zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#ff9a66" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+</g>
+<text x="144" y="104" fill="#ffffff">annoyed</text>
+</g>
+<rect y="480" width="864" height="480" fill="#ffffff"/>
+<g transform="translate(0 480)">
 <g transform="translate(192 60)">
 <path fill="#6a7390" d="M6 12h18v12h-18zM36 12h18v12h-18z"/>
 <path fill="#ff9a66" d="M24 0h12v12h-12zM24 12h12v12h-12z"/>
 </g>
 <text x="144" y="104" fill="#0c0c0c">reached</text>
 </g>
-<g transform="translate(288 360)">
+<g transform="translate(288 480)">
 <g transform="translate(156 12)">
 <path fill="#6a7390" d="M0 0h24v12h-24zM12 12h12v12h-12zM0 24h12v12h-12zM0 36h24v12h-24z"/>
 </g>
@@ -142,7 +164,7 @@
 </g>
 <text x="144" y="104" fill="#0c0c0c">asleep</text>
 </g>
-<g transform="translate(576 360)">
+<g transform="translate(576 480)">
 <g transform="translate(180 12)">
 <path fill="#d93636" d="M36 0h12v12h-12zM18 12h6v12h-6zM30 12h24v12h-24zM60 12h6v12h-6zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#ff9a66" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
@@ -150,7 +172,7 @@
 </g>
 <text x="144" y="104" fill="#0c0c0c">red</text>
 </g>
-<g transform="translate(0 480)">
+<g transform="translate(0 600)">
 <g transform="translate(168 12)">
 <path fill="#78c8ff" d="M0 0h6v12h-6zM0 12h12v12h-12z"/>
 </g>
@@ -161,7 +183,7 @@
 </g>
 <text x="144" y="104" fill="#0c0c0c">yellow</text>
 </g>
-<g transform="translate(288 480)">
+<g transform="translate(288 600)">
 <g transform="translate(132 60)">
 <path fill="#2f8fe8" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#8fd8ff" d="M12 12h12v12h-12z"/>
@@ -181,7 +203,7 @@
 </g>
 <text x="144" y="104" fill="#0c0c0c">agents</text>
 </g>
-<g transform="translate(576 480)">
+<g transform="translate(576 600)">
 <g transform="translate(144 12)">
 <path fill="#2f8fe8" d="M0 0h12v12h-12z"/>
 </g>
@@ -198,7 +220,7 @@
 </g>
 <text x="144" y="104" fill="#0c0c0c">works</text>
 </g>
-<g transform="translate(0 600)">
+<g transform="translate(0 720)">
 <g transform="translate(180 12)">
 <path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#8fd8ff" d="M24 24h36v12h-36zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
@@ -206,7 +228,7 @@
 </g>
 <text x="144" y="104" fill="#0c0c0c">calm</text>
 </g>
-<g transform="translate(288 600)">
+<g transform="translate(288 720)">
 <g transform="translate(24 60)">
 <path fill="#f76707" d="M0 12h12v12h-12z"/>
 </g>
@@ -226,7 +248,7 @@
 </g>
 <text x="144" y="104" fill="#0c0c0c">costly prompt</text>
 </g>
-<g transform="translate(576 600)">
+<g transform="translate(576 720)">
 <g transform="translate(84 36)">
 <path fill="#ff8f8a" d="M0 0h12v12h-12z"/>
 </g>
@@ -245,5 +267,27 @@
 <path fill="#1d1a2b" d="M24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
 </g>
 <text x="144" y="104" fill="#0c0c0c">race</text>
+</g>
+<g transform="translate(0 840)">
+<g transform="translate(204 12)">
+<path fill="#2f8fe8" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
+<path fill="#8fd8ff" d="M12 12h12v12h-12z"/>
+</g>
+<text x="144" y="104" fill="#0c0c0c">jump</text>
+</g>
+<g transform="translate(288 840)">
+<g transform="translate(180 12)">
+<path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM66 36h12v12h-12zM6 48h30v12h-30zM48 48h30v12h-30zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#8fd8ff" d="M24 24h36v12h-36zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+</g>
+<text x="144" y="104" fill="#0c0c0c">spin</text>
+</g>
+<g transform="translate(576 840)">
+<g transform="translate(168 12)">
+<path fill="#d93636" d="M36 0h12v12h-12zM18 12h6v12h-6zM30 12h24v12h-24zM60 12h6v12h-6zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#ff9a66" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+</g>
+<text x="144" y="104" fill="#0c0c0c">annoyed</text>
 </g>
 </svg>

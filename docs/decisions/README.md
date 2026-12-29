@@ -27,3 +27,5 @@ Built by `npm run history`. Do not edit. The rules for a record are in [docs/dev
 - [0023. Give the mod its own option for less motion](0023-an-own-option-for-less-motion.md): accepted, 2026-12-27
 - [0024. Spread the parts of the band over three rows when the wisp is on](0024-spread-the-parts-over-three-rows.md): accepted, 2026-12-27
 - [0025. Publish version 1.0.0 without a band reading](0025-publish-1-0-0-without-a-band-reading.md): accepted, 2026-12-27
+- [0026. The wisp reacts to the mouse](0026-the-wisp-reacts-to-the-mouse.md): accepted, 2026-12-28
+- [0027. Publish version 1.1.0 without a band reading](0027-publish-1-1-0-without-a-band-reading.md): accepted, 2026-12-28

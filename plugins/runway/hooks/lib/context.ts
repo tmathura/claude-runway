@@ -66,6 +66,10 @@ export function contextState(context: ContextReading | null, pace: number[]): Co
   return { tokens, window, percent, left, tone };
 }
 
+export function leftText(left: number | null): string | null {
+  return left !== null && left < 100 ? `~${left} left` : null;
+}
+
 // history draws the chart, and pace makes the forecast.
 export function contextPart(context: ContextReading | null, history: number[], pace = history): Part | null {
   const state = contextState(context, pace);
@@ -88,8 +92,9 @@ export function contextPart(context: ContextReading | null, history: number[], p
     }
     runs.push({ text: ` ${signed((history.at(-1) ?? 0) - (history.at(-2) ?? 0))}`, style: "dim" });
   }
-  if (left !== null && left < 100) {
-    runs.push({ text: ` ~${left} left`, style: tone === "calm" ? "dim" : tone });
+  const forecast = leftText(left);
+  if (forecast) {
+    runs.push({ text: ` ${forecast}`, style: tone === "calm" ? "dim" : tone });
   }
 
   return { id: "context", tone, runs };

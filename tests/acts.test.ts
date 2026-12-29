@@ -1,12 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { COSTLY, RACE_FRAMES, actOf, raceScene, stateOf } from "../plugins/runway/hooks/lib/acts";
+import {
+  ANNOYED,
+  COSTLY,
+  RACE_FRAMES,
+  actOf,
+  clickScenes,
+  jumpOf,
+  raceScene,
+  spinOf,
+  stateOf
+} from "../plugins/runway/hooks/lib/acts";
 import type { Scene, WispState } from "../plugins/runway/hooks/lib/acts";
+import { gridOf } from "../plugins/runway/hooks/lib/grid";
 import { describe } from "../plugins/runway/hooks/lib/layout";
 import { EMPTY } from "../plugins/runway/hooks/lib/view";
 import type { View } from "../plugins/runway/hooks/lib/view";
-import { drawings, elements } from "../plugins/runway/hooks/lib/wisp";
+import { backOf, cellsOf, drawings, elements } from "../plugins/runway/hooks/lib/wisp";
 import type { Drawing } from "../plugins/runway/hooks/lib/wisp";
 
 const MINUTE = 60_000;
@@ -258,4 +269,91 @@ test("without an element, the scenes are those of water", () => {
     assert.deepEqual(actOf(state, 3), actOf(state, 3, water), state);
   }
   assert.deepEqual(raceOf(), raceOf(water));
+});
+
+// The still drawing of each state for each element, and its two tricks.
+const TRICKS = Object.values(elements).flatMap((element) =>
+  STATES.map((state) => {
+    const { still } = actOf(state, 3, element);
+    return { state, still, jump: jumpOf(still), spin: spinOf(still) };
+  })
+);
+
+test("the jump is the small flame in the colours of the state, from the bottom row to the top one and back", () => {
+  for (const { state, still, jump } of TRICKS) {
+    const heights = jump.map(({ y }) => y).filter((y, index, all) => y !== all[index - 1]);
+    assert.deepEqual(heights, [2, 1, 0, 1, 2], state);
+    for (const { rows, body, light } of jump) {
+      assert.deepEqual([rows, body, light], [drawings.smallFlame.rows, still.body, still.light], state);
+    }
+  }
+});
+
+test("the spin shows the back and the front of the still drawing in turn, and ends with the back", () => {
+  for (const { state, still, spin } of TRICKS.filter((trick) => trick.state !== "reached")) {
+    const { rows, body, light } = still;
+    const front = { rows, body, light };
+    const back = backOf(front);
+    const sides = spin.filter((scene, index) => scene !== spin[index - 1]);
+    assert.notDeepEqual(back, front);
+    assert.deepEqual(sides, [back, front, back, front, back], state);
+  }
+});
+
+test("the annoyed wisp shakes as the red one, and then stands still", () => {
+  assert.deepEqual(ANNOYED.slice(0, 8), actOf("red", 0).moves);
+  assert.ok(ANNOYED.length > 8 && ANNOYED.slice(8).every((scene) => scene === drawings.red));
+});
+
+test("a trick and the annoyed wisp stay whole in the button and in the three rows, with nothing beside them", () => {
+  for (const scenes of [...TRICKS.flatMap(({ jump, spin }) => [jump, spin]), ANNOYED]) {
+    assert.ok(scenes.length > 0 && scenes.length <= 13);
+    for (const { rows, body, light, x = 0, y = 0, beside } of scenes) {
+      const cells = cellsOf(rows, body, light);
+      assert.equal(beside, undefined);
+      // The button has the 9 columns from -2 to 6.
+      assert.ok(x >= -2 && x + (cells[0]?.length ?? 0) <= 7 && y >= 0 && y + cells.length <= 3);
+    }
+  }
+});
+
+test("a click plays the move of the state from its start, a trick or the annoyed wisp", () => {
+  const { air } = elements;
+  for (const state of ["reached", "asleep", "red", "yellow", "calm"] as const) {
+    assert.deepEqual(clickScenes("move", state, 0, air), actOf(state, 0, air).moves, state);
+  }
+  for (const state of STATES) {
+    const { still } = actOf(state, 2, air);
+    // The ember has no eyes, so a spin would show nothing.
+    const spin = state === "reached" ? jumpOf(still) : spinOf(still);
+    assert.deepEqual(clickScenes("jump", state, 2, air), jumpOf(still), state);
+    assert.deepEqual(clickScenes("spin", state, 2, air), spin, state);
+    assert.deepEqual(clickScenes("annoyed", state, 2, air), ANNOYED, state);
+  }
+});
+
+test("while agents run and while Claude works, a click plays the calm move beside the still flames or dots", () => {
+  const { earth } = elements;
+  for (const state of ["agents", "works"] as const) {
+    for (const agents of [1, 3]) {
+      const { beside } = actOf(state, agents, earth).still;
+      const expected = actOf("calm", 0, earth).moves.map((scene) => ({ ...scene, beside }));
+      assert.equal(expected.length, 8);
+      assert.deepEqual(clickScenes("move", state, agents, earth), expected, state);
+    }
+  }
+});
+
+test("in each state each click changes a cell in the button, and takes 2 seconds at most", () => {
+  const inButton = (scene: Scene) => JSON.stringify(gridOf([[], [], []], 9, scene));
+  for (const state of STATES) {
+    const { still } = actOf(state, 3);
+    for (const does of ["move", "jump", "spin", "annoyed"] as const) {
+      const scenes = clickScenes(does, state, 3, water);
+      const looks = new Set([...scenes, still].map(inButton));
+      // The red wisp ends as it stands, but it shakes first.
+      assert.ok(looks.size > 1, `${does} in ${state}`);
+      assert.ok(scenes.length * FRAME_MS <= 2000, `${does} in ${state}`);
+    }
+  }
 });

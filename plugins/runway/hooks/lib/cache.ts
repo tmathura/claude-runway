@@ -17,6 +17,17 @@ export type CacheFacts = {
   tokens: number | null;
 };
 
+export function cacheState(cache: CacheReading, { now, life, isSubscription, model }: CacheFacts) {
+  // With no life reported yet, the usual one of the account: one hour with a subscription, five
+  // minutes with an API key.
+  const usual = life ?? (isSubscription ? LONG_LIFE : SHORT_LIFE);
+  return {
+    isChanged: Boolean(model && cache.model) && model !== cache.model,
+    life: usual,
+    left: cache.at + usual - now
+  };
+}
+
 export function cachePart(cache: CacheReading | null, isCompacted: boolean, facts: CacheFacts): Part | null {
   if (isCompacted) {
     return { id: "cache", tone: "calm", runs: [LABEL, { text: "compacted", style: "dim" }] };
@@ -25,7 +36,7 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
     return null;
   }
 
-  const isChanged = Boolean(facts.model && cache.model) && facts.model !== cache.model;
+  const { isChanged, life, left } = cacheState(cache, facts);
   const total = cache.read + cache.written + cache.fresh;
   const share = total > 0 ? cache.read / total : null;
   // After a change of the model, the last count is about the cache of the model before.
@@ -42,11 +53,6 @@ export function cachePart(cache: CacheReading | null, isCompacted: boolean, fact
   if (isChanged) {
     return { id: "cache", tone: "warn", runs: [{ text: `cache: model changed${rewrite}`, style: "warn" }] };
   }
-
-  // With no life reported yet, the usual one of the account: one hour with a subscription, five
-  // minutes with an API key.
-  const life = facts.life ?? (facts.isSubscription ? LONG_LIFE : SHORT_LIFE);
-  const left = cache.at + life - facts.now;
 
   if (left <= 0) {
     const cold: Part = { id: "cache", tone: "alert", runs: [{ text: `cache cold${rewrite}`, style: "alert" }] };

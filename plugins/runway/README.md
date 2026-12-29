@@ -161,13 +161,33 @@ Two things play once, and then the wisp shows the state again:
 - **A limit window started again and its bar empties:** it races along the band and back, with a trail of colours. Only
   then it goes over the text, for 4 seconds at most, and never over a yellow or red part.
 
-It moves for 2 seconds at most when a state starts, and then stands still. With `Less motion` on, it never moves and
-only changes its look.
+It moves for 2 seconds at most when a state starts or when you click it, and then stands still. With `Less motion` on, it
+never moves and only changes its look.
 [This picture](https://github.com/tmathura/claude-runway/blob/main/docs/wisp-states.svg) shows each state, with the water
 wisp.
 
 The wisp is an extra sign: the band says the same as text. One exception: before the first answer, and after a
 compaction, the band has no text for a running turn, and only Claude Code itself says that it works.
+
+### The wisp and the mouse
+
+In a full-screen terminal, the wisp reacts to the mouse:
+
+| You | The wisp |
+| --- | --- |
+| Put the pointer on it | A calm wisp gets wide eyes. A card beside it says why it looks as it does, such as `Red: 7d is at 88%, ends in 9h` |
+| Click it | Plays its move again. While agents run or Claude works, it plays its calm move |
+| Click it a third time | Jumps. Three clicks later it spins, and so on in turn. The ember always jumps |
+| Click it five times in five seconds | Turns red and shakes for a moment: `Stop poking me` |
+| Click `change` in the card | Is the next one of the four: water, fire, earth, air, and water again |
+
+- Click slowly. Claude Code takes clicks less than half a second apart as a double-click, and copies the text under the
+  pointer to your clipboard. The mod cannot turn that off.
+- The wisp that you pick with `change` stays, also in new sessions. Another value for `Wisp` in `/config` takes its place.
+  An open session shows the new wisp after its next start.
+- With `Less motion` on, a click moves nothing. Five fast clicks still give a red wisp for a moment, but it stands still.
+- To use the full screen, type `/tui fullscreen`. In any other terminal, in the desktop app and in VS Code, the wisp does not react
+  to the mouse.
 
 ## The messages
 
@@ -228,6 +248,7 @@ a prompt, an answer or a tool call.
 It keeps the latest limits reading in the plugin's local storage, so that a new session can show
 it. It keeps the view of the present session (the figures above and the context size after each of
 the last 8 prompts, and the 5-hour readings of the last 15 minutes) in the session's memory only.
+When you click `change`, it also keeps in the local storage which wisp you picked, as two numbers.
 
 ## How it works
 
