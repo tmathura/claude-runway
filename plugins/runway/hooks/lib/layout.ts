@@ -1,5 +1,6 @@
 import type { Burn } from "./burn";
 import { cachePart } from "./cache";
+import type { CacheFacts } from "./cache";
 import { contextPart } from "./context";
 import { isNumber } from "./format";
 import { isLimitWindow, limitPart } from "./limits";
@@ -28,9 +29,23 @@ const URGENCY: Record<Tone, number> = { alert: 0, warn: 1, calm: 2 };
 // The first name is the first part to go when the row is too narrow.
 const DROP_ORDER: PartId[] = ["agents", "cost", "cache", "context", "7d", "5h"];
 
+export function cacheFactsOf(view: View, { now, model, isWorking }: Facts): CacheFacts {
+  return {
+    now,
+    life: view.cacheLife,
+    isSubscription: isSubscription(view),
+    model,
+    isWorking,
+    tokens: view.context?.tokens ?? null
+  };
+}
+
+// Only a 5-hour or a 7-day window marks a subscription: a gateway's spend limit does not.
+function isSubscription(view: View): boolean {
+  return view.limits.some((entry) => isLimitWindow(entry.kind));
+}
+
 export function describe(view: View, facts: Facts): Part[] {
-  // Only a 5-hour or a 7-day window marks a subscription: a gateway's spend limit does not.
-  const isSubscription = view.limits.some((entry) => isLimitWindow(entry.kind));
   const limit = (kind: string, recent: ShareReading[]) => {
     const reading = view.limits.find((entry) => entry.kind === kind);
     if (!reading) {
@@ -45,15 +60,8 @@ export function describe(view: View, facts: Facts): Part[] {
     limit("five_hour", view.recent),
     limit("seven_day", []),
     contextPart(view.context, view.history, view.pace),
-    cachePart(view.cache, view.isCompacted, {
-      now: facts.now,
-      life: view.cacheLife,
-      isSubscription,
-      model: facts.model,
-      isWorking: facts.isWorking,
-      tokens: view.context?.tokens ?? null
-    }),
-    costPart(view.usd, view.last, isSubscription),
+    cachePart(view.cache, view.isCompacted, cacheFactsOf(view, facts)),
+    costPart(view.usd, view.last, isSubscription(view)),
     agentsPart(view.agents)
   ];
 

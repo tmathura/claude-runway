@@ -83,14 +83,15 @@ pose may look the same as a pose of another wisp or as the drawing of a state.
 | --- | --- | --- | --- | --- |
 | Calm | Open | The tip of the wisp | Of the wisp | Of the wisp |
 | Eyes closed | Closed | As calm | As calm | As calm |
-| Eyes wide, only of water, in no scene | Wide | As calm | As calm | As calm |
+| Eyes wide, while the pointer is on the calm wisp | Wide | As calm | As calm | As calm |
+| Back, in the spin | None: the body is in their place | As the state | As the state | As the state |
 | Looks up | Open, one row higher and one dot to the left | As calm | As calm | As calm |
 | Yellow | Wide | The tip leans to the right | `#e08a10` | `#ffd34d` |
 | Red | Wide | A tall flame between two small ones | `#d93636` | `#ff9a66` |
 | Costly prompt | Wide | Three high flames | `#f76707` | `#ffe066` |
 | Asleep | Closed | Flat | `#6a7390` | `#98a2bd` |
 | Ember, for a limit that is reached | None | A heap of ash that glows | `#6a7390` | `#ff9a66` |
-| Small flame, for an agent | None | A drop | Of the wisp | Of the wisp |
+| Small flame, for an agent and for the jump | None | A drop | Of the wisp | Of the wisp |
 
 The eyes are `#1d1a2b` in every pose.
 
@@ -106,6 +107,12 @@ The eyes are `#1d1a2b` in every pose.
 
 - Only the race may cover text. In every other scene, a small drawing that would cover text is left out as a whole. The
   band keeps room for the flames of the agents only.
+- The jump: the wisp becomes its small flame, which goes up and down in the three rows. The wisp itself fills all three, so
+  its tip would be cut off. The small flame has the colours of the state.
+- The spin: the back and the front in turn.
+- The annoyed wisp: the red one, with its shake.
+- A trick and the annoyed wisp stay in the 10 columns, with nothing beside them. Under the pointer, the button shows the
+  last 9 columns, because Claude Code keeps one for its bar.
 - A frame takes 150 milliseconds. A move has 13 frames at most, and the race has 26.
 
 ## Change or add a drawing

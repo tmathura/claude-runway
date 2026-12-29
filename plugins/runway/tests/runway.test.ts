@@ -61,11 +61,13 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
     clock,
     store,
     isReadOnly: false,
+    isFull: false,
     reads: 0,
     writes: 0,
     deletes: 0,
     sets: 0,
     beforeRead: (_read: number): void | Promise<void> => {},
+    beforeKeys: (): void => {},
     beforeUsage: (): void | Promise<void> => {},
     // Runs once, before the next look at the clock.
     beforeNow: null as (() => Promise<void>) | null,
@@ -92,6 +94,9 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
   });
   on("store.set", (_, e) => {
     it.writes += 1;
+    if (it.isFull) {
+      throw new Error("the store is full");
+    }
     return { value: void store.set(e.key, e.value) } as never;
   });
   on("store.delete", (_, e) => {
@@ -100,6 +105,10 @@ function world(on: On, readings: unknown[], saved: Record<string, unknown> = {})
       throw new Error("the store is read-only");
     }
     return { value: void store.delete(e.key) } as never;
+  });
+  on("store.keys", () => {
+    it.beforeKeys();
+    return { value: [...store.keys()] } as never;
   });
   let asked = 0;
   on("session.usage", async () => {
@@ -2768,10 +2777,14 @@ const lineOf = (element: Drawn): string => {
 };
 
 const isCard = (element: Drawn) => element.props?.display === "none";
+// The Box over the wisp in the terminal, which shows nothing without the pointer.
+const isMouseBox = (element: Drawn) => element.props?.position === "absolute" && !isCard(element);
 
 // The three rows with the wisp, or the one row without it.
 const linesOf = (root: Drawn) =>
-  root.props?.mono ? elementsOf(root).filter((child) => !isCard(child)).map(lineOf) : [lineOf(root)];
+  root.props?.mono
+    ? elementsOf(root).filter((child) => !isCard(child) && !isMouseBox(child)).map(lineOf)
+    : [lineOf(root)];
 
 const withWisp = (texts: string[], columns: number) =>
   WISP.map((line, y) => `${(texts[y] ?? "").padEnd(columns - 7)}${line}`);
@@ -2806,7 +2819,7 @@ test("with the option on the band has three rows with the wisp, on every surface
     expect(linesOf(root)).toEqual(withWisp(BARE_ROWS, 80));
 
     // Each cell of the wisp has its own Box, and one Box holds what is between two of them.
-    const rows = elementsOf(root);
+    const rows = elementsOf(root).filter((child) => !isMouseBox(child));
     const widths = rows.map((row) => elementsOf(row).map((box) => box.props?.width));
     expect(widths).toEqual([
       [75, 1, 1, 1, 2],
@@ -2965,8 +2978,9 @@ test("the card of a part stays beside the wisp, in one line when it fits, on eve
       expect(await ui.findAll({ type: "Box", key: "context" })).toEqual([]);
       const root = (await ui.drawn()) as unknown as Drawn;
       // The cards that open downward come after the rows, so that they are on top of them.
-      expect(elementsOf(root).map(isCard)).toEqual([false, false, false, true, true, true]);
-      const down = elementsOf(root).slice(3);
+      const own = elementsOf(root).filter((child) => !isMouseBox(child));
+      expect(own.map(isCard)).toEqual([false, false, false, true, true, true]);
+      const down = own.slice(3);
       const partBoxes = elementsOf(root).slice(0, 3).map((row) =>
         elementsOf(row).flatMap(elementsOf).filter((element) => element.type === "Box")
       );
@@ -3417,7 +3431,9 @@ test("a window that starts again makes the wisp race once, and the text is whole
     expect(linesOf(root)).toEqual(withWisp(["5h ▰▱▱▱▱▱▱▱ 4% 4h59m", ...BARE_ROWS.slice(1)], 70));
     const ui = await $.ui.mount({ ...band(70), surface } as never);
     expect(await ui.findAll({ type: "Box", key: "5h" })).toHaveLength(1);
-    expect((await ui.findAll({ type: "Box" })).filter((box) => box.props.display === "none")).toHaveLength(1);
+    // In the terminal the button of the wisp and its card are hidden too.
+    const hidden = (await ui.findAll({ type: "Box" })).filter((box) => box.props.display === "none");
+    expect(hidden).toHaveLength(surface === "terminal" ? 3 : 1);
     await ui.unmount();
   }
   await expectNoTimer(it);
@@ -3797,3 +3813,641 @@ test("a wisp that gets no timer leaves the limits, the answer and the band as th
   expect(it.store.get("limits")).toEqual(record(41, NOW));
   expect(linesOf(await drawn($, "terminal", WIDE))).toHaveLength(3);
 });
+
+// What the terminal shows while the pointer is on the wisp, or nothing without the Box for the pointer.
+async function pointed($: Engine, columns = WIDE, props = {}) {
+  const box = elementsOf(await drawn($, "terminal", columns, props)).find(isMouseBox);
+  if (!box) {
+    return null;
+  }
+  const [face, card] = elementsOf(box) as [Drawn, Drawn];
+  const [button] = elementsOf(face) as [Drawn];
+  const [drawing] = elementsOf(button) as [Drawn];
+  const isText = (element: Drawn) => element.type === "Text";
+  return {
+    box,
+    face,
+    card,
+    button,
+    rows: elementsOf(drawing).map(lineOf),
+    colours: coloursOf(drawing).filter((colour) => colour !== undefined),
+    lines: elementsOf(card).filter(isText).map(lineOf),
+    buttons: elementsOf(card).filter((element) => !isText(element))
+  };
+}
+
+async function press($: Engine, key = "poke", props = {}) {
+  const ui = await $.ui.mount({ ...band(WIDE, false, props), surface: "terminal" } as never);
+  await ui.press({ key });
+  await ui.unmount();
+}
+
+// Two seconds between two clicks: each move ends, and no five of them are fast.
+async function clicks($: Engine, it: World, count: number, props = {}) {
+  for (let click = 0; click < count; click += 1) {
+    await press($, "poke", props);
+    await it.clock.advance(2000);
+  }
+}
+
+async function annoy($: Engine, it: World, props = {}) {
+  for (let click = 0; click < 4; click += 1) {
+    await press($, "poke", props);
+    await it.clock.advance(600);
+  }
+  await press($, "poke", props);
+}
+
+const LESS_WISP = { options: { ...WISP_ON.options, lessMotion: true } };
+const inButton = (lines: string[]) => lines.map((line) => line.slice(-9));
+const SHAKE = POSES.red.map((line) => `${line.slice(1)} `);
+const FIRST_MOVE = "               ▟▙▄  ";
+const FLAME = "               ▄▀▄  ";
+const NO_ROW = " ".repeat(20);
+// The back of the wisp has the same characters as its front, but no colour of the eyes.
+const EYES = "#1d1a2b";
+const hasEyes = async ($: Engine, props = {}) => {
+  const root = JSON.stringify(elementsOf(await drawn($, "terminal", WIDE, props)).slice(0, 3));
+  return root.includes(EYES);
+};
+
+// Of each state: the reason in the card, and the frames that a click plays.
+const STATES = {
+  ...COMES,
+  calm: { run: () => {}, props: {}, frames: 8 }
+} as typeof COMES;
+const CLICKED: Record<string, { reason: string; frames: number }> = {
+  reached: { reason: "Used up: 5h", frames: 8 },
+  asleep: { reason: "Asleep: the cache is cold", frames: 12 },
+  red: { reason: "Red: ctx is at 98%", frames: 8 },
+  yellow: { reason: "Yellow: ctx is at 80%", frames: 10 },
+  agents: { reason: "1 agent is running", frames: 8 },
+  works: { reason: "Claude is working", frames: 8 },
+  calm: { reason: "All is calm", frames: 8 }
+};
+
+for (const [state, { run, props }] of Object.entries(STATES)) {
+  const still = POSES[state as keyof typeof POSES];
+  const { reason, frames } = CLICKED[state]!;
+
+  // The desktop app has the tree of the version before the button.
+  test(`in ${state} the terminal has the rows of the other surfaces, and then a Box that shows nothing`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on);
+    await run($, it);
+    for (const surface of SURFACES) {
+      await drawn($, surface, WIDE, props);
+    }
+    await it.clock.advance(2000);
+
+    const roots: Drawn[] = [];
+    for (const surface of SURFACES) {
+      const ui = await $.ui.mount({ ...band(WIDE, false, { ...props }), surface } as never);
+      expect(await ui.findAll({ type: "Button" })).toHaveLength(surface === "terminal" ? 2 : 0);
+      await ui.unmount();
+      roots.push(await drawn($, surface, WIDE, props));
+    }
+    expect(poseOf(roots[0]!)).toEqual(still);
+    expect(roots[2]).toEqual(roots[1]);
+    expect({ ...roots[0], children: roots[0]!.children!.slice(0, -1) }).toEqual(roots[1]);
+    expect(elementsOf(roots[0]!).map(isMouseBox).indexOf(true)).toBe(roots[1]!.children!.length);
+  });
+
+  test(`in ${state} the pointer shows the wisp of the state as a button, and the reason`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal"]);
+    await run($, it);
+    await drawn($, "terminal", WIDE, props);
+    await it.clock.advance(2000);
+
+    const { box, face, card, button, rows, lines, buttons } = (await pointed($, WIDE, props))!;
+    const expected = inButton(still);
+    if (state === "calm") {
+      expected[1] = POSES.red[1]!.slice(-9);
+    }
+    if (state === "agents") {
+      // One of the three columns of the flame would fit, so the button leaves it out.
+      expected[2] = ` ${expected[2]!.slice(1)}`;
+    }
+    expect(rows).toEqual(expected);
+    expect(lines).toEqual([reason, "Click me"]);
+    expect(buttons.map(({ type, props: own }) => [type, own?.label, own?.plain])).toEqual([["Button", "change", true]]);
+
+    const place = { position: "absolute", top: 0, width: 10, height: 3 };
+    expect(box.props).toMatchObject({ ...place, left: WIDE - 10 });
+    expect(box.props?.display).toBe(undefined);
+    expect(face.props).toEqual({ ...place, left: 0, display: "none" });
+    expect(face.hover).toEqual({ display: "flex" });
+    expect([button.type, button.props?.plain]).toEqual(["Button", true]);
+    const width = Math.max(reason.length, 8);
+    expect(card.props).toEqual({
+      position: "absolute",
+      top: 0,
+      left: -width,
+      width,
+      flexDirection: "column",
+      backgroundColor: "userMessageBackground",
+      display: "none"
+    });
+    expect(card.hover).toEqual({ display: "flex" });
+  });
+
+  test(`a click in ${state} plays its move once from the start, in the rows and in the button`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal"]);
+    await run($, it);
+    await drawn($, "terminal", WIDE, props);
+    await it.clock.advance(2000);
+    const rest = (await pointed($, WIDE, props))!.rows;
+    it.draws = 0;
+    await press($, "poke", props);
+    expect(it.draws).toBe(1);
+
+    const looks = new Set<string>();
+    for (let frame = 0; frame < frames; frame += 1) {
+      const { rows, lines } = (await pointed($, WIDE, props))!;
+      looks.add(rows.join("\n"));
+      expect(lines).toEqual([reason, "Click me"]);
+      if (state === "works" || state === "agents") {
+        // What is beside the wisp stands still.
+        expect((await pose($, "terminal", props)).map((line) => line.slice(0, -7))).toEqual(still.map((line) => line.slice(0, -7)));
+        expect(rows).toEqual(inButton(await pose($, "terminal", props)).map((line) => ` ${line.slice(1)}`));
+      }
+      await it.clock.advance(FRAME);
+    }
+    expect([...looks].some((look) => look !== rest.join("\n"))).toBe(true);
+    expect(it.draws).toBe(1 + frames);
+    expect(await pose($, "terminal", props)).toEqual(still);
+    expect((await pointed($, WIDE, props))!.rows).toEqual(rest);
+    await expectNoTimer(it);
+  });
+}
+
+for (const [wisp, { tip, colours }] of Object.entries(ELEMENTS)) {
+  test(`with ${wisp} the pointer gives wide eyes in its own look, only while the calm wisp stands still`, { options: { wisp } }, async ($, on) => {
+    const it = await calmWorld($, on, []);
+    const wide = [tip, ...POSES.red.slice(1).map((line) => line.slice(-7))].map((line) => `  ${line}`);
+    const shown = (await pointed($))!;
+    expect(shown.rows).toEqual(wide);
+    // The upper half of the eyes is there too: two cells more than in the open ones.
+    const eyesOf = (used: unknown[]) => used.filter((colour) => colour === EYES).length;
+    expect(eyesOf(shown.colours)).toBe(4);
+    expect([...new Set(shown.colours)].sort()).toEqual([...colours, EYES].sort());
+    expect((await pose($))[1]).toBe(POSES.calm[1]);
+
+    await press($);
+    for (let frame = 0; frame < 8; frame += 1) {
+      const { rows, colours: used } = (await pointed($))!;
+      expect(rows).toEqual(inButton(await pose($)));
+      expect(eyesOf(used)).toBe(2);
+      await it.clock.advance(FRAME);
+    }
+    expect((await pointed($))!.rows).toEqual(wide);
+  });
+}
+
+test("a click during the move of the state starts it again", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await measure($, 196_000);
+  await pose($);
+  await it.clock.advance(5 * FRAME);
+  await press($);
+  it.draws = 0;
+  expect(await pose($)).toEqual(SHAKE);
+  await it.clock.advance(8 * FRAME);
+  expect(it.draws).toBe(8);
+  expect(await pose($)).toEqual(POSES.red);
+  await expectNoTimer(it);
+});
+
+test("the third click is a jump and the sixth one a spin, in the rows and in the button, with all their frames", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal", "desktop"]);
+  const flameIn = (row: number) => [0, 1, 2].map((y) => (y === row ? FLAME : NO_ROW));
+  const jump = [2, 1, 0, 1, 2].map((row) => ({ scene: flameIn(row), eyes: false }));
+  const spin = [false, true, false, true, false].map((eyes) => ({ scene: POSES.calm, eyes }));
+
+  for (const trick of [jump, spin, jump]) {
+    await clicks($, it, 2);
+    await press($);
+    for (const { scene, eyes } of trick) {
+      for (let frame = 0; frame < 2; frame += 1) {
+        expect([await pose($), await hasEyes($)]).toEqual([scene, eyes]);
+        const { rows, colours } = (await pointed($))!;
+        expect([rows, colours.includes(EYES)]).toEqual([inButton(scene), eyes]);
+        expect(await pose($, "desktop")).toEqual(POSES.calm);
+        await it.clock.advance(FRAME);
+      }
+    }
+    expect(await pose($)).toEqual(POSES.calm);
+    await expectNoTimer(it);
+  }
+});
+
+test("a reached limit jumps at the sixth click too", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await measure($, 60_000, 100);
+  await clicks($, it, 5);
+  await press($);
+  await it.clock.advance(4 * FRAME);
+  expect(await pose($)).toEqual([FLAME, NO_ROW, NO_ROW]);
+  await it.clock.advance(6 * FRAME);
+  expect(await pose($)).toEqual(POSES.reached);
+});
+
+test("while agents run and while Claude works, a trick has nothing beside it", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await clicks($, it, 2, WORKING);
+  await press($, "poke", WORKING);
+  expect(await pose($, "terminal", WORKING)).toEqual([NO_ROW, NO_ROW, FLAME]);
+  await it.clock.advance(2000);
+  await runAgents($, it, 2);
+  await clicks($, it, 2);
+  await press($);
+  expect([await pose($), await hasEyes($)]).toEqual([POSES.calm, false]);
+});
+
+test("the fifth fast click annoys the wisp for 2 seconds at most, and a click during it does nothing", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await annoy($, it);
+  it.draws = 0;
+
+  for (let frame = 0; frame < 13; frame += 1) {
+    const scene = frame < 8 && frame % 2 === 0 ? SHAKE : POSES.red;
+    expect(await pose($)).toEqual(scene);
+    const { rows, card, lines, buttons } = (await pointed($))!;
+    expect(rows).toEqual(inButton(scene));
+    expect([lines, buttons, card.props?.width]).toEqual([["Stop poking me"], [], 14]);
+    await press($);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(13);
+  expect(13 * FRAME <= 2000).toBe(true);
+  expect(await pose($)).toEqual(POSES.calm);
+  expect((await pointed($))!.lines).toEqual(["All is calm", "Click me"]);
+  await expectNoTimer(it);
+
+  // The count starts again, and the turn of the tricks goes on.
+  for (const [top, eyes] of [[FIRST_MOVE, true], [FIRST_MOVE, true], [POSES.calm[0], false]] as const) {
+    await press($);
+    expect([(await pose($))[0], await hasEyes($)]).toEqual([top, eyes]);
+    await it.clock.advance(2000);
+  }
+  expect(await pose($)).toEqual(POSES.calm);
+});
+
+test("with less motion a click moves nothing, and the fifth fast one gives a still red wisp", LESS_WISP, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await clicks($, it, 3);
+  expect(it.draws).toBe(0);
+  await it.clock.advance(TICK);
+
+  await annoy($, it);
+  it.draws = 0;
+  for (let frame = 0; frame < 13; frame += 1) {
+    expect(await pose($)).toEqual(POSES.red);
+    expect((await pointed($))!.lines).toEqual(["Stop poking me"]);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(1);
+  expect(await pose($)).toEqual(POSES.calm);
+  await expectNoTimer(it);
+});
+
+test("another number of agents ends no move of a click, no trick and no annoyed wisp", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await runAgents($, it, 3);
+  await pose($);
+  await it.clock.advance(2000);
+  const others = [1, 4, 2];
+  const playsAll = async (frames: number) => {
+    let last: string[] = [];
+    it.draws = 0;
+    for (let frame = 0; frame < frames; frame += 1) {
+      await runAgents($, it, others[frame % 3]!);
+      last = await pose($);
+      await it.clock.advance(FRAME);
+    }
+    expect(it.draws).toBe(frames);
+    expect(await pose($)).not.toEqual(last);
+    await expectNoTimer(it);
+  };
+
+  await press($);
+  await playsAll(8);
+  await clicks($, it, 1);
+  await press($);
+  await playsAll(10);
+  await annoy($, it);
+  await playsAll(13);
+});
+
+test("the card is as wide as the columns beside the wisp at most, and each of its texts is cut there", WISP_ON, async ($, on) => {
+  drawWorld(on, [{ ...NOTHING, context: { tokens: 160_000, window: 200_000 } }]);
+  await $.session.start(START);
+  const text = "Yellow: ctx is at 80%";
+  await drawn($, "terminal", WIDE);
+
+  for (const room of [text.length + 1, text.length, text.length - 1, "ctx 160k 80%".length]) {
+    const { card, lines, buttons } = (await pointed($, room + 10))!;
+    const width = Math.min(room, text.length);
+    expect([card.props?.left, card.props?.width]).toEqual([-width, width]);
+    expect(lines).toEqual([text.slice(0, width), "Click me"]);
+    expect(buttons).toHaveLength(1);
+  }
+});
+
+test("there is no button with no room, during a costly prompt and during a race", WISP_ON, async ($, on) => {
+  const it = await togetherWorld($, on);
+  expect((await pointed($))?.lines).toEqual([expect.stringMatching(/^Yellow: /), "Click me"]);
+  expect(await pointed($, 30)).toBe(null);
+  expect(await pointed($, WIDE, { isCollapsed: true })).toBe(null);
+  await pose($);
+  await $.turn.complete(TURN as never);
+  for (let frame = 0; frame < 26; frame += 1) {
+    expect(await pointed($)).toBe(null);
+    await it.clock.advance(FRAME);
+  }
+  expect((await pointed($))?.lines[0]).toMatch(/^Red: 5h is at 85%, ends in 10m$/);
+});
+
+// A press on the drawing of before the change, as when the click and the change come together.
+async function lateMount($: Engine, props = {}) {
+  return $.ui.mount({ ...band(WIDE, false, props), surface: "terminal" } as never);
+}
+
+test("a costly prompt ends the move of a click, and there is no button and no late press until it is over", WISP_ON, async ($, on) => {
+  const it = await costlyWorld($, on, ["terminal"]);
+  await press($);
+  await it.clock.advance(FRAME);
+  const pause = hold();
+  const old = await lateMount($);
+  it.beforeNow = pause.wait;
+  const late = old.press({ key: "poke" });
+  await pause.reached;
+  await $.turn.complete(TURN as never);
+  it.draws = 0;
+
+  for (let frame = 0; frame < 12; frame += 1) {
+    expect(await acts($)).toBe("costly");
+    expect(await pointed($)).toBe(null);
+    if (frame === 3) {
+      pause.release();
+      await late;
+    }
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(18);
+  expect(await pose($)).toEqual(POSES.calm);
+  await expectNoTimer(it);
+});
+
+test("a race ends the trick of a click", WISP_ON, async ($, on) => {
+  const it = await raceWorld($, on, ["terminal"]);
+  await clicks($, it, 2);
+  await press($);
+  await it.clock.advance(FRAME);
+  await startRace($);
+  it.draws = 0;
+  for (let frame = 0; frame < 26; frame += 1) {
+    expect(await pointed($)).toBe(null);
+    await it.clock.advance(FRAME);
+  }
+  expect(it.draws).toBe(31);
+  await expectNoTimer(it);
+});
+
+test("a new state ends the annoyed wisp, and its own move plays", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await annoy($, it);
+  await it.clock.advance(FRAME);
+  await measure($, 160_000);
+  it.draws = 0;
+  expect((await pose($))[0]).toBe("               ▄▄█▖ ");
+  await it.clock.advance(10 * FRAME);
+  expect(it.draws).toBe(10);
+  expect(await pose($)).toEqual(POSES.yellow);
+  await expectNoTimer(it);
+});
+
+for (const [name, leaveBand] of Object.entries(LEAVE)) {
+  test(`${name} ends the move of a click, and the next click is the first one`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal"]);
+    await clicks($, it, 1);
+    await press($);
+    await it.clock.advance(FRAME);
+    it.draws = 0;
+    await leaveBand($);
+    expect(it.draws).toBe(1);
+    expect(await pose($)).toEqual(POSES.calm);
+    await expectNoTimer(it);
+
+    for (const top of [FIRST_MOVE, FIRST_MOVE, NO_ROW]) {
+      await press($);
+      expect((await pose($))[0]).toBe(top);
+      await it.clock.advance(2000);
+    }
+  });
+
+  test(`a click that waits for the clock at ${name} does nothing`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal"]);
+    const old = await lateMount($);
+    const pause = hold();
+    it.beforeNow = pause.wait;
+    const pressed = old.press({ key: "poke" });
+    await pause.reached;
+    await leaveBand($);
+    expect(await pose($)).toEqual(POSES.calm);
+    pause.release();
+    await pressed;
+    expect(await pose($)).toEqual(POSES.calm);
+    await expectNoTimer(it);
+  });
+}
+
+for (const [name, columns, props] of [
+  ["a survey", WIDE, { hasSurvey: true }],
+  ["too little room", 30, {}],
+  ["a collapsed band", WIDE, { isCollapsed: true }]
+] as const) {
+  test(`${name} ends the move of a click, and the clicks start again`, WISP_ON, async ($, on) => {
+    const it = await calmWorld($, on, ["terminal"]);
+    await clicks($, it, 1);
+    const old = await lateMount($);
+    await press($);
+    await it.clock.advance(FRAME);
+    await drawn($, "terminal", columns, props);
+    await expectNoTimer(it);
+    await old.press({ key: "poke" });
+    await old.press({ key: "change" });
+    expect(await pose($)).toEqual(POSES.calm);
+    // The button of a wisp that went away is not the one of the wisp that came back.
+    await old.press({ key: "poke" });
+    expect(await pose($)).toEqual(POSES.calm);
+    await expectNoTimer(it);
+
+    for (const top of [FIRST_MOVE, FIRST_MOVE, NO_ROW]) {
+      await press($);
+      expect((await pose($))[0]).toBe(top);
+      await it.clock.advance(2000);
+    }
+  });
+}
+
+test("after the end of the session a click does nothing", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  await $.session.end({ ...END, reason: "other" } as never);
+  await press($);
+  expect(await pose($)).toEqual(POSES.calm);
+  it.draws = 0;
+  await it.clock.advance(MINUTE);
+  expect(it.draws).toBe(0);
+});
+
+test("a click that gets no timer or no time throws nothing, and leaves the band, the wisp and its button", WISP_ON, async ($, on) => {
+  on("clock.every", { ms: FRAME }, () => {
+    throw new Error("no timer");
+  });
+  const it = await calmWorld($, on, ["terminal"]);
+  await press($);
+  expect(await pose($)).toHaveLength(3);
+  const old = await lateMount($);
+  it.beforeNow = async () => {
+    throw new Error("no time");
+  };
+  await old.press({ key: "poke" });
+  expect(it.beforeNow).toBe(null);
+  expect(await pose($)).toHaveLength(3);
+  expect((await pointed($))!.lines).toEqual(["All is calm", "Click me"]);
+});
+
+// The name of the element whose colours the band has.
+const kindIn = async ($: Engine, surface: Surface = "terminal", props = {}) => {
+  const used = coloursOf(await drawn($, surface, WIDE, props));
+  return Object.entries(ELEMENTS).filter(([, { colours }]) => colours.every((colour) => used.includes(colour))).map(([name]) => name).join();
+};
+
+async function pickedWorld($: Engine, on: On, saved?: unknown) {
+  const it = drawWorld(on, [bare]);
+  if (saved !== undefined) {
+    it.store.set("wisp", saved);
+  }
+  await $.session.start(START);
+  return it;
+}
+
+test("change gives the next kind at once on every surface, keeps the state and saves two numbers", { options: { wisp: "air" } }, async ($, on) => {
+  const it = await pickedWorld($, on);
+  for (const [kind, name] of [[0, "water"], [1, "fire"], [2, "earth"], [3, "air"], [0, "water"]] as const) {
+    await press($, "change", WORKING);
+    expect(it.store.get("wisp")).toEqual({ kind, option: 3 });
+    const roots: Drawn[] = [];
+    for (const surface of SURFACES) {
+      expect(await kindIn($, surface, WORKING)).toBe(name);
+      roots.push(await drawn($, surface, WIDE, WORKING));
+    }
+    // The tree of the other surfaces is the one of an option with this kind.
+    expect(roots[1]).toEqual(roots[2]);
+    expect(poseOf(roots[1]!)).toEqual([POSES.works[0]!.replace(ELEMENTS.water.tip, ELEMENTS[name].tip), ...POSES.works.slice(1)]);
+    expect((await pointed($, WIDE, WORKING))!.lines[0]).toBe("Claude is working");
+  }
+
+  await $.session.start(START);
+  expect(await kindIn($)).toBe("water");
+  expect(it.deletes).toBe(0);
+});
+
+test("change ends the move, the trick and the move of a click, and the new kind stands still", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  const still = (name: keyof typeof ELEMENTS) => [POSES.calm[0]!.replace(ELEMENTS.water.tip, ELEMENTS[name].tip), ...POSES.calm.slice(1)];
+  for (const [count, name] of [[0, "fire"], [2, "earth"]] as const) {
+    await clicks($, it, count);
+    await press($);
+    await it.clock.advance(FRAME);
+    await press($, "change");
+    expect(await pose($)).toEqual(still(name));
+    await expectNoTimer(it);
+  }
+
+  await measure($, 196_000);
+  await pose($);
+  await press($, "change");
+  expect(await pose($)).toEqual(POSES.red);
+  await expectNoTimer(it);
+  await measure($, 60_000);
+  await pose($);
+  await it.clock.advance(2000);
+  expect(await pose($)).toEqual(still("air"));
+});
+
+test("a late press of change while the wisp is annoyed does nothing", WISP_ON, async ($, on) => {
+  const it = await calmWorld($, on, ["terminal"]);
+  const old = await lateMount($);
+  await annoy($, it);
+  await old.press({ key: "change" });
+  expect(await pose($)).toEqual(SHAKE);
+  expect(it.store.has("wisp")).toBe(false);
+  await it.clock.advance(2000);
+  expect(await kindIn($)).toBe("water");
+});
+
+test("a new session has the picked kind while the option has the same value", WISP_ON, async ($, on) => {
+  const it = await pickedWorld($, on, { kind: 3, option: 0 });
+  for (const surface of SURFACES) {
+    expect(await kindIn($, surface)).toBe("air");
+  }
+  expect(it.store.get("wisp")).toEqual({ kind: 3, option: 0 });
+  await press($, "change");
+  expect(await kindIn($)).toBe("water");
+});
+
+for (const wisp of ["fire", "off"]) {
+  test(`with the option ${wisp} a kind that was picked with another one is deleted, and does not come back`, { options: { wisp } }, async ($, on) => {
+    const it = await pickedWorld($, on, { kind: 3, option: 0 });
+    expect(it.store.has("wisp")).toBe(false);
+    expect(it.deletes).toBe(1);
+    expect(linesOf(await drawn($, "terminal", WIDE))).toHaveLength(wisp === "off" ? 1 : 3);
+    expect(await kindIn($)).toBe(wisp === "off" ? "" : "fire");
+  });
+}
+
+test("a kind that another session saves with this option between the two reads of the start stays", WISP_ON, async ($, on) => {
+  const it = drawWorld(on, [bare]);
+  it.store.set("wisp", { kind: 3, option: 1 });
+  it.beforeRead = (read) => void (read === 2 && it.store.set("wisp", { kind: 2, option: 0 }));
+  await $.session.start(START);
+  expect(await kindIn($)).toBe("earth");
+  expect(it.store.get("wisp")).toEqual({ kind: 2, option: 0 });
+  expect(it.deletes).toBe(0);
+});
+
+const fail = () => {
+  throw new Error("the store fails");
+};
+for (const [name, saved, breakStore] of [
+  ["cannot list its keys", { kind: 3, option: 0 }, (it: World) => (it.beforeKeys = fail)],
+  ["cannot read the kind", { kind: 3, option: 0 }, (it: World) => (it.beforeRead = (read) => void (read === 1 && fail()))],
+  ["cannot be read at all", { kind: 3, option: 0 }, (it: World) => (it.beforeRead = fail)],
+  ["cannot delete an old kind", { kind: 3, option: 1 }, (it: World) => (it.isReadOnly = true)],
+  ["cannot be written", undefined, (it: World) => (it.isFull = true)],
+  ["holds a wrong kind", { kind: 9, option: 0 }, () => {}],
+  ["holds a text", "air", () => {}]
+] as [string, unknown, (it: World) => unknown][]) {
+  test(`with a store that ${name} the wisp has the kind of the option, and change works`, WISP_ON, async ($, on) => {
+    const it = drawWorld(on, [bare]);
+    if (saved !== undefined) {
+      it.store.set("wisp", saved);
+    }
+    breakStore(it);
+    await $.session.start(START).catch(() => {});
+    it.beforeRead = () => {};
+    await measure($, 60_000);
+
+    expect(linesOf(await drawn($, "terminal", WIDE))).toHaveLength(3);
+    expect(await kindIn($)).toBe("water");
+    for (const next of ["fire", "earth"]) {
+      await press($, "change");
+      expect(await kindIn($)).toBe(next);
+      expect(await kindIn($, "desktop")).toBe(next);
+    }
+    if (!it.isFull) {
+      expect(it.store.get("wisp")).toEqual({ kind: 2, option: 0 });
+    }
+  });
+}

@@ -17,7 +17,8 @@ usage limits, the context window and the prompt cache, with the session cost and
 - The most urgent part comes first: an alert, then a warning, then the rest. A narrow window drops the least urgent parts.
 - In the desktop app, a small card with the details of a part when the pointer is on it. With the wisp,
   also in a full-screen terminal.
-- A small wisp, when you turn it on. The band then has three rows.
+- A small wisp, when you turn it on. The band then has three rows. In a full-screen terminal it
+  [reacts to the mouse](plugins/runway/README.md#the-wisp-and-the-mouse).
 - It only watches: it changes nothing, sends nothing and reads no text of your session.
 
 ![The band with the wisp and three agents that run, on a dark and on a light background](docs/wisp-band.svg)

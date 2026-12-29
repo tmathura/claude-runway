@@ -2,6 +2,16 @@
 
 ## Runway mod
 
+### 1.1.0
+
+- In a full-screen terminal, the wisp reacts to the mouse. Put the pointer on it: a calm wisp looks at you, and a card says
+  why the wisp looks as it does.
+- A click plays its move again. Every third click is a trick: a jump, then a spin. Five clicks in five seconds annoy it.
+- Click `change` in the card to get the next wisp. It stays in new sessions, until you pick another one in `/config`.
+- Click slowly: Claude Code takes clicks less than half a second apart as a double-click, and copies the text under the
+  pointer.
+- With the pointer somewhere else, the band is the same as before. So it is in the desktop app and in VS Code.
+
 ### 1.0.1
 
 - The red wisp has a tall flame in the middle now. Its top was flat and looked cut off.

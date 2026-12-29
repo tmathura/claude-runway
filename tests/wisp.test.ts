@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { cellsOf, drawings, elementOf, elements, eyes } from "../plugins/runway/hooks/lib/wisp";
+import { backOf, cellsOf, drawings, elementOf, elements, eyes } from "../plugins/runway/hooks/lib/wisp";
 
 const BODY = "#2f8fe8";
 const LIGHT = "#8fd8ff";
@@ -108,6 +108,7 @@ const ELEMENTS = {
 };
 const OPEN = ["..AABBBBBBAA..", ".AABEEBBEEBAA.", ".AAAEEBBEEAAA.", "...ABBBBBBA..."];
 const CLOSED = ["..AABBBBBBAA..", ".AABBBBBBBBAA.", ".AAAEEBBEEAAA.", "...ABBBBBBA..."];
+const WIDE = ["..AAEEBBEEAA..", ".AABEEBBEEBAA.", ".AAAEEBBEEAAA.", "...ABBBBBBA..."];
 const UP = ["..AEEBBEEBAA..", ".AAEEBBEEBBAA.", ".AAABBBBBBAAA.", "...ABBBBBBA..."];
 
 test("each element has its own tip and colours, and the rest is the same for all", async (t) => {
@@ -120,6 +121,7 @@ test("each element has its own tip and colours, and the rest is the same for all
         calmTipLeft: { rows: [...left, ...OPEN], ...colours },
         calmTipRight: { rows: [...right, ...OPEN], ...colours },
         eyesClosed: { rows: [...middle, ...CLOSED], ...colours },
+        eyesWide: { rows: [...middle, ...WIDE], ...colours },
         looksUp: { rows: [...middle, ...UP], ...colours },
         smallFlame: { rows: ["..AA..", "AABBAA"], ...colours },
         dot: { rows: ["AA", ".."], ...colours }
@@ -139,14 +141,14 @@ test("without the colours, no calm pose is like a pose of another element or lik
   const shapeOf = ({ rows }: { rows: string[] }) => rows.join("\n").replaceAll("B", "A");
   const { yellow, red, costlyPrompt, asleep, ember } = drawings;
   const states = [yellow, red, costlyPrompt, asleep, ember].map(shapeOf);
-  const all = Object.entries(elements).map(([name, { calm, calmTipLeft, calmTipRight, eyesClosed, looksUp }]) => ({
+  const all = Object.entries(elements).map(([name, { calm, calmTipLeft, calmTipRight, eyesClosed, eyesWide, looksUp }]) => ({
     name,
-    shapes: [calm, calmTipLeft, calmTipRight, eyesClosed, looksUp].map(shapeOf)
+    shapes: [calm, calmTipLeft, calmTipRight, eyesClosed, eyesWide, looksUp].map(shapeOf)
   }));
 
   for (const { name, shapes } of all) {
     const others = all.filter((other) => other.name !== name).flatMap((other) => other.shapes);
-    assert.equal(new Set(shapes).size, 5, name);
+    assert.equal(new Set(shapes).size, 6, name);
     assert.deepEqual(shapes.filter((shape) => [...others, ...states].includes(shape)), [], name);
   }
 });
@@ -231,4 +233,17 @@ test("the eyes that look up stand one row higher and one dot to the left", () =>
     eyesOf(drawings.looksUp.rows),
     eyesOf(drawings.calm.rows).map(([x = 0, y = 0]) => [x - 1, y - 1])
   );
+});
+
+test("the wide eyes in the list of drawings are the ones of water", () => {
+  assert.equal(drawings.eyesWide, elements.water.eyesWide);
+});
+
+test("the back of a drawing has its body in place of the eyes, and nothing else changes", () => {
+  const all = [...Object.values(drawings), ...Object.values(elements).flatMap((element) => Object.values(element))];
+  for (const drawing of all) {
+    const back = backOf(drawing);
+    assert.deepEqual(back, { ...drawing, rows: drawing.rows.map((row) => row.replaceAll("E", "A")) });
+    assert.deepEqual(dotsOf(cellsOf(back.rows, back.body, back.light), back.body, back.light), back.rows);
+  }
 });

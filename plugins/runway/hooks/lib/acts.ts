@@ -1,6 +1,7 @@
 import { isReached } from "./limits";
+import type { Reaction } from "./poke";
 import type { Part, View } from "./view";
-import { drawings, elements } from "./wisp";
+import { backOf, drawings, elements } from "./wisp";
 import type { Drawing, Element } from "./wisp";
 
 export type WispState = "reached" | "asleep" | "red" | "yellow" | "agents" | "works" | "calm";
@@ -67,6 +68,8 @@ export const COSTLY: Scene[] = Array.from({ length: COSTLY_FRAMES }, (_, frame) 
     }))
 }));
 
+export const ANNOYED: Scene[] = [...actOf("red", 0).moves, ...hold(5, red)];
+
 export function stateOf(parts: Part[], view: View, isWorking: boolean, now: number): WispState {
   const reds = parts.filter((part) => part.tone === "alert");
   if (isReached(view.limits, now)) {
@@ -87,6 +90,34 @@ export function stateOf(parts: Part[], view: View, isWorking: boolean, now: numb
 
 export function actOf(state: WispState, agents: number, element = elements.water): Act {
   return ACTS[state](element, agents);
+}
+
+// The wisp fills its three rows, so a jump with its own drawing would cut off the tip.
+export function jumpOf({ body, light }: Drawing): Scene[] {
+  return [2, 1, 0, 1, 2].flatMap((y) => hold(2, { ...smallFlame, body, light, x: 2, y }));
+}
+
+export function spinOf({ rows, body, light }: Drawing): Scene[] {
+  const front = { rows, body, light };
+  const back = backOf(front);
+  return [back, front, back, front, back].flatMap((side) => hold(2, side));
+}
+
+export function clickScenes(does: Reaction, state: WispState, agents: number, element = elements.water): Scene[] {
+  const { moves, still } = actOf(state, agents, element);
+  switch (does) {
+    case "annoyed":
+      return ANNOYED;
+    case "jump":
+      return jumpOf(still);
+    case "spin":
+      // The ember has no eyes, so its back looks the same.
+      return state === "reached" ? jumpOf(still) : spinOf(still);
+  }
+  // These two states move only what is beside the wisp, and the card covers that.
+  return state === "agents" || state === "works"
+    ? actOf("calm", agents, element).moves.map((scene) => ({ ...scene, beside: still.beside }))
+    : moves;
 }
 
 // way is how many columns the wisp can go to the left.

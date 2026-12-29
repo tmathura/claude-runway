@@ -158,6 +158,10 @@ export function limitEnd(limit: Limit, recent: ShareReading[], now: number, work
     : average;
 }
 
+export function limitOf(limits: Limit[], id: PartId): Limit | undefined {
+  return limits.find(({ kind }) => isLimitWindow(kind) && WINDOWS[kind]?.id === id);
+}
+
 export function isReached(limits: Limit[], now: number): boolean {
   return Object.keys(WINDOWS).some((kind) => {
     const limit = limits.find((entry) => entry.kind === kind);

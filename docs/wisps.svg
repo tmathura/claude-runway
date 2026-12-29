@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 960" width="910" height="960" role="img" shape-rendering="crispEdges" font-family="sans-serif" font-size="14" text-anchor="middle">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 960" width="1040" height="960" role="img" shape-rendering="crispEdges" font-family="sans-serif" font-size="14" text-anchor="middle">
 <title>The four wisps in each calm pose, on a dark and on a light background</title>
-<rect y="0" width="910" height="480" fill="#0c0c0c"/>
+<rect y="0" width="1040" height="480" fill="#0c0c0c"/>
 <g transform="translate(23 12)">
 <path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#8fd8ff" d="M24 24h36v12h-36zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
@@ -26,17 +26,23 @@
 <text x="42" y="92" fill="#ffffff">eyes closed</text>
 </g>
 <g transform="translate(543 12)">
+<path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#8fd8ff" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#ffffff">eyes wide</text>
+</g>
+<g transform="translate(673 12)">
 <path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#8fd8ff" d="M30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#ffffff">looks up</text>
 </g>
-<g transform="translate(697 60)">
+<g transform="translate(827 60)">
 <path fill="#2f8fe8" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#8fd8ff" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#ffffff">small flame</text>
 </g>
-<g transform="translate(839 60)">
+<g transform="translate(969 60)">
 <path fill="#2f8fe8" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#ffffff">dot</text>
 </g>
@@ -65,17 +71,23 @@
 <text x="42" y="92" fill="#ffffff">eyes closed</text>
 </g>
 <g transform="translate(543 132)">
+<path fill="#8b5cf6" d="M18 0h12v12h-12zM54 0h12v12h-12zM18 12h18v12h-18zM48 12h18v12h-18zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#d3c4ff" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#ffffff">eyes wide</text>
+</g>
+<g transform="translate(673 132)">
 <path fill="#8b5cf6" d="M18 0h12v12h-12zM54 0h12v12h-12zM18 12h18v12h-18zM48 12h18v12h-18zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#d3c4ff" d="M30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#ffffff">looks up</text>
 </g>
-<g transform="translate(697 180)">
+<g transform="translate(827 180)">
 <path fill="#8b5cf6" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#d3c4ff" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#ffffff">small flame</text>
 </g>
-<g transform="translate(839 180)">
+<g transform="translate(969 180)">
 <path fill="#8b5cf6" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#ffffff">dot</text>
 </g>
@@ -104,17 +116,23 @@
 <text x="42" y="92" fill="#ffffff">eyes closed</text>
 </g>
 <g transform="translate(543 252)">
+<path fill="#2f9e44" d="M36 0h6v12h-6zM36 12h24v12h-24zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#8ce99a" d="M48 0h24v12h-24zM36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#ffffff">eyes wide</text>
+</g>
+<g transform="translate(673 252)">
 <path fill="#2f9e44" d="M36 0h6v12h-6zM36 12h24v12h-24zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#8ce99a" d="M48 0h24v12h-24zM30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#ffffff">looks up</text>
 </g>
-<g transform="translate(697 300)">
+<g transform="translate(827 300)">
 <path fill="#2f9e44" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#8ce99a" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#ffffff">small flame</text>
 </g>
-<g transform="translate(839 300)">
+<g transform="translate(969 300)">
 <path fill="#2f9e44" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#ffffff">dot</text>
 </g>
@@ -143,21 +161,27 @@
 <text x="42" y="92" fill="#ffffff">eyes closed</text>
 </g>
 <g transform="translate(543 372)">
+<path fill="#0f9fa8" d="M18 0h30v12h-30zM18 12h6v12h-6zM36 12h24v12h-24zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#b5f5ee" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#ffffff">eyes wide</text>
+</g>
+<g transform="translate(673 372)">
 <path fill="#0f9fa8" d="M18 0h30v12h-30zM18 12h6v12h-6zM36 12h24v12h-24zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#b5f5ee" d="M30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#ffffff">looks up</text>
 </g>
-<g transform="translate(697 420)">
+<g transform="translate(827 420)">
 <path fill="#0f9fa8" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#b5f5ee" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#ffffff">small flame</text>
 </g>
-<g transform="translate(839 420)">
+<g transform="translate(969 420)">
 <path fill="#0f9fa8" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#ffffff">dot</text>
 </g>
-<rect y="480" width="910" height="480" fill="#ffffff"/>
+<rect y="480" width="1040" height="480" fill="#ffffff"/>
 <g transform="translate(23 492)">
 <path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#8fd8ff" d="M24 24h36v12h-36zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
@@ -183,17 +207,23 @@
 <text x="42" y="92" fill="#0c0c0c">eyes closed</text>
 </g>
 <g transform="translate(543 492)">
+<path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#8fd8ff" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#0c0c0c">eyes wide</text>
+</g>
+<g transform="translate(673 492)">
 <path fill="#2f8fe8" d="M36 0h12v12h-12zM24 12h36v12h-36zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#8fd8ff" d="M30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#0c0c0c">looks up</text>
 </g>
-<g transform="translate(697 540)">
+<g transform="translate(827 540)">
 <path fill="#2f8fe8" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#8fd8ff" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#0c0c0c">small flame</text>
 </g>
-<g transform="translate(839 540)">
+<g transform="translate(969 540)">
 <path fill="#2f8fe8" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#0c0c0c">dot</text>
 </g>
@@ -222,17 +252,23 @@
 <text x="42" y="92" fill="#0c0c0c">eyes closed</text>
 </g>
 <g transform="translate(543 612)">
+<path fill="#8b5cf6" d="M18 0h12v12h-12zM54 0h12v12h-12zM18 12h18v12h-18zM48 12h18v12h-18zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#d3c4ff" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#0c0c0c">eyes wide</text>
+</g>
+<g transform="translate(673 612)">
 <path fill="#8b5cf6" d="M18 0h12v12h-12zM54 0h12v12h-12zM18 12h18v12h-18zM48 12h18v12h-18zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#d3c4ff" d="M30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#0c0c0c">looks up</text>
 </g>
-<g transform="translate(697 660)">
+<g transform="translate(827 660)">
 <path fill="#8b5cf6" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#d3c4ff" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#0c0c0c">small flame</text>
 </g>
-<g transform="translate(839 660)">
+<g transform="translate(969 660)">
 <path fill="#8b5cf6" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#0c0c0c">dot</text>
 </g>
@@ -261,17 +297,23 @@
 <text x="42" y="92" fill="#0c0c0c">eyes closed</text>
 </g>
 <g transform="translate(543 732)">
+<path fill="#2f9e44" d="M36 0h6v12h-6zM36 12h24v12h-24zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#8ce99a" d="M48 0h24v12h-24zM36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#0c0c0c">eyes wide</text>
+</g>
+<g transform="translate(673 732)">
 <path fill="#2f9e44" d="M36 0h6v12h-6zM36 12h24v12h-24zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#8ce99a" d="M48 0h24v12h-24zM30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#0c0c0c">looks up</text>
 </g>
-<g transform="translate(697 780)">
+<g transform="translate(827 780)">
 <path fill="#2f9e44" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#8ce99a" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#0c0c0c">small flame</text>
 </g>
-<g transform="translate(839 780)">
+<g transform="translate(969 780)">
 <path fill="#2f9e44" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#0c0c0c">dot</text>
 </g>
@@ -300,17 +342,23 @@
 <text x="42" y="92" fill="#0c0c0c">eyes closed</text>
 </g>
 <g transform="translate(543 852)">
+<path fill="#0f9fa8" d="M18 0h30v12h-30zM18 12h6v12h-6zM36 12h24v12h-24zM12 24h12v12h-12zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
+<path fill="#b5f5ee" d="M36 24h12v12h-12zM18 36h6v12h-6zM36 36h12v12h-12zM60 36h6v12h-6zM36 48h12v12h-12zM24 60h36v12h-36z"/>
+<path fill="#1d1a2b" d="M24 24h12v12h-12zM48 24h12v12h-12zM24 36h12v12h-12zM48 36h12v12h-12zM24 48h12v12h-12zM48 48h12v12h-12z"/>
+<text x="42" y="92" fill="#0c0c0c">eyes wide</text>
+</g>
+<g transform="translate(673 852)">
 <path fill="#0f9fa8" d="M18 0h30v12h-30zM18 12h6v12h-6zM36 12h24v12h-24zM12 24h6v12h-6zM60 24h12v12h-12zM6 36h12v12h-12zM66 36h12v12h-12zM6 48h18v12h-18zM60 48h18v12h-18zM18 60h6v12h-6zM60 60h6v12h-6z"/>
 <path fill="#b5f5ee" d="M30 24h12v12h-12zM54 24h6v12h-6zM30 36h12v12h-12zM54 36h12v12h-12zM24 48h36v12h-36zM24 60h36v12h-36z"/>
 <path fill="#1d1a2b" d="M18 24h12v12h-12zM42 24h12v12h-12zM18 36h12v12h-12zM42 36h12v12h-12z"/>
 <text x="42" y="92" fill="#0c0c0c">looks up</text>
 </g>
-<g transform="translate(697 900)">
+<g transform="translate(827 900)">
 <path fill="#0f9fa8" d="M12 0h12v12h-12zM0 12h12v12h-12zM24 12h12v12h-12z"/>
 <path fill="#b5f5ee" d="M12 12h12v12h-12z"/>
 <text x="18" y="44" fill="#0c0c0c">small flame</text>
 </g>
-<g transform="translate(839 900)">
+<g transform="translate(969 900)">
 <path fill="#0f9fa8" d="M0 0h12v12h-12z"/>
 <text x="6" y="44" fill="#0c0c0c">dot</text>
 </g>

@@ -1,8 +1,8 @@
 import { atom, read, update } from "claude-code";
 import type { BoxProps, EngineInterface, Register } from "claude-code";
 
-import { COSTLY, RACE_FRAMES, actOf, raceScene, stateOf } from "./lib/acts";
-import type { WispState } from "./lib/acts";
+import { ANNOYED, COSTLY, RACE_FRAMES, actOf, clickScenes, raceScene, stateOf } from "./lib/acts";
+import type { Scene, WispState } from "./lib/acts";
 import { alertsOf, untold, withTold } from "./lib/alerts";
 import type { Alert } from "./lib/alerts";
 import { burnOf } from "./lib/burn";
@@ -12,6 +12,8 @@ import type { GridRun } from "./lib/grid";
 import { SEPARATOR, arrange, columnsOf, describe, placeCard, startOf } from "./lib/layout";
 import { PULSE_MS, cellsOf, drainsOf, goesOn, pulseSteps } from "./lib/limits";
 import type { Drain } from "./lib/limits";
+import { KINDS, NO_CLICKS, keptKind, nextKind, poked, reasonOf } from "./lib/poke";
+import type { Clicks, Reaction } from "./lib/poke";
 import {
   EMPTY,
   savedAt,
@@ -32,9 +34,12 @@ const view = atom({ plugin: "runway", key: "view" } as const, EMPTY, { shape: "v
 
 const SAVED_LIMITS = "limits";
 const TOLD_WINDOWS = "alerts";
+const PICKED_KIND = "wisp";
 const TICK_MS = 30_000;
 const FRAME_MS = 150;
 const MESSAGE_MS = 8000;
+// Claude Code keeps one column of the button for its bar.
+const BUTTON_COLUMNS = WISP_COLUMNS - 1;
 
 const LOOKS: Record<Style, { color?: string; dimColor?: boolean; bold?: boolean }> = {
   plain: {},
@@ -56,9 +61,16 @@ type Pulse = { timer: { cancel: () => void } | null; isDim: boolean };
 // started again.
 type Talk = { askedAt: number | null; isContextTold: boolean; contexts: number; workdays: boolean };
 type Emptying = { timer: { cancel: () => void } | null; drains: Drain[]; frame: number };
+type Click = { does: Reaction; scenes: Scene[] };
 // A surface that shows the wisp. No state means that the next one comes with no move. At rest there is
-// no frame.
-type Wisp = { timer: { cancel: () => void } | null; state: WispState | null; frame: number | null };
+// no frame. A click that plays takes the place of the move of the state.
+type Wisp = {
+  timer: { cancel: () => void } | null;
+  state: WispState | null;
+  frame: number | null;
+  clicks: Clicks;
+  click: Click | null;
+};
 // The costly prompt or the race, on the surfaces that showed the wisp when it started.
 type WispEvent = {
   timer: { cancel: () => void } | null;
@@ -82,6 +94,8 @@ export const register: Register = (on, options) => {
   const workdays = options.workdays === true;
   const wisps: Wisps = { shown: new Map(), event: { timer: null, name: null, frame: 0, surfaces: new Set() } };
   const talk: Talk = { askedAt: null, isContextTold: false, contexts: 0, workdays };
+  const option = KINDS.findIndex((name) => name === options.wisp);
+  let kind = option;
 
   const endBurn = () => {
     burning?.cancel();
@@ -99,6 +113,7 @@ export const register: Register = (on, options) => {
     endPulse(pulse);
     endEmptying(emptying);
     endMoves(wisps);
+    kind = (await pickedKind($, option)) ?? option;
     const usage = await $.session.usage();
     const saved = await $.store.get(SAVED_LIMITS);
     const now = await $.clock.now();
@@ -283,9 +298,14 @@ export const register: Register = (on, options) => {
       return next(e);
     }
 
-    const { Box, Text } = $.ui.resolve(e);
+    const { Box, Text, Button } = $.ui.resolve(e);
     const textsOf = (runs: Run[]) => runs.map((run) => Text({ ...LOOKS[run.style], children: run.text }));
-    const cardOf = (details: string[], place: BoxProps, group?: BoxProps["hover"]) =>
+    const cardOf = (
+      details: string[],
+      place: BoxProps,
+      group?: BoxProps["hover"],
+      more: ReturnType<typeof Button>[] = []
+    ) =>
       Box({
         position: "absolute",
         ...place,
@@ -293,7 +313,7 @@ export const register: Register = (on, options) => {
         backgroundColor: "userMessageBackground",
         display: "none",
         hover: { ...group, display: "flex" },
-        children: details.map((line) => Text({ children: line }))
+        children: [...details.map((line) => Text({ children: line })), ...more]
       });
     const partOf = (row: Part[], index: number, runs: Run[], room?: number, isCardApart = false) => {
       const part = row[index];
@@ -309,7 +329,7 @@ export const register: Register = (on, options) => {
       return [Box({ key: part.id, children: [...textsOf(runs), card] })];
     };
 
-    const element = elementOf(options.wisp);
+    const element = elementOf(KINDS[kind]);
     try {
       if (element && !isCollapsed && hasRoom(all, columns, maxRows, current.agents.running, wisps.shown.has(e.surface))) {
         const room = columns - WISP_COLUMNS;
@@ -319,10 +339,12 @@ export const register: Register = (on, options) => {
           showState($, wisps, e.surface, state, canPlay() ? moves.length : 0);
         }
         const { shown, event } = wisps;
+        const wisp = shown.get(e.surface);
         const playing = event.surfaces.has(e.surface) ? event.name : null;
         const rooms = roomsOf(columns, current.agents.running);
         let rows = rowsOf(all).map((row, y) => inOneLine(arrange(row, rooms[y]), columns));
-        let scene = moves[shown.get(e.surface)?.frame ?? moves.length] ?? still;
+        const playedMoves = wisp?.click?.scenes ?? moves;
+        let scene = playedMoves[wisp?.frame ?? playedMoves.length] ?? still;
         if (playing === "costly") {
           scene = COSTLY[event.frame] ?? still;
         } else if (playing === "race") {
@@ -348,12 +370,12 @@ export const register: Register = (on, options) => {
           });
           return [Box({ width: columnsOf(runs.map((run) => run.text).join("")), flexShrink: 0, children })];
         };
-        const lines = gridOf(rows, columns, scene).map((runs, y) =>
+        const lineOf = (runs: GridRun[], y: number) =>
           Box({
             minHeight: 1,
             children: groupsOf(runs, (a, b) => !a.color && !b.color).flatMap((group) => boxesOf(group, y))
-          })
-        );
+          });
+        const lines = gridOf(rows, columns, scene).map(lineOf);
         // The rows below would be painted over a card inside its part, so these cards come after all rows.
         const cards = rows.flatMap((row, y) =>
           row.flatMap((part, index) => {
@@ -364,7 +386,75 @@ export const register: Register = (on, options) => {
             return [cardOf(part.details, { top: y + 1, width, left: startOf(row, index) + left }, { scope: part.id })];
           })
         );
-        return Box({ mono: true, flexDirection: "column", children: [...lines, ...cards] });
+        // The surface shows the button and its card while the pointer is on the Box with the key. No hook
+        // runs for the pointer.
+        const pressable = (own: Wisp) => {
+          const drawing = state === "calm" && own.frame === null ? element.eyesWide : scene;
+          const isAnnoyed = own.click?.does === "annoyed";
+          const texts = isAnnoyed ? ["Stop poking me"] : [reasonOf(state, current, all, facts), "Click me"];
+          const width = Math.min(room, Math.max(...texts.map(columnsOf)));
+          const cut = texts.map((text) => [...text].slice(0, width).join(""));
+          const scenesOf = (does: Reaction) => clickScenes(does, state, current.agents.running, element);
+          const button = Button({
+            key: "poke",
+            label: "wisp",
+            plain: true,
+            onPress: async () => {
+              try {
+                const ownEra = era;
+                const pressedAt = await $.clock.now();
+                if (timer !== null && era === ownEra && canPress(wisps, e.surface, own, state)) {
+                  startClick($, own, pressedAt, canPlay(), scenesOf);
+                }
+              } catch {
+                // The wisp goes on as it is.
+              }
+            },
+            children: Box({
+              flexDirection: "column",
+              children: gridOf(rows.map(() => []), BUTTON_COLUMNS, drawing).map(lineOf)
+            })
+          });
+          const changer = Button({
+            key: "change",
+            label: "change",
+            plain: true,
+            onPress: async () => {
+              if (!canPress(wisps, e.surface, own, state)) {
+                return;
+              }
+              kind = nextKind(kind);
+              shown.forEach(endMove);
+              try {
+                $.ui.invalidate("ui.render");
+                await $.store.set(PICKED_KIND, { kind, option });
+              } catch {
+                // The new kind holds until the mod is loaded again.
+              }
+            }
+          });
+          const place: BoxProps = { position: "absolute", top: 0, width: WISP_COLUMNS, height: rows.length };
+          return Box({
+            key: "wisp",
+            ...place,
+            left: room,
+            children: [
+              Box({ ...place, left: 0, display: "none", hover: { display: "flex" }, children: [button] }),
+              // A gap would hide the card on the way of the pointer to it.
+              cardOf(cut, { top: 0, left: -width, width }, undefined, isAnnoyed ? [] : [changer])
+            ]
+          });
+        };
+        const mouse: ReturnType<typeof Box>[] = [];
+        try {
+          // The other surfaces draw only the label of such a button, or a button of their own around it.
+          if (e.surface === "terminal" && wisp && !playing) {
+            mouse.push(pressable(wisp));
+          }
+        } catch {
+          // The wisp stays without the button.
+        }
+        return Box({ mono: true, flexDirection: "column", children: [...lines, ...cards, ...mouse] });
       }
     } catch {
       // The band goes on without the wisp.
@@ -520,6 +610,66 @@ function endMove(wisp: Wisp) {
   wisp.timer?.cancel();
   wisp.timer = null;
   wisp.frame = null;
+  wisp.click = null;
+}
+
+function startMove($: EngineInterface, wisp: Wisp, frames: number, ms: number) {
+  wisp.timer = play($, ms, frames, (frame) => {
+    if (frame < frames) {
+      wisp.frame = frame;
+    } else {
+      endMove(wisp);
+    }
+  });
+}
+
+// With less motion a click only counts, and the annoyed wisp is one still scene.
+function startClick(
+  $: EngineInterface,
+  wisp: Wisp,
+  now: number,
+  canMove: boolean,
+  scenesOf: (does: Reaction) => Scene[]
+) {
+  const { clicks, does } = poked(wisp.clicks, now);
+  wisp.clicks = clicks;
+  if (!canMove && does !== "annoyed") {
+    return;
+  }
+  endMove(wisp);
+  try {
+    const scenes = canMove ? scenesOf(does) : ANNOYED.slice(-1);
+    wisp.click = { does, scenes };
+    startMove($, wisp, scenes.length, canMove ? FRAME_MS : ANNOYED.length * FRAME_MS);
+  } catch {
+    // Without a timer the wisp stands still.
+    endMove(wisp);
+  }
+  $.ui.invalidate("ui.render");
+}
+
+// A press can come late: the wisp is gone or has another state, or something plays that a press must not end.
+function canPress({ shown, event }: Wisps, surface: string, wisp: Wisp, state: WispState) {
+  const isShown = shown.get(surface) === wisp && wisp.state === state;
+  return isShown && !event.surfaces.has(surface) && wisp.click?.does !== "annoyed";
+}
+
+// The kind that the person picked with the button. An old pick must not come back later, so it is deleted.
+async function pickedKind($: EngineInterface, option: number): Promise<number | null> {
+  try {
+    if (!(await $.store.keys()).includes(PICKED_KIND)) {
+      return null;
+    }
+    const readKind = async () => keptKind(await $.store.get(PICKED_KIND), option);
+    // Another session can have saved a new pick since the first read.
+    const picked = (await readKind()) ?? (await readKind());
+    if (picked === null) {
+      await $.store.delete(PICKED_KIND);
+    }
+    return picked;
+  } catch {
+    return null;
+  }
 }
 
 function endEvent(event: WispEvent) {
@@ -536,11 +686,14 @@ function endMoves({ shown, event }: Wisps) {
 
 // A new conversation starts with no state of the old one. The surfaces go on to show the wisp.
 function forgetStates($: EngineInterface, wisps: Wisps) {
-  // A draw during the write can have started a move, and its first frame would stay.
-  const isMoving = wisps.event.name !== null || [...wisps.shown.values()].some((wisp) => wisp.frame !== null);
   endMoves(wisps);
-  wisps.shown.forEach((wisp) => (wisp.state = null));
-  if (isMoving) {
+  wisps.shown.forEach((wisp) => {
+    wisp.state = null;
+    wisp.clicks = NO_CLICKS;
+  });
+  // A draw during the write can have started a move, and its first frame would stay. The button of that
+  // draw does nothing, because its state is forgotten.
+  if (wisps.shown.size > 0) {
     $.ui.invalidate("ui.render");
   }
 }
@@ -558,11 +711,11 @@ function leave({ shown, event }: Wisps, surface: string) {
 
 // frames is the length of the move, or 0 when nothing may play.
 function showState($: EngineInterface, { shown, event }: Wisps, surface: string, state: WispState, frames: number) {
-  const wisp = shown.get(surface) ?? { timer: null, state: null, frame: null };
+  const wisp = shown.get(surface) ?? { timer: null, state: null, frame: null, clicks: NO_CLICKS, click: null };
   shown.set(surface, wisp);
   if (wisp.state === state) {
-    // With fewer agents the move is shorter, and can be over already.
-    if (wisp.frame !== null && wisp.frame >= frames) {
+    // With fewer agents the move is shorter, and can be over already. A click has its own length.
+    if (wisp.frame !== null && !wisp.click && wisp.frame >= frames) {
       endMove(wisp);
     }
     return;
@@ -572,9 +725,7 @@ function showState($: EngineInterface, { shown, event }: Wisps, surface: string,
   wisp.state = state;
   endMove(wisp);
   if (isNew && frames > 0 && !event.surfaces.has(surface)) {
-    wisp.timer = play($, FRAME_MS, frames, (frame) => {
-      wisp.frame = frame < frames ? frame : null;
-    });
+    startMove($, wisp, frames, FRAME_MS);
   }
 }
 
